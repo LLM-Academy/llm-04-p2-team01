@@ -38,6 +38,16 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .pin.on text{fill:#b3151f}
 .mark{padding:3px 9px;border:2px solid #fff;border-radius:14px;background:#1546c8;color:#fff;font:700 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
 .mark.on{background:#d3202a}
+#shops{position:absolute;z-index:5;left:12px;right:60px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
+#shops[hidden]{display:none}
+#shops button{padding:7px 13px;border:1px solid #87919b;border-radius:18px;background:#fff;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#shops button[aria-pressed=true]{background:#14181d;border-color:#14181d;color:#fff}
+#shops:not([hidden])~#msg{top:auto;bottom:28px}
+.shop{display:block;width:14px;height:14px;padding:0;border:2px solid #fff;border-radius:50%;background:#0b7a4b;cursor:pointer;box-shadow:0 1px 3px #0006}
+.card{position:relative;margin-bottom:14px;padding:9px 32px 9px 12px;max-width:240px;border-radius:8px;background:#fff;box-shadow:0 2px 10px #0004;font:500 13px/1.5 'Noto Sans KR',sans-serif;white-space:normal}
+.card b{display:block;font-size:14px}
+.card a{color:#1546c8}
+.card button{position:absolute;right:4px;top:4px;width:26px;height:26px;border:0;background:none;font-size:16px;cursor:pointer}
 :focus-visible{outline:3px solid #1546c8;outline-offset:2px}
 @media (max-width:760px){body{grid-template:auto 52dvh minmax(0,1fr)/minmax(0,1fr)}#stage{grid-row:2}aside{border-right:0;border-top:1px solid #d9dee3}header p{font-size:13px}}
 </style>
@@ -47,9 +57,9 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 <aside>
 <div class="find"><label for="q">대학교 찾기</label><input id="q" type="search" placeholder="예: 전남대, Honam" autocomplete="off"></div>
 <ul id="list"></ul>
-<p class="src">유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p>
+<p class="src">유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 가게: 카카오맵 실시간 검색 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p>
 </aside>
-<div id="stage"><div id="map"></div><div id="msg" role="status"></div></div>
+<div id="stage"><div id="map"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><div id="msg" role="status"></div></div>
 <script src="data/dong.js"></script>
 <script src="data/universities.js"></script>
 <script src="config.js" onerror="void 0"></script>
@@ -72,6 +82,15 @@ function pick(u){picked=u;list();view.select(u);$('#list [aria-pressed=true]')?.
 $('#q').oninput=list;list();
 const polys=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
 
+// 주변 가게: 저장하지 않고 고를 때마다 카카오에서 바로 검색
+const SHOPS=[
+  {name:'마트',word:'마트',only:/대형마트|슈퍼마켓/,km:1},
+  {name:'편의점',code:'CS2',km:1},
+  {name:'빨래방',word:'빨래방',only:/빨래방/,km:1},
+  {name:'아시아 마트',word:'아시아마트',only:/슈퍼마켓|식품판매/,km:5},
+  {name:'약국',code:'PM9',km:1},
+  {name:'은행·ATM',code:'BK9',km:1}
+];
 // 카카오 지도를 쓸 수 없을 때: 동 경계만으로 그린 지도
 function basic(msg){
   $('#msg').textContent=msg;
@@ -107,14 +126,53 @@ function kakaoMap(){
   U.forEach(u=>{const e=document.createElement('button');e.className='mark';e.textContent=short(u.name);e.onclick=()=>pick(u);els.set(u,e);
     const o=new K.CustomOverlay({map,position:LL(u.lat,u.lng),content:e,yAnchor:.5,clickable:true});e.over=o;b.extend(LL(u.lat,u.lng))});
   map.setBounds(b);
-  view.select=u=>{els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});map.setLevel(5);map.panTo(LL(u.lat,u.lng))};
+  view.select=u=>{els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});if(kind)search();else{map.setLevel(5);map.panTo(LL(u.lat,u.lng))}};
+  let kind=null,run=0,drawn=[],card=null;
+  const places=new K.services.Places(),say=t=>$('#msg').textContent=t;
+  const closeCard=()=>{card?.setMap(null);card=null};
+  const clear=()=>{closeCard();drawn.forEach(o=>o.setMap(null));drawn=[]};
+  function info(p){
+    closeCard();
+    const e=document.createElement('div'),b=document.createElement('b'),t=document.createElement('div'),x=document.createElement('button');
+    e.className='card';b.textContent=p.place_name;t.textContent=`${short(picked.name)}에서 직선 ${(+p.distance).toLocaleString()}m`;
+    x.textContent='×';x.setAttribute('aria-label','닫기');x.onclick=closeCard;e.append(b,t,x);
+    if(/^https?:\/\/place\.map\.kakao\.com\//.test(p.place_url)){const a=document.createElement('a');a.href=p.place_url.replace(/^http:/,'https:');a.target='_blank';a.rel='noopener';a.textContent='카카오맵에서 보기';e.append(a)}
+    card=new K.CustomOverlay({map,position:LL(p.y,p.x),content:e,yAnchor:1,zIndex:20,clickable:true});
+  }
+  function search(){
+    const id=++run,k=kind,u=picked;clear();
+    if(!k)return say('');
+    if(!u)return say('먼저 대학교를 고르세요.');
+    say('찾는 중…');
+    const c=LL(u.lat,u.lng),found=[],S=K.services.Status;
+    const show=more=>{
+      const area=new K.Circle({map,center:c,radius:k.km*1000,strokeWeight:2,strokeColor:'#0b7a4b',strokeOpacity:.7,fillColor:'#0b7a4b',fillOpacity:.05});
+      drawn.push(area);map.setBounds(area.getBounds());
+      found.forEach(p=>{const e=document.createElement('button');e.className='shop';e.title=p.place_name;e.setAttribute('aria-label',p.place_name);e.onclick=()=>info(p);
+        drawn.push(new K.CustomOverlay({map,position:LL(p.y,p.x),content:e,yAnchor:.5,zIndex:5,clickable:true}))});
+      const where=`${short(u.name)} 직선 ${k.km}km 안 ${k.name}`;
+      say(!found.length?`${where}: 검색된 곳이 없습니다.`:more?`${where}: 가까운 ${found.length}곳만 표시`:`${where}: ${found.length}곳`);
+    };
+    const done=(data,status,page)=>{
+      if(id!==run)return;
+      if(status===S.ERROR)return say('가게를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
+      if(status===S.OK)found.push(...data.filter(p=>!k.only||k.only.test(p.category_name)));
+      if(status===S.OK&&page.hasNextPage)return page.nextPage();
+      show(status===S.OK&&page.totalCount>45);
+    };
+    const opt={location:c,radius:k.km*1000,sort:K.services.SortBy.DISTANCE};
+    k.code?places.categorySearch(k.code,done,opt):places.keywordSearch(k.word,done,opt);
+  }
+  $('#shops').replaceChildren(...SHOPS.map(k=>{const b=document.createElement('button');b.textContent=k.name;b.setAttribute('aria-pressed',false);
+    b.onclick=()=>{kind=kind===k?null:k;[...$('#shops').children].forEach((x,i)=>x.setAttribute('aria-pressed',SHOPS[i]===kind));search()};return b}));
+  $('#shops').hidden=false;
   if(picked)view.select(picked);
 }
 const key=(window.KAKAO_JS_KEY||'').trim();
 if(!key)basic('카카오 키가 없어 동 경계 지도로 보여 줍니다.');
 else{
   const s=document.createElement('script');
-  s.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false`;
+  s.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&libraries=services`;
   s.onload=()=>kakao.maps.load(kakaoMap);
   s.onerror=()=>basic('카카오 지도를 불러오지 못했습니다. JavaScript 키와 등록한 웹 주소를 확인하세요.');
   document.head.append(s);
