@@ -86,12 +86,26 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 #shops button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
 #shops button[aria-pressed=true] .ico{color:#fff}
 #shops:not([hidden])~#msg{top:auto;bottom:28px}
-.shop{display:grid;place-content:center;width:30px;height:30px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--c);color:#fff;cursor:pointer;box-shadow:0 1px 4px #0006}
-.shop:hover,.shop:focus-visible{transform:scale(1.15)}
-#map.busy .rent{opacity:.3}
-.shop.own{width:38px;height:38px;border:4px solid #ffc53d}
-.shop.fl{width:36px;height:26px;border-radius:5px;background:#fff;overflow:hidden}
-.shop.fl.own{width:46px;height:34px;border:4px solid #ffc53d}
+.shop{position:relative;display:block;width:18px;height:18px;padding:0;border:0;background:none;color:var(--c);cursor:pointer}
+.shop::after{content:"";position:absolute;inset:-5px}
+.shop .flag{position:absolute;inset:0}
+.shop .face{position:relative;display:grid;place-content:center;width:100%;height:100%;border-radius:50%;background:var(--c);color:#fff;box-shadow:0 0 0 1px #fff,0 1px 3px #0005;overflow:hidden}
+.shop .ico{width:12px;height:12px;stroke-width:2.6}
+.shop .name{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);width:max-content;max-width:96px;text-wrap:balance;font:700 11px/1.25 'Noto Sans KR',sans-serif;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.shop.key{width:22px;height:22px}
+.shop.key .ico{width:14px;height:14px}
+.shop.key .face{box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px var(--c),0 1px 5px #0007}
+.shop.key .name{top:calc(100% + 4px);font-size:12px;font-weight:800}
+.shop.own .face{box-shadow:0 0 0 1.5px #fff,0 0 0 4px #ffb300,0 1px 5px #0007}
+.shop.mini{width:9px;height:9px}
+.shop.key.mini{width:12px;height:12px}
+.shop.key.mini .face{box-shadow:0 0 0 1px #fff,0 1px 2px #0006}
+.shop.mini .ico{display:none}
+.shop.quiet .name{visibility:hidden}
+.shop:hover .name,.shop:focus-visible .name{visibility:visible}
+#map{isolation:isolate}
+#map.busy .mark:not(.on){padding:1px 6px;border-width:1px;background:#5b6470;font-size:10px;opacity:.75}
+#map.busy .rent:not(.on){display:none}
 .flag{display:block;width:100%;height:100%}
 #nat .flag,.card .flag{display:inline-block;width:24px;height:16px;margin-right:6px;border-radius:2px;outline:1px solid #0002;vertical-align:-2px}
 .ico{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -254,6 +268,11 @@ const FLAG={
   TH:['태국',box('#a51931')+box('#f4f5f8',3.33,13.34)+box('#2d2a4a',6.67,6.66)],
   TR:['튀르키예',box('#e30a17')+dot(11,10,5,'#fff')+dot(12.3,10,4,'#e30a17')+star(17.6,10,2.5,'#fff',-90)]
 };
+// 지도용 동그란 국기: 동그라미 안에 무늬가 들어오도록 자르는 범위를 따로 정함
+const ROUND={CN:'-2 -2.5 19 19',NP:'1 -3.5 27 27',MN:'0 0 30 20',TR:'4 0 20 20'};
+const pin=id=>{
+  const art=id==='UZ'?box('#0099b5')+box('#ce1126',6.4,7.2)+box('#fff',7,6)+box('#1eb53a',13.6,6.4)+dot(11.5,3.6,2.3,'#fff')+dot(12.6,3.6,2.3,'#0099b5')+[[15.4,2.4],[17.6,2.4],[15.4,4.6],[17.6,4.6]].map(([x,y])=>dot(x,y,.7,'#fff')).join(''):FLAG[id][1];
+  return `<svg class="flag" viewBox="${ROUND[id]||'5 0 20 20'}" preserveAspectRatio="${id==='MN'?'none':'xMidYMid slice'}" aria-hidden="true">${{CN:box('#ee1c25',-5,40,-5,40),NP:box('#fff',-5,40,-5,40)}[id]||''}${art}</svg>`};
 const flag=id=>FLAG[id]?`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAG[id][1]}</svg>`:'';
 // 가게 이름이나 카카오맵 업종에 나라 이름이 있으면 그 나라 국기
 const NAMED=[['VN',/베트남/],['CN',/중국|중식|중화/],['RU',/러시아/],['NP',/네팔/],['IN',/인도(?!네시아)/],['UZ',/우즈베/],['MN',/몽골/],['TH',/태국/],['TR',/튀르키예/]];
@@ -353,10 +372,24 @@ function kakaoMap(){
   map.setBounds(b);
   view.paint=paint;
   view.select=u=>{els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind)search();else{$('#msg').textContent='';map.setLevel(window.COMMUTE?.[u.name]?8:5);map.panTo(LL(u.lat,u.lng))}};
-  let kind=null,run=0,drawn=[],card=null;
+  let kind=null,run=0,drawn=[],card=null,pins=[];
   const places=new K.services.Places(),say=t=>$('#msg').textContent=t;
   const closeCard=()=>{card?.setMap(null);card=null};
-  const clear=()=>{closeCard();drawn.forEach(o=>o.setMap(null));drawn=[]};
+  const clear=()=>{closeCard();drawn.forEach(o=>o.setMap(null));drawn=[];pins=[]};
+  // 겹치면 작은 점으로 줄이고, 이름은 자리가 있을 때만 보여 줌 (확대하면 다시 나타남)
+  function tidy(){
+    if(!pins.length)return;
+    const pr=map.getProjection(),at=(y,x)=>pr.containerPointFromCoords(LL(y,x)),W=$('#map').clientWidth,H=$('#map').clientHeight;
+    const used=U.map(u=>{const p=at(u.lat,u.lng),e=els.get(u);return[p.x-e.offsetWidth/2,p.y-e.offsetHeight/2,e.offsetWidth,e.offsetHeight]});
+    const L=[...pins].sort(([p],[q])=>!!own(kind,q)-!!own(kind,p)||(p.flag==='CN')-(q.flag==='CN')).map(([p,e,v])=>{
+      const c=at(p.y,p.x),d=e.classList.contains('key')?22:18,b=[c.x-d/2,c.y-d/2,d,d],mini=!e.classList.contains('own')&&clash(b,used);
+      e.classList.toggle('mini',mini);v.setZIndex(mini?4:e.classList.contains('own')?7:6);e.classList.add('quiet');
+      const s=mini?d===22?12:9:d;used.push([c.x-s/2,c.y-s/2,s,s]);return[e,c,d,mini]});
+    L.filter(l=>!l[3]).map(l=>[...l,l[0].lastChild.offsetWidth,l[0].lastChild.offsetHeight]).forEach(([e,c,d,,w,h])=>{
+      const b=[c.x-w/2,c.y+d/2+3,w,h];if(b[0]<-20||b[1]<0||b[0]+w>W+20||b[1]+h>H||clash(b,used))return;
+      used.push(b);e.classList.remove('quiet')});
+  }
+  K.event.addListener(map,'idle',tidy);
   function info(p){
     closeCard();
     const e=document.createElement('div'),b=document.createElement('b'),t=document.createElement('div'),x=document.createElement('button');
@@ -380,8 +413,9 @@ function kakaoMap(){
     const show=(km,found,more)=>{
       const area=new K.Circle({map,center:c,radius:km*1000,strokeWeight:2,strokeColor:k.color,strokeOpacity:.7,fillColor:k.color,fillOpacity:.05});
       drawn.push(area);map.setBounds(area.getBounds());
-      found.forEach(p=>{const e=document.createElement('button');p.flag=k.icon==='food'||k.icon==='bag'?flagOf(p):null;e.className='shop'+(p.flag?' fl':'')+(own(k,p)?' own':'');e.style.setProperty('--c',k.color);e.innerHTML=flag(p.flag)||ico(k.icon);e.title=p.place_name;e.setAttribute('aria-label',`${k.name} ${p.place_name}${p.flag?`, ${FLAG[p.flag][0]} 국기`:''}`);e.onclick=()=>info(p);
-        drawn.push(new K.CustomOverlay({map,position:LL(p.y,p.x),content:e,yAnchor:.5,zIndex:own(k,p)?7:p.flag==='CN'?5:6,clickable:true}))});
+      found.forEach(p=>{const e=document.createElement('button');p.flag=k.icon==='food'||k.icon==='bag'?flagOf(p):null;e.className='shop'+(k.icon==='food'||k.icon==='bag'?' key':'')+(own(k,p)?' own':'');e.style.setProperty('--c',k.color);e.innerHTML=`<span class="face">${p.flag?pin(p.flag):ico(k.icon)}</span><span class="name"></span>`;e.lastChild.textContent=p.place_name;e.title=p.place_name;e.setAttribute('aria-label',`${k.name} ${p.place_name}${p.flag?`, ${FLAG[p.flag][0]} 국기`:''}`);e.onclick=()=>info(p);
+        const v=new K.CustomOverlay({map,position:LL(p.y,p.x),content:e,yAnchor:.5,zIndex:6,clickable:true});drawn.push(v);pins.push([p,e,v])});
+      tidy();
       const where=`${short(u.name)} 직선 ${km}km 안 ${k.name}`;
       const n=found.filter(p=>own(k,p)).length,by=k.parts?Object.keys(FLAG).map(f=>[FLAG[f][0],found.filter(p=>p.flag===f).length]).filter(x=>x[1]).map(x=>x.join(' ')).join(', '):'';
       say(!found.length?`${where}: 카카오맵에서 검색된 곳이 없습니다.`:`${where}: `+(more?`가까운 ${found.length}곳만 표시`:`${found.length}곳`)+(by?` (${by})`:'')+(n?` · 노란 테두리 ${n}곳은 현지인 운영으로 소개된 식당`:''));
