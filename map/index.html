@@ -3,28 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>광주 유학생 대학 지도</title>
+<title>광주 유학생 동네 찾기</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&amp;family=Noto+Sans+KR:wght@500;700;800&amp;display=swap">
 <style>
 *{box-sizing:border-box}
-body{margin:0;height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/340px minmax(0,1fr);color:#14181d;background:#fff;font:500 15px/1.55 'Be Vietnam Pro','Noto Sans KR',sans-serif;word-break:keep-all}
-header{grid-column:1/-1;padding:14px 20px;border-bottom:1px solid #d9dee3}
-h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em}
-header p{margin:2px 0 0;color:#4c5660;font-size:14px}
-aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid #d9dee3}
-.find{padding:14px 16px 10px}
-.find label{display:block;font-weight:700;margin-bottom:6px}
-.find input{width:100%;padding:10px 12px;font:inherit;color:inherit;border:1px solid #87919b;border-radius:8px;background:#fff}
-#time[hidden],#kind[hidden]{display:none}
-#time,#kind{padding-top:0}
-#time b,#kind b{display:block;margin-bottom:6px}
-#time div,#kind div{display:flex;gap:6px}
-#time button,#kind button{flex:1;padding:8px 2px;border:1px solid #87919b;border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:14px;cursor:pointer}
-#time button[aria-pressed=true],#kind button[aria-pressed=true]{background:#14181d;border-color:#14181d;color:#fff;font-weight:700}
+body{margin:0;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/380px minmax(0,1fr);color:#222;background:#fff;font:500 15px/1.5 'Be Vietnam Pro','Noto Sans KR',sans-serif;word-break:keep-all}
+header{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding:12px 20px;border-bottom:1px solid #e6e8ec}
+h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+header p{margin:0 0 0 auto;color:#5b6470;font-size:13px}
+#q{width:320px;padding:9px 18px;font:inherit;color:inherit;border:1px solid #c9ced6;border-radius:22px;background:#fff}
+#bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 26px;padding:9px 20px;border-bottom:1px solid #e6e8ec}
+#bar:not(:has(.find:not([hidden]))){display:none}
+.find{display:flex;align-items:center;gap:10px}
+.find b{font-size:13px;white-space:nowrap}
+.find div{display:flex;gap:6px}
+.find button{padding:6px 13px;border:1px solid #c9ced6;border-radius:18px;background:#fff;color:inherit;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+.find button[aria-pressed=true]{background:#eaf0ff;border-color:#2563eb;color:#1d4fd0;font-weight:700}
+.find[hidden]{display:none}
+aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid #e6e8ec}
+#tabs{display:flex;border-bottom:1px solid #e6e8ec}
+#tabs button{flex:1;padding:11px 0;border:0;border-bottom:2px solid transparent;background:none;color:#5b6470;font:inherit;cursor:pointer}
+#tabs button[aria-pressed=true]{border-color:#2563eb;color:#222;font-weight:700}
+#tabs[hidden],#list[hidden],#cheap[hidden],#sheet[hidden]{display:none}
 ul{list-style:none;margin:0;padding:0 8px 8px;overflow:auto;flex:1}
 li button{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 li button:hover{background:#f1f4f7}
-li button[aria-pressed=true]{background:#e6edff}
+li button[aria-pressed=true]{background:#eaf0ff}
 li b{display:block;font-weight:700}
 li small{color:#4c5660;font-size:13px}
 li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -43,28 +47,42 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 #legend i{display:inline-block;width:14px;height:14px;margin-right:7px;border:1px solid #0003;vertical-align:-2px}
 #legend small{display:block;color:#4c5660;font-size:12px}
 .pin{cursor:pointer}
-.pin circle{fill:#1546c8;stroke:#fff;stroke-width:2}
+.pin circle{fill:#222b38;stroke:#fff;stroke-width:2}
 .pin text{font-size:12px;font-weight:700;fill:#14181d;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
 .pin.on circle{fill:#d3202a}
 .pin.on text{fill:#b3151f}
-.mark{padding:3px 9px;border:2px solid #fff;border-radius:14px;background:#1546c8;color:#fff;font:700 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
+.mark{padding:3px 9px;border:2px solid #fff;border-radius:14px;background:#222b38;color:#fff;font:700 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
 .mark.on{background:#d3202a}
-.rent{padding:1px 7px;border:1.5px solid #14181d;border-radius:6px;background:#fff;color:#14181d;font:700 12px/1.45 'Noto Sans KR',sans-serif;white-space:nowrap;cursor:pointer}
-.rent.dot{width:11px;height:11px;padding:0;border-radius:50%;font-size:0}
-#cheap[hidden]{display:none}
-#cheap{padding:0 16px 10px}
-#cheap summary{padding:4px 0;font-weight:700;cursor:pointer}
-#cheap ol{list-style:none;margin:0;padding:0;max-height:min(230px,30vh);overflow:auto;border:1px solid #d9dee3;border-radius:8px}
-#cheap li button{padding:7px 10px;border-radius:0}
-#cheap li b{display:inline;margin-right:6px}
-#cheap .n{text-align:right}
+/* 동네 원: 이름+월세 → 월세만 → 점 */
+.rent{display:grid;place-content:center;width:54px;height:54px;padding:0;border:1.5px solid #fff;border-radius:50%;background:#2563ebe6;color:#fff;font:700 14px/1.15 'Noto Sans KR',sans-serif;text-align:center;white-space:nowrap;cursor:pointer;box-shadow:0 1px 5px #0004}
+.rent small{display:block;font-size:10px;font-weight:500}
+.rent.num{width:32px;height:32px;font-size:13px}
+.rent.num small{display:none}
+.rent.dot{width:13px;height:13px;font-size:0}
+.rent.dot small{display:none}
+.rent.on{background:#0b2f8f}
 .won{cursor:pointer}
-.won rect,.won circle{fill:#fff;stroke:#14181d;stroke-width:1.5}
-.won text{font-size:12px;font-weight:700;fill:#14181d;text-anchor:middle}
+.won circle{fill:#2563eb;fill-opacity:.9;stroke:#fff;stroke-width:1.5}
+.won.on circle{fill:#0b2f8f;fill-opacity:1}
+.won text{font-size:14px;font-weight:700;fill:#fff;text-anchor:middle}
+.won .s{font-size:10px;font-weight:500}
+#cheap{padding:0;flex:1}
+#cheap li{border-bottom:1px solid #eef0f3}
+#cheap li button{display:block;padding:14px 18px;border-radius:0}
+#cheap li b{font-size:18px;font-weight:800;line-height:1.35}
+#cheap li span{display:block}
+#cheap li small{display:block}
+#sheet{position:absolute;z-index:30;left:12px;top:58px;width:320px;max-width:calc(100% - 24px);padding:16px 18px;border-radius:12px;background:#fff;box-shadow:0 4px 18px #0003;font-size:14px}
+#sheet h2{margin:0;padding-right:30px;font-size:15px}
+#sheet strong{display:block;font-size:23px;font-weight:800;line-height:1.35}
+#sheet p{margin:2px 0;color:#4c5660}
+#sheet .go{display:block;margin:12px 0 8px;padding:11px 0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;text-align:center;text-decoration:none}
+#sheet .go~p{font-size:12px}
+#sheet>button{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;background:none;font-size:20px;cursor:pointer}
 #shops{position:absolute;z-index:5;left:12px;right:60px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
 #shops[hidden]{display:none}
 #shops button{padding:7px 13px;border:1px solid #87919b;border-radius:18px;background:#fff;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-#shops button[aria-pressed=true]{background:#14181d;border-color:#14181d;color:#fff}
+#shops button[aria-pressed=true]{background:#222b38;border-color:#222b38;color:#fff}
 #shops:not([hidden])~#msg{top:auto;bottom:28px}
 .shop{display:block;width:14px;height:14px;padding:0;border:2px solid #fff;border-radius:50%;background:#0b7a4b;cursor:pointer;box-shadow:0 1px 3px #0006}
 .card{position:relative;margin-bottom:14px;padding:9px 32px 9px 12px;max-width:240px;border-radius:8px;background:#fff;box-shadow:0 2px 10px #0004;font:500 13px/1.5 'Noto Sans KR',sans-serif;white-space:normal}
@@ -72,20 +90,22 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .card a{color:#1546c8}
 .card button{position:absolute;right:4px;top:4px;width:26px;height:26px;border:0;background:none;font-size:16px;cursor:pointer}
 :focus-visible{outline:3px solid #1546c8;outline-offset:2px}
-@media (max-width:760px){body{height:auto;grid-template:auto 52dvh auto/minmax(0,1fr)}ul{overflow:visible}#stage{grid-row:2}aside{border-right:0;border-top:1px solid #d9dee3}header p{font-size:13px}#legend{left:12px;right:auto;bottom:10px;max-width:calc(100% - 24px);padding:5px 10px;font-size:12px}#legend small{display:block}#legend span{display:inline-block;margin-right:8px}#legend i{margin-right:4px}#shops:not([hidden])~#msg{bottom:72px}}
+@media (max-width:760px){body{height:auto;grid-template:auto auto 62dvh auto/minmax(0,1fr)}ul{overflow:visible}#stage{grid-row:3}aside{border-right:0;border-top:1px solid #e6e8ec}header{flex-wrap:wrap;gap:8px;padding:10px 14px}header p{display:none}#q{width:100%}#bar{padding:8px 14px}.find{max-width:100%;gap:8px}.find div{overflow-x:auto}.find button{padding:6px 11px;font-size:13px}#sheet{top:auto;bottom:10px;left:10px;width:calc(100% - 20px);max-width:none}#legend{left:12px;right:auto;bottom:10px;max-width:calc(100% - 24px);padding:5px 10px;font-size:12px}#legend small{display:block}#legend span{display:inline-block;margin-right:8px}#legend i{margin-right:4px}#shops:not([hidden])~#msg{bottom:72px}}
 </style>
 </head>
 <body>
-<header><h1>광주 유학생 대학 지도</h1><p>유학생이 다니는 광주 본교 대학 <span id="cnt"></span>곳, 유학생 <span id="sum"></span>명 (2026.4.1)</p></header>
+<header><h1>광주 유학생 동네 찾기</h1><input id="q" type="search" placeholder="대학교 찾기 (예: 전남대, Honam)" aria-label="대학교 찾기" autocomplete="off"><p>유학생이 다니는 광주 본교 대학 <span id="cnt"></span>곳, 유학생 <span id="sum"></span>명 (2026.4.1)</p></header>
+<div id="bar">
+<div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
+<div class="find" id="kind" hidden><b id="kl">집 종류</b><div role="group" aria-labelledby="kl"></div></div>
+</div>
 <aside>
-<div class="find"><label for="q">대학교 찾기</label><input id="q" type="search" placeholder="예: 전남대, Honam" autocomplete="off"></div>
-<div class="find" id="time" hidden><b id="tl">통학 시간 (대중교통)</b><div role="group" aria-labelledby="tl"></div></div>
-<div class="find" id="kind" hidden><b id="kl">월세 실거래가 (집 종류)</b><div role="group" aria-labelledby="kl"></div></div>
-<details id="cheap" hidden><summary></summary><ol></ol></details>
+<div id="tabs" role="group" aria-label="목록 고르기" hidden><button></button><button></button></div>
+<ul id="cheap" hidden></ul>
 <ul id="list"></ul>
 <p class="src">유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 가게: 카카오맵 실시간 검색 · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24) · 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p>
 </aside>
-<div id="stage"><div id="map"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><div id="legend" hidden></div><div id="msg" role="status"></div></div>
+<div id="stage"><div id="map"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><div id="legend" hidden></div><div id="msg" role="status"></div><section id="sheet" aria-label="고른 동네" hidden></section></div>
 <script src="data/dong.js"></script>
 <script src="data/universities.js"></script>
 <script src="data/commute.js" onerror="void 0"></script>
@@ -96,7 +116,7 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 const U=window.UNIVERSITIES,D=window.DONG,$=s=>document.querySelector(s);
 const short=n=>n==='광주과학기술원'?'GIST':n.replace('여자대학교','여대').replace('교육대학교','교대').replace('대학교','대');
 $('#cnt').textContent=U.length;$('#sum').textContent=U.reduce((s,u)=>s+u.students,0).toLocaleString();
-let picked=null,view={select(){}};
+let picked=null,open=null,tab='univ',view={select(){}};
 function list(){
   const q=$('#q').value.trim().toLowerCase().replace(/\s/g,'');
   const hit=U.filter(u=>(u.name+short(u.name)+u.en).toLowerCase().replace(/\s/g,'').includes(q));
@@ -107,8 +127,8 @@ function list(){
     b.onclick=()=>pick(u);li.append(b);return li}));
   if(!hit.length)$('#list').innerHTML='<li class="none">찾는 대학이 목록에 없습니다.</li>';
 }
-function pick(u){picked=u;list();legend();cheap();view.select(u);$('#list [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
-$('#q').oninput=list;list();
+function pick(u){picked=u;list();legend();tab='dong';cheap();view.select(u);$('#list [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
+$('#q').oninput=()=>{list();tab='univ';tabs()};$('#q').onfocus=()=>{tab='univ';tabs()};
 // 통학 시간 (data/commute.js가 있을 때만)
 const BANDS=[[30,'#0b7a4b','30분 이내'],[45,'#8fd0ad','45분 이내'],[Infinity,'#ffffff','45분 넘음']];
 const trip=(f,u)=>window.COMMUTE?.[u?.name]?.[f.properties.code];
@@ -126,10 +146,25 @@ const walkers=u=>D.features.filter(f=>trip(f,u)?.[3]);
 const KINDS=[['all','상관없음'],['house','원룸·주택'],['villa','빌라'],['officetel','오피스텔']];
 let house='all';
 const reach=c=>window.COMMUTE?.[picked?.name]?.[c];
-const rents=()=>!window.RENT||!window.PLACE?[]:Object.entries(RENT).filter(([n,r])=>r[house]&&PLACE[n]&&!(reach(PLACE[n][2])?.[0]>limit)).map(([n,r])=>({n,r:r[house],p:PLACE[n],tag:`${n.split(' ')[1]} ${r[house][0]}만`})).sort((a,b)=>b.r[2]-a.r[2]);
-const rentText=({n,r,p})=>{const t=reach(p[2]);return `${n} ${KINDS.find(k=>k[0]===house)[1].replace('상관없음','전체')}: 월세 ${r[0]}만원, 보증금 ${r[1].toLocaleString()}만원 (가운데 값, ${r[2].toLocaleString()}건). 절반은 월세 ${r[3]}~${r[4]}만원`+(t?` · ${short(picked.name)}까지 ${t[1]} 약 ${t[0]}분(${p[3]} 기준)`:'')};
+const rents=()=>!window.RENT||!window.PLACE?[]:Object.entries(RENT).filter(([n,r])=>r[house]&&PLACE[n]&&!(reach(PLACE[n][2])?.[0]>limit)).map(([n,r])=>({n,r:r[house],p:PLACE[n],dong:n.split(' ')[1]})).sort((a,b)=>b.r[2]-a.r[2]);
+const rentText=({n,r})=>`${n}: 월세 ${r[0]}만원, 보증금 ${r[1].toLocaleString()}만원, 실거래 ${r[2].toLocaleString()}건`;
 const clash=(b,L)=>L.some(o=>!(b[0]+b[2]<o[0]||o[0]+o[2]<b[0]||b[1]+b[3]<o[1]||o[1]+o[3]<b[1]));
 const tagW=t=>[...t].reduce((s,c)=>s+(/[가-힣]/.test(c)?12:7),14);
+// 원 크기: 이름+월세 54, 월세만 32, 점 13. 겹치지 않는 가장 큰 것
+const SIZE=[54,32,13];
+const fitSize=(x,y,used,ok=()=>true)=>{const d=SIZE.slice(0,2).find(d=>{const b=[x-d/2,y-d/2,d,d];return ok(b)&&!clash(b,used)})||13;used.push([x-d/2,y-d/2,d,d]);return d};
+const nameOf=o=>o.dong.length>5?o.dong.slice(0,4)+'…':o.dong;
+// 매물 보기: 건수는 가져오지 않고 그 동네 지도로만 연결
+const DABANG={all:'onetwo',house:'onetwo',villa:'house',officetel:'officetel'};
+const dabang=o=>`https://www.dabangapp.com/map/${DABANG[house]}?m_lat=${o.p[0]}&m_lng=${o.p[1]}&m_zoom=15`;
+const tripOf=o=>{const t=reach(o.p[2]);return t?`${short(picked.name)}까지 ${t[1]} 약 ${t[0]}분`+(t[3]?' · 도보권':''):''};
+function sheet(){
+  const o=open&&rents().find(o=>o.n===open),S=$('#sheet');S.hidden=!o;if(!o){open=null;return}
+  const {n,r,p}=o,t=tripOf(o);
+  S.innerHTML=`<h2>${n}</h2><strong>월세 ${r[0]}만원</strong><p>보증금 ${r[1].toLocaleString()}만원 · ${KINDS.find(k=>k[0]===house)[1].replace('상관없음','모든 집 종류')}</p><p>절반은 월세 ${r[3]}~${r[4]}만원</p><p>최근 1년 실거래 신고 ${r[2].toLocaleString()}건의 가운데 값</p>${t?`<p>${t} (${p[3]} 기준)</p>`:''}<a class="go" href="${dabang(o)}" target="_blank" rel="noopener noreferrer">다방에서 매물 보기</a><p>지금 나온 매물과 건수는 다방 지도에서 확인하세요.</p><button aria-label="닫기">×</button>`;
+  S.lastChild.onclick=()=>show(null);
+}
+function show(o,go){open=o?.n||null;$('#msg').textContent='';if(go)view.go?.(o);cheap();view.mark?.();if(go)$('#stage').scrollIntoView({block:'nearest'})}
 function kinds(){
   $('#kind').hidden=!window.RENT||!window.PLACE;
   $('#kind div').replaceChildren(...KINDS.map(([k,t],i)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k===house);
@@ -138,11 +173,21 @@ function kinds(){
 // 월세 낮은 순 목록 (같으면 거래가 많은 순)
 function cheap(){
   const L=rents().sort((a,b)=>a.r[0]-b.r[0]||b.r[2]-a.r[2]);
-  $('#cheap').hidden=$('#kind').hidden;
-  $('#cheap summary').textContent=`월세 낮은 순으로 보기 (${L.length}곳)`;
-  $('#cheap ol').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=reach(o.p[2]);
-    b.innerHTML=`<span><b>${o.n.split(' ')[1]}</b><small>${o.n.split(' ')[0]}${t?` · 약 ${t[0]}분`:''}</small></span><span class="n">${o.r[0]}만원<br><small>보증금 ${o.r[1].toLocaleString()} · ${o.r[2].toLocaleString()}건</small></span>`;
-    b.onclick=()=>{$('#msg').textContent=rentText(o);view.go?.(o)};li.append(b);return li}));
+  sheet();
+  $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o);
+    b.setAttribute('aria-pressed',o.n===open);
+    b.innerHTML=`<b>월세 ${o.r[0]}만원</b><span>보증금 ${o.r[1].toLocaleString()}만원</span><small>${o.n} · 실거래 ${o.r[2].toLocaleString()}건</small>${t?`<small>${t}</small>`:''}`;
+    b.onclick=()=>show(o,true);li.append(b);return li}));
+  if(!L.length)$('#cheap').innerHTML='<li class="none">조건에 맞는 동네가 없습니다. 통학 시간이나 집 종류를 바꿔 보세요.</li>';
+  tabs(L.length);
+}
+let found=0;
+function tabs(n=found){
+  found=n;const has=!$('#kind').hidden,[a,b]=$('#tabs').children;if(!has)tab='univ';
+  $('#tabs').hidden=!has;a.textContent=`동네 ${n}곳 (월세 낮은 순)`;b.textContent=`대학교 ${U.length}곳`;
+  a.setAttribute('aria-pressed',tab==='dong');b.setAttribute('aria-pressed',tab==='univ');
+  a.onclick=()=>{tab='dong';tabs()};b.onclick=()=>{tab='univ';tabs()};
+  $('#cheap').hidden=tab!=='dong';$('#list').hidden=tab!=='univ';
 }
 kinds();
 const tripText=(f,u)=>{const p=f.properties,t=trip(f,u);return `${p.gu} ${p.name}`+(t?` → ${short(u.name)}: ${t[1]} 약 ${t[0]}분`+(t[2]?` (환승 ${t[2]}번)`:'')+(t[3]?(t[1]==='도보'?'':`, 도보 약 ${t[3]}분`)+' · 도보권':''):'')};
@@ -151,7 +196,7 @@ function legend(){
   const T=COMMUTE[picked.name],w=walkers(picked).sort((a,b)=>trip(a,picked)[3]-trip(b,picked)[3]);
   L.innerHTML=T?`<b>${short(picked.name)}까지 걸리는 시간</b>`+BANDS.filter(b=>limit===Infinity||b[0]<=limit).map(b=>`<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('')+(limit<Infinity?`<span>${Object.values(COMMUTE[picked.name]).filter(t=>t[0]<=limit).length}개 동</span>`:'')+(Object.values(T)[0].length<4?'':`<span><i style="background:${WALK}"></i>도보권 (걸어서 20분 이내)${w.length?'':': 없음'}</span>`+(w.length?`<small>${w.map(f=>f.properties.name+' '+trip(f,picked)[3]+'분').join(', ')}</small>`:'')+'<small>동 행정복지센터에서 출발 기준</small>'):`<b>${short(picked.name)}</b>통학 시간은 아직 계산 전입니다.`;
 }
-cheap();
+list();cheap();
 const polys=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
 
 // 주변 가게: 저장하지 않고 고를 때마다 카카오에서 바로 검색
@@ -188,30 +233,34 @@ function basic(msg){
       g.onclick=()=>pick(u);
     });
     const pins=U.map(v=>{const[a,b]=P(v.lng,v.lat);return[a-8,b-8,16,16]});
-    rents().forEach(o=>{
-      const [x,y]=P(o.p[1],o.p[0]),t=[o.tag,`${o.r[0]}`].find(t=>{const w=tagW(t)-(t===o.tag?0:6),b=[x-w/2,y-9,w,18];return b[0]>0&&b[0]+w<W&&!clash(b,[...used,...pins])}),w=t&&tagW(t)-(t===o.tag?0:6),b=[x-w/2,y-9,w,18],g=mk('g',{class:'won'});
-      svg.insertBefore(g,svg.querySelector(t?'.pin':'.won,.pin'));
-      if(t){used.push(b);mk('rect',{x:b[0],y:b[1],width:w,height:18,rx:5},g);mk('text',{x,y:y+4},g).textContent=t}else{mk('circle',{cx:x,cy:y,r:4},g);used.push([x-4,y-4,8,8])}
-      mk('title',{},g).textContent=rentText(o);g.onclick=()=>$('#msg').textContent=rentText(o);
+    used.push(...pins);
+    rents().sort((a,b)=>(b.n===open)-(a.n===open)).forEach(o=>{
+      const [x,y]=P(o.p[1],o.p[0]),d=fitSize(x,y,used,b=>b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<H),g=mk('g',{class:'won'+(o.n===open?' on':'')});
+      svg.insertBefore(g,svg.querySelector(d>13?'.pin':'.won,.pin'));
+      mk('circle',{cx:x,cy:y,r:d/2},g);
+      if(d===54)mk('text',{x,y:y-6,class:'s'},g).textContent=nameOf(o);
+      if(d>13)mk('text',{x,y:y+(d===54?11:5)},g).textContent=o.r[0]+(d===54?'만':'');
+      mk('title',{},g).textContent=rentText(o);g.onclick=()=>show(o);
     });
     box.replaceChildren(svg);
   }
-  view.select=view.paint=draw;draw();new ResizeObserver(draw).observe(box);
+  view.select=view.paint=view.mark=draw;draw();new ResizeObserver(draw).observe(box);
 }
 function kakaoMap(){
   const K=kakao.maps,LL=(y,x)=>new K.LatLng(y,x),map=new K.Map($('#map'),{center:LL(35.16,126.85),level:8}),b=new K.LatLngBounds(),els=new Map();
   map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
   const areas=[],color=()=>areas.forEach(([g,f])=>{const t=trip(f,picked);g.setOptions(t?{fillColor:band(t),fillOpacity:t[3]?.65:.5}:{fillColor:'#1546c8',fillOpacity:.04})});
-  // 겹치는 월세 이름표는 점으로 줄이고, 확대하면 다시 이름표로
+  // 겹치는 원은 줄이고, 확대하면 다시 키움
   let wons=[];
   const fit=()=>{const pr=map.getProjection(),at=(y,x)=>pr.containerPointFromCoords(LL(y,x));
     const used=U.map(u=>{const p=at(u.lat,u.lng),w=tagW(short(u.name))+10;return[p.x-w/2,p.y-13,w,26]});
-    wons.forEach(([o,e])=>{const p=at(o.p[0],o.p[1]),box=t=>{const w=tagW(t)+4;return[p.x-w/2,p.y-11,w,22]},t=[o.tag,`${o.r[0]}`].find(t=>!clash(box(t),used));e.classList.toggle('dot',!t);e.textContent=t||o.tag;used.push(t?box(t):[p.x-6,p.y-6,12,12])})};
+    [...wons].sort((a,b)=>(b[0].n===open)-(a[0].n===open)).forEach(([o,e])=>{const p=at(o.p[0],o.p[1]),d=fitSize(p.x,p.y,used);e.classList.toggle('num',d===32);e.classList.toggle('dot',d===13)})};
   const paint=()=>{color();wons.forEach(w=>w[2].setMap(null));
-    wons=rents().map(o=>{const e=document.createElement('button');e.className='rent';e.textContent=o.tag;e.title=rentText(o);e.onclick=()=>$('#msg').textContent=rentText(o);
-      return[o,e,new K.CustomOverlay({map,position:LL(o.p[0],o.p[1]),content:e,yAnchor:.5,zIndex:0,clickable:true})]});fit()};
+    wons=rents().map(o=>{const e=document.createElement('button');e.className='rent';e.innerHTML=`<small>${nameOf(o)}</small><span>${o.r[0]}만</span>`;e.title=rentText(o);e.setAttribute('aria-label',rentText(o));e.onclick=()=>show(o);
+      return[o,e,new K.CustomOverlay({map,position:LL(o.p[0],o.p[1]),content:e,yAnchor:.5,zIndex:0,clickable:true})]});view.mark()};
+  view.mark=()=>{wons.forEach(([o,e,v])=>{e.classList.toggle('on',o.n===open);v.setZIndex(o.n===open?5:0)});fit()};
   K.event.addListener(map,'idle',fit);
-  view.go=o=>{map.setLevel(5);map.panTo(LL(o.p[0],o.p[1]))};
+  view.go=o=>{map.setLevel(5);map.panTo(LL(o.p[0]-(innerWidth>760?0:.005),o.p[1]))};
   D.features.forEach(f=>polys(f).forEach(p=>{const g=new K.Polygon({map,path:p.map(r=>r.map(([x,y])=>LL(y,x))),strokeWeight:1,strokeColor:'#1546c8',strokeOpacity:.55,fillColor:'#1546c8',fillOpacity:.04});areas.push([g,f]);K.event.addListener(g,'click',()=>$('#msg').textContent=tripText(f,picked))}));
   U.forEach(u=>{const e=document.createElement('button');e.className='mark';e.textContent=short(u.name);e.onclick=()=>pick(u);els.set(u,e);
     const o=new K.CustomOverlay({map,position:LL(u.lat,u.lng),content:e,yAnchor:.5,clickable:true});e.over=o;b.extend(LL(u.lat,u.lng))});
