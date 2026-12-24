@@ -10,7 +10,7 @@
 - **카카오 지도로 보기**
   1. `config.example.js`를 복사해 이름을 `config.js`로 바꾸고, 카카오 **JavaScript 키**를 넣습니다. 이 파일은 GitHub에 올라가지 않습니다.
   2. 카카오디벨로퍼스의 JavaScript 키 설정에서 웹 주소 `http://localhost:8000`을 등록합니다.
-  3. 이 폴더에서 `python -m http.server 8000`을 실행하고 `http://localhost:8000`을 엽니다.
+  3. Windows는 `start.bat`을 두 번 누르면 지도가 열립니다(Python 필요). 다른 컴퓨터는 이 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000`을 엽니다.
 
 ## 자료
 
