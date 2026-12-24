@@ -8,9 +8,11 @@
 
 - **바로 보기:** 저장소를 내려받아 `index.html`을 브라우저로 엽니다. 카카오 키가 없으면 동 경계 지도로 보입니다.
 - **카카오 지도로 보기**
-  1. `config.example.js`를 복사해 이름을 `config.js`로 바꾸고, 카카오 **JavaScript 키**를 넣습니다. 이 파일은 GitHub에 올라가지 않습니다.
-  2. 카카오디벨로퍼스의 JavaScript 키 설정에서 웹 주소 `http://localhost:8000`을 등록합니다.
-  3. Windows는 `start.bat`을 두 번 누르면 지도가 열립니다(Python 필요). 다른 컴퓨터는 이 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000`을 엽니다.
+  1. 카카오디벨로퍼스의 JavaScript 키 설정에서 웹 주소 `http://localhost:8000`을 등록합니다.
+  2. Windows는 `start.bat`을 두 번 누르고, 처음 한 번 카카오 **JavaScript 키**를 붙여넣습니다. 따로 설치할 것은 없습니다.
+  3. 다른 컴퓨터는 `config.example.js`를 `config.js`로 복사해 키를 넣고, 이 폴더에서 `python3 -m http.server 8000`을 실행한 뒤 `http://localhost:8000`을 엽니다.
+
+키는 내 컴퓨터의 `config.js`에만 저장되며, Git이 제외하도록 해 두었습니다. GitHub 웹에서 직접 업로드하지 마세요.
 
 ## 자료
 
