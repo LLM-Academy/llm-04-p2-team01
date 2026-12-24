@@ -15,12 +15,12 @@ aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid #d9
 .find{padding:14px 16px 10px}
 .find label{display:block;font-weight:700;margin-bottom:6px}
 .find input{width:100%;padding:10px 12px;font:inherit;color:inherit;border:1px solid #87919b;border-radius:8px;background:#fff}
-#time[hidden]{display:none}
-#time{padding-top:0}
-#time b{display:block;margin-bottom:6px}
-#time div{display:flex;gap:6px}
-#time button{flex:1;padding:8px 2px;border:1px solid #87919b;border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:14px;cursor:pointer}
-#time button[aria-pressed=true]{background:#14181d;border-color:#14181d;color:#fff;font-weight:700}
+#time[hidden],#kind[hidden]{display:none}
+#time,#kind{padding-top:0}
+#time b,#kind b{display:block;margin-bottom:6px}
+#time div,#kind div{display:flex;gap:6px}
+#time button,#kind button{flex:1;padding:8px 2px;border:1px solid #87919b;border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+#time button[aria-pressed=true],#kind button[aria-pressed=true]{background:#14181d;border-color:#14181d;color:#fff;font-weight:700}
 ul{list-style:none;margin:0;padding:0 8px 8px;overflow:auto;flex:1}
 li button{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 li button:hover{background:#f1f4f7}
@@ -49,6 +49,18 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .pin.on text{fill:#b3151f}
 .mark{padding:3px 9px;border:2px solid #fff;border-radius:14px;background:#1546c8;color:#fff;font:700 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
 .mark.on{background:#d3202a}
+.rent{padding:1px 7px;border:1.5px solid #14181d;border-radius:6px;background:#fff;color:#14181d;font:700 12px/1.45 'Noto Sans KR',sans-serif;white-space:nowrap;cursor:pointer}
+.rent.dot{width:11px;height:11px;padding:0;border-radius:50%;font-size:0}
+#cheap[hidden]{display:none}
+#cheap{padding:0 16px 10px}
+#cheap summary{padding:4px 0;font-weight:700;cursor:pointer}
+#cheap ol{list-style:none;margin:0;padding:0;max-height:min(230px,30vh);overflow:auto;border:1px solid #d9dee3;border-radius:8px}
+#cheap li button{padding:7px 10px;border-radius:0}
+#cheap li b{display:inline;margin-right:6px}
+#cheap .n{text-align:right}
+.won{cursor:pointer}
+.won rect,.won circle{fill:#fff;stroke:#14181d;stroke-width:1.5}
+.won text{font-size:12px;font-weight:700;fill:#14181d;text-anchor:middle}
 #shops{position:absolute;z-index:5;left:12px;right:60px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
 #shops[hidden]{display:none}
 #shops button{padding:7px 13px;border:1px solid #87919b;border-radius:18px;background:#fff;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -68,13 +80,17 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 <aside>
 <div class="find"><label for="q">대학교 찾기</label><input id="q" type="search" placeholder="예: 전남대, Honam" autocomplete="off"></div>
 <div class="find" id="time" hidden><b id="tl">통학 시간 (대중교통)</b><div role="group" aria-labelledby="tl"></div></div>
+<div class="find" id="kind" hidden><b id="kl">월세 실거래가 (집 종류)</b><div role="group" aria-labelledby="kl"></div></div>
+<details id="cheap" hidden><summary></summary><ol></ol></details>
 <ul id="list"></ul>
-<p class="src">유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 가게: 카카오맵 실시간 검색 · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24) · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p>
+<p class="src">유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 가게: 카카오맵 실시간 검색 · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24) · 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p>
 </aside>
 <div id="stage"><div id="map"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><div id="legend" hidden></div><div id="msg" role="status"></div></div>
 <script src="data/dong.js"></script>
 <script src="data/universities.js"></script>
 <script src="data/commute.js" onerror="void 0"></script>
+<script src="data/rent.js" onerror="void 0"></script>
+<script src="data/place.js" onerror="void 0"></script>
 <script src="config.js" onerror="void 0"></script>
 <script>
 const U=window.UNIVERSITIES,D=window.DONG,$=s=>document.querySelector(s);
@@ -91,7 +107,7 @@ function list(){
     b.onclick=()=>pick(u);li.append(b);return li}));
   if(!hit.length)$('#list').innerHTML='<li class="none">찾는 대학이 목록에 없습니다.</li>';
 }
-function pick(u){picked=u;list();legend();view.select(u);$('#list [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
+function pick(u){picked=u;list();legend();cheap();view.select(u);$('#list [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
 $('#q').oninput=list;list();
 // 통학 시간 (data/commute.js가 있을 때만)
 const BANDS=[[30,'#0b7a4b','30분 이내'],[45,'#8fd0ad','45분 이내'],[Infinity,'#ffffff','45분 넘음']];
@@ -101,17 +117,41 @@ const WALK='#ffb000',band=t=>t[3]?WALK:t[0]<=limit?BANDS.find(b=>t[0]<=b[0])[1]:
 function limits(){
   $('#time').hidden=!window.COMMUTE;
   $('#time div').replaceChildren(...[[30,'30분 이내'],[45,'45분 이내'],[Infinity,'상관없음']].map(([m,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',m===limit);
-    b.onclick=()=>{limit=m;limits();$('#time div').children[[30,45,Infinity].indexOf(m)].focus();legend();view.paint?.()};return b}));
+    b.onclick=()=>{limit=m;limits();cheap();$('#time div').children[[30,45,Infinity].indexOf(m)].focus();legend();view.paint?.()};return b}));
 }
 limits();
 // 도보권: 행정복지센터에서 대학까지 걸어서 20분 이내 (값의 네 번째 칸, 아니면 0)
 const walkers=u=>D.features.filter(f=>trip(f,u)?.[3]);
+// 월세 실거래가: 법정동마다 [월세, 보증금, 거래 수, 하위 25%, 상위 25%] (만원)
+const KINDS=[['all','상관없음'],['house','원룸·주택'],['villa','빌라'],['officetel','오피스텔']];
+let house='all';
+const reach=c=>window.COMMUTE?.[picked?.name]?.[c];
+const rents=()=>!window.RENT||!window.PLACE?[]:Object.entries(RENT).filter(([n,r])=>r[house]&&PLACE[n]&&!(reach(PLACE[n][2])?.[0]>limit)).map(([n,r])=>({n,r:r[house],p:PLACE[n],tag:`${n.split(' ')[1]} ${r[house][0]}만`})).sort((a,b)=>b.r[2]-a.r[2]);
+const rentText=({n,r,p})=>{const t=reach(p[2]);return `${n} ${KINDS.find(k=>k[0]===house)[1].replace('상관없음','전체')}: 월세 ${r[0]}만원, 보증금 ${r[1].toLocaleString()}만원 (가운데 값, ${r[2].toLocaleString()}건). 절반은 월세 ${r[3]}~${r[4]}만원`+(t?` · ${short(picked.name)}까지 ${t[1]} 약 ${t[0]}분(${p[3]} 기준)`:'')};
+const clash=(b,L)=>L.some(o=>!(b[0]+b[2]<o[0]||o[0]+o[2]<b[0]||b[1]+b[3]<o[1]||o[1]+o[3]<b[1]));
+const tagW=t=>[...t].reduce((s,c)=>s+(/[가-힣]/.test(c)?12:7),14);
+function kinds(){
+  $('#kind').hidden=!window.RENT||!window.PLACE;
+  $('#kind div').replaceChildren(...KINDS.map(([k,t],i)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k===house);
+    b.onclick=()=>{house=k;kinds();cheap();$('#kind div').children[i].focus();view.paint?.()};return b}));
+}
+// 월세 낮은 순 목록 (같으면 거래가 많은 순)
+function cheap(){
+  const L=rents().sort((a,b)=>a.r[0]-b.r[0]||b.r[2]-a.r[2]);
+  $('#cheap').hidden=$('#kind').hidden;
+  $('#cheap summary').textContent=`월세 낮은 순으로 보기 (${L.length}곳)`;
+  $('#cheap ol').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=reach(o.p[2]);
+    b.innerHTML=`<span><b>${o.n.split(' ')[1]}</b><small>${o.n.split(' ')[0]}${t?` · 약 ${t[0]}분`:''}</small></span><span class="n">${o.r[0]}만원<br><small>보증금 ${o.r[1].toLocaleString()} · ${o.r[2].toLocaleString()}건</small></span>`;
+    b.onclick=()=>{$('#msg').textContent=rentText(o);view.go?.(o)};li.append(b);return li}));
+}
+kinds();
 const tripText=(f,u)=>{const p=f.properties,t=trip(f,u);return `${p.gu} ${p.name}`+(t?` → ${short(u.name)}: ${t[1]} 약 ${t[0]}분`+(t[2]?` (환승 ${t[2]}번)`:'')+(t[3]?(t[1]==='도보'?'':`, 도보 약 ${t[3]}분`)+' · 도보권':''):'')};
 function legend(){
   const L=$('#legend');L.hidden=!picked||!window.COMMUTE;if(L.hidden)return;
   const T=COMMUTE[picked.name],w=walkers(picked).sort((a,b)=>trip(a,picked)[3]-trip(b,picked)[3]);
   L.innerHTML=T?`<b>${short(picked.name)}까지 걸리는 시간</b>`+BANDS.filter(b=>limit===Infinity||b[0]<=limit).map(b=>`<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('')+(limit<Infinity?`<span>${Object.values(COMMUTE[picked.name]).filter(t=>t[0]<=limit).length}개 동</span>`:'')+(Object.values(T)[0].length<4?'':`<span><i style="background:${WALK}"></i>도보권 (걸어서 20분 이내)${w.length?'':': 없음'}</span>`+(w.length?`<small>${w.map(f=>f.properties.name+' '+trip(f,picked)[3]+'분').join(', ')}</small>`:'')+'<small>동 행정복지센터에서 출발 기준</small>'):`<b>${short(picked.name)}</b>통학 시간은 아직 계산 전입니다.`;
 }
+cheap();
 const polys=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
 
 // 주변 가게: 저장하지 않고 고를 때마다 카카오에서 바로 검색
@@ -147,6 +187,13 @@ function basic(msg){
       mk('circle',{cx:x,cy:y,r},g);mk('text',{x:b[0],y:b[1]+11},g).textContent=short(u.name);
       g.onclick=()=>pick(u);
     });
+    const pins=U.map(v=>{const[a,b]=P(v.lng,v.lat);return[a-8,b-8,16,16]});
+    rents().forEach(o=>{
+      const [x,y]=P(o.p[1],o.p[0]),t=[o.tag,`${o.r[0]}`].find(t=>{const w=tagW(t)-(t===o.tag?0:6),b=[x-w/2,y-9,w,18];return b[0]>0&&b[0]+w<W&&!clash(b,[...used,...pins])}),w=t&&tagW(t)-(t===o.tag?0:6),b=[x-w/2,y-9,w,18],g=mk('g',{class:'won'});
+      svg.insertBefore(g,svg.querySelector(t?'.pin':'.won,.pin'));
+      if(t){used.push(b);mk('rect',{x:b[0],y:b[1],width:w,height:18,rx:5},g);mk('text',{x,y:y+4},g).textContent=t}else{mk('circle',{cx:x,cy:y,r:4},g);used.push([x-4,y-4,8,8])}
+      mk('title',{},g).textContent=rentText(o);g.onclick=()=>$('#msg').textContent=rentText(o);
+    });
     box.replaceChildren(svg);
   }
   view.select=view.paint=draw;draw();new ResizeObserver(draw).observe(box);
@@ -154,7 +201,17 @@ function basic(msg){
 function kakaoMap(){
   const K=kakao.maps,LL=(y,x)=>new K.LatLng(y,x),map=new K.Map($('#map'),{center:LL(35.16,126.85),level:8}),b=new K.LatLngBounds(),els=new Map();
   map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
-  const areas=[],paint=()=>areas.forEach(([g,f])=>{const t=trip(f,picked);g.setOptions(t?{fillColor:band(t),fillOpacity:t[3]?.65:.5}:{fillColor:'#1546c8',fillOpacity:.04})});
+  const areas=[],color=()=>areas.forEach(([g,f])=>{const t=trip(f,picked);g.setOptions(t?{fillColor:band(t),fillOpacity:t[3]?.65:.5}:{fillColor:'#1546c8',fillOpacity:.04})});
+  // 겹치는 월세 이름표는 점으로 줄이고, 확대하면 다시 이름표로
+  let wons=[];
+  const fit=()=>{const pr=map.getProjection(),at=(y,x)=>pr.containerPointFromCoords(LL(y,x));
+    const used=U.map(u=>{const p=at(u.lat,u.lng),w=tagW(short(u.name))+10;return[p.x-w/2,p.y-13,w,26]});
+    wons.forEach(([o,e])=>{const p=at(o.p[0],o.p[1]),box=t=>{const w=tagW(t)+4;return[p.x-w/2,p.y-11,w,22]},t=[o.tag,`${o.r[0]}`].find(t=>!clash(box(t),used));e.classList.toggle('dot',!t);e.textContent=t||o.tag;used.push(t?box(t):[p.x-6,p.y-6,12,12])})};
+  const paint=()=>{color();wons.forEach(w=>w[2].setMap(null));
+    wons=rents().map(o=>{const e=document.createElement('button');e.className='rent';e.textContent=o.tag;e.title=rentText(o);e.onclick=()=>$('#msg').textContent=rentText(o);
+      return[o,e,new K.CustomOverlay({map,position:LL(o.p[0],o.p[1]),content:e,yAnchor:.5,zIndex:0,clickable:true})]});fit()};
+  K.event.addListener(map,'idle',fit);
+  view.go=o=>{map.setLevel(5);map.panTo(LL(o.p[0],o.p[1]))};
   D.features.forEach(f=>polys(f).forEach(p=>{const g=new K.Polygon({map,path:p.map(r=>r.map(([x,y])=>LL(y,x))),strokeWeight:1,strokeColor:'#1546c8',strokeOpacity:.55,fillColor:'#1546c8',fillOpacity:.04});areas.push([g,f]);K.event.addListener(g,'click',()=>$('#msg').textContent=tripText(f,picked))}));
   U.forEach(u=>{const e=document.createElement('button');e.className='mark';e.textContent=short(u.name);e.onclick=()=>pick(u);els.set(u,e);
     const o=new K.CustomOverlay({map,position:LL(u.lat,u.lng),content:e,yAnchor:.5,clickable:true});e.over=o;b.extend(LL(u.lat,u.lng))});
@@ -200,7 +257,7 @@ function kakaoMap(){
   $('#shops').replaceChildren(...SHOPS.map(k=>{const b=document.createElement('button');b.textContent=k.name;b.setAttribute('aria-pressed',false);
     b.onclick=()=>{kind=kind===k?null:k;[...$('#shops').children].forEach((x,i)=>x.setAttribute('aria-pressed',SHOPS[i]===kind));search()};return b}));
   $('#shops').hidden=false;
-  if(picked)view.select(picked);
+  if(picked)view.select(picked);else paint();
 }
 const key=(window.KAKAO_JS_KEY||'').trim();
 if(!key)basic('카카오 키가 없어 동 경계 지도로 보여 줍니다.');

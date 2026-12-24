@@ -18,6 +18,8 @@ $types = @{
   '/config.js' = 'text/javascript; charset=utf-8'
   '/data/dong.js' = 'text/javascript; charset=utf-8'
   '/data/universities.js' = 'text/javascript; charset=utf-8'
+  '/data/rent.js' = 'text/javascript; charset=utf-8'
+  '/data/place.js' = 'text/javascript; charset=utf-8'
   '/data/commute.js' = 'text/javascript; charset=utf-8'
 }
 $server = New-Object System.Net.HttpListener
