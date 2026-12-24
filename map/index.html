@@ -15,6 +15,12 @@ aside{display:flex;flex-direction:column;min-height:0;border-right:1px solid #d9
 .find{padding:14px 16px 10px}
 .find label{display:block;font-weight:700;margin-bottom:6px}
 .find input{width:100%;padding:10px 12px;font:inherit;color:inherit;border:1px solid #87919b;border-radius:8px;background:#fff}
+#time[hidden]{display:none}
+#time{padding-top:0}
+#time b{display:block;margin-bottom:6px}
+#time div{display:flex;gap:6px}
+#time button{flex:1;padding:8px 2px;border:1px solid #87919b;border-radius:8px;background:#fff;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+#time button[aria-pressed=true]{background:#14181d;border-color:#14181d;color:#fff;font-weight:700}
 ul{list-style:none;margin:0;padding:0 8px 8px;overflow:auto;flex:1}
 li button{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:center;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 li button:hover{background:#f1f4f7}
@@ -60,6 +66,7 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 <header><h1>광주 유학생 대학 지도</h1><p>유학생이 다니는 광주 본교 대학 <span id="cnt"></span>곳, 유학생 <span id="sum"></span>명 (2026.4.1)</p></header>
 <aside>
 <div class="find"><label for="q">대학교 찾기</label><input id="q" type="search" placeholder="예: 전남대, Honam" autocomplete="off"></div>
+<div class="find" id="time" hidden><b id="tl">통학 시간 (대중교통)</b><div role="group" aria-labelledby="tl"></div></div>
 <ul id="list"></ul>
 <p class="src">유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 가게: 카카오맵 실시간 검색 · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24) · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p>
 </aside>
@@ -86,13 +93,20 @@ function list(){
 function pick(u){picked=u;list();legend();view.select(u);$('#list [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
 $('#q').oninput=list;list();
 // 통학 시간 (data/commute.js가 있을 때만)
-const BANDS=[[20,'#0b7a4b','20분 안'],[30,'#5fb98a','30분 안'],[45,'#c3e6d2','45분 안'],[Infinity,'#ffffff','45분 넘음']];
+const BANDS=[[30,'#0b7a4b','30분 이내'],[45,'#8fd0ad','45분 이내'],[Infinity,'#ffffff','45분 넘음']];
 const trip=(f,u)=>window.COMMUTE?.[u?.name]?.[f.properties.code];
-const band=t=>BANDS.find(b=>t[0]<=b[0])[1];
+let limit=Infinity;
+const band=t=>t[0]<=limit?BANDS.find(b=>t[0]<=b[0])[1]:'#ffffff';
+function limits(){
+  $('#time').hidden=!window.COMMUTE;
+  $('#time div').replaceChildren(...[[30,'30분 이내'],[45,'45분 이내'],[Infinity,'상관없음']].map(([m,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',m===limit);
+    b.onclick=()=>{limit=m;limits();$('#time div').children[[30,45,Infinity].indexOf(m)].focus();legend();view.paint?.()};return b}));
+}
+limits();
 const tripText=(f,u)=>{const p=f.properties,t=trip(f,u);return `${p.gu} ${p.name}`+(t?` → ${short(u.name)}: ${t[1]} 약 ${t[0]}분`+(t[2]?` (환승 ${t[2]}번)`:''):'')};
 function legend(){
   const L=$('#legend');L.hidden=!picked||!window.COMMUTE;if(L.hidden)return;
-  L.innerHTML=COMMUTE[picked.name]?`<b>${short(picked.name)}까지 걸리는 시간</b>`+BANDS.map(b=>`<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join(''):`<b>${short(picked.name)}</b>통학 시간은 아직 계산 전입니다.`;
+  L.innerHTML=COMMUTE[picked.name]?`<b>${short(picked.name)}까지 걸리는 시간</b>`+BANDS.filter(b=>limit===Infinity||b[0]<=limit).map(b=>`<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('')+(limit<Infinity?`<span>${Object.values(COMMUTE[picked.name]).filter(t=>t[0]<=limit).length}개 동</span>`:''):`<b>${short(picked.name)}</b>통학 시간은 아직 계산 전입니다.`;
 }
 const polys=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
 
@@ -131,7 +145,7 @@ function basic(msg){
     });
     box.replaceChildren(svg);
   }
-  view.select=draw;draw();new ResizeObserver(draw).observe(box);
+  view.select=view.paint=draw;draw();new ResizeObserver(draw).observe(box);
 }
 function kakaoMap(){
   const K=kakao.maps,LL=(y,x)=>new K.LatLng(y,x),map=new K.Map($('#map'),{center:LL(35.16,126.85),level:8}),b=new K.LatLngBounds(),els=new Map();
@@ -141,7 +155,8 @@ function kakaoMap(){
   U.forEach(u=>{const e=document.createElement('button');e.className='mark';e.textContent=short(u.name);e.onclick=()=>pick(u);els.set(u,e);
     const o=new K.CustomOverlay({map,position:LL(u.lat,u.lng),content:e,yAnchor:.5,clickable:true});e.over=o;b.extend(LL(u.lat,u.lng))});
   map.setBounds(b);
-  view.select=u=>{els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind)search();else{$('#msg').textContent='';map.setLevel(window.COMMUTE?.[u.name]?7:5);map.panTo(LL(u.lat,u.lng))}};
+  view.paint=paint;
+  view.select=u=>{els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind)search();else{$('#msg').textContent='';map.setLevel(window.COMMUTE?.[u.name]?8:5);map.panTo(LL(u.lat,u.lng))}};
   let kind=null,run=0,drawn=[],card=null;
   const places=new K.services.Places(),say=t=>$('#msg').textContent=t;
   const closeCard=()=>{card?.setMap(null);card=null};
