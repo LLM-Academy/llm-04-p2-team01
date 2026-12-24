@@ -54,16 +54,17 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mark{padding:3px 9px;border:2px solid #fff;border-radius:14px;background:#222b38;color:#fff;font:700 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
 .mark.on{background:#d3202a}
 /* 동네 원: 이름+월세 → 월세만 → 점 */
-.rent{display:grid;place-content:center;width:54px;height:54px;padding:0;border:1.5px solid #fff;border-radius:50%;background:#2563ebe6;color:#fff;font:700 14px/1.15 'Noto Sans KR',sans-serif;text-align:center;white-space:nowrap;cursor:pointer;box-shadow:0 1px 5px #0004}
+.rent{display:grid;place-content:center;width:54px;height:54px;padding:0;border:1px solid #1d4ed8;border-radius:50%;background:#1d4ed8bf;color:#fff;font:700 14px/1.15 'Noto Sans KR',sans-serif;text-align:center;white-space:nowrap;cursor:pointer}
+.rent:hover{background:#1d4ed8e6}
 .rent small{display:block;font-size:10px;font-weight:500}
 .rent.num{width:32px;height:32px;font-size:13px}
 .rent.num small{display:none}
 .rent.dot{width:13px;height:13px;font-size:0}
 .rent.dot small{display:none}
-.rent.on{background:#0b2f8f}
+.rent.on{background:#0b2f8fd0;border-color:#0b2f8f}
 .won{cursor:pointer}
-.won circle{fill:#2563eb;fill-opacity:.9;stroke:#fff;stroke-width:1.5}
-.won.on circle{fill:#0b2f8f;fill-opacity:1}
+.won circle{fill:#1d4ed8;fill-opacity:.75;stroke:#1d4ed8;stroke-width:1}
+.won.on circle{fill:#0b2f8f;fill-opacity:.82}
 .won text{font-size:14px;font-weight:700;fill:#fff;text-anchor:middle}
 .won .s{font-size:10px;font-weight:500}
 #cheap{padding:0;flex:1}
@@ -105,7 +106,7 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .shop:hover .name,.shop:focus-visible .name{visibility:visible}
 #map{isolation:isolate}
 #map.busy .mark:not(.on){padding:1px 6px;border-width:1px;background:#5b6470;font-size:10px;opacity:.75}
-#map.busy .rent:not(.on){display:none}
+#map.busy .rent.dot:not(.on){display:none}
 .flag{display:block;width:100%;height:100%}
 #nat .flag,.card .flag{display:inline-block;width:24px;height:16px;margin-right:6px;border-radius:2px;outline:1px solid #0002;vertical-align:-2px}
 .ico{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -359,16 +360,18 @@ function kakaoMap(){
   let wons=[];
   const fit=()=>{const pr=map.getProjection(),at=(y,x)=>pr.containerPointFromCoords(LL(y,x));
     const used=U.map(u=>{const p=at(u.lat,u.lng),w=tagW(short(u.name))+10;return[p.x-w/2,p.y-13,w,26]});
-    [...wons].sort((a,b)=>(b[0].n===open)-(a[0].n===open)).forEach(([o,e])=>{const p=at(o.p[0],o.p[1]),d=fitSize(p.x,p.y,used);e.classList.toggle('num',d===32);e.classList.toggle('dot',d===13)})};
+    [...wons].sort((a,b)=>(b[0].n===open)-(a[0].n===open)).forEach(([o,e,v])=>{const p=at(o.p[0],o.p[1]),d=fitSize(p.x,p.y,used);v.setZIndex(o.n===open?9:d===13?0:8);e.classList.toggle('num',d===32);e.classList.toggle('dot',d===13)})};
   const paint=()=>{color();wons.forEach(w=>w[2].setMap(null));
-    wons=rents().map(o=>{const e=document.createElement('button');e.className='rent';e.innerHTML=`<small>${nameOf(o)}</small><span>${o.r[0]}만</span>`;e.title=rentText(o);e.setAttribute('aria-label',rentText(o));e.onclick=()=>show(o);
+    wons=rents().map(o=>{const e=document.createElement('button');e.className='rent';e.innerHTML=`<small>${nameOf(o)}</small><span>${o.r[0]}만</span>`;e.title=rentText(o);e.setAttribute('aria-label',rentText(o));
+      // 원 아래로 비치는 가게를 정확히 누르면 그 가게를 엶
+      e.onclick=ev=>{const s=ev.detail&&document.elementsFromPoint(ev.clientX,ev.clientY).map(x=>x.closest('.shop')).find(Boolean);s?s.click():show(o)};
       return[o,e,new K.CustomOverlay({map,position:LL(o.p[0],o.p[1]),content:e,yAnchor:.5,zIndex:0,clickable:true})]});view.mark()};
-  view.mark=()=>{wons.forEach(([o,e,v])=>{e.classList.toggle('on',o.n===open);v.setZIndex(o.n===open?5:0)});fit()};
+  view.mark=()=>{wons.forEach(([o,e])=>{e.classList.toggle('on',o.n===open)});fit()};
   K.event.addListener(map,'idle',fit);
   view.go=o=>{map.setLevel(5);map.panTo(LL(o.p[0]-(innerWidth>760?0:.005),o.p[1]))};
   D.features.forEach(f=>polys(f).forEach(p=>{const g=new K.Polygon({map,path:p.map(r=>r.map(([x,y])=>LL(y,x))),strokeWeight:1,strokeColor:'#1546c8',strokeOpacity:.55,fillColor:'#1546c8',fillOpacity:.04});areas.push([g,f]);K.event.addListener(g,'click',()=>$('#msg').textContent=tripText(f,picked))}));
   U.forEach(u=>{const e=document.createElement('button');e.className='mark';e.textContent=short(u.name);e.onclick=()=>pick(u);els.set(u,e);
-    const o=new K.CustomOverlay({map,position:LL(u.lat,u.lng),content:e,yAnchor:.5,clickable:true});e.over=o;b.extend(LL(u.lat,u.lng))});
+    const o=new K.CustomOverlay({map,position:LL(u.lat,u.lng),content:e,yAnchor:.5,zIndex:1,clickable:true});e.over=o;b.extend(LL(u.lat,u.lng))});
   map.setBounds(b);
   view.paint=paint;
   view.select=u=>{els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind)search();else{$('#msg').textContent='';map.setLevel(window.COMMUTE?.[u.name]?8:5);map.panTo(LL(u.lat,u.lng))}};
