@@ -35,8 +35,8 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .none{padding:10px;color:#4c5660}
 .src{margin:0;padding:10px 16px;border-top:1px solid #d9dee3;color:#4c5660;font-size:12px}
 .src a{color:#1546c8}
-#stage{position:relative;min-width:0;min-height:0;background:#f4f6f8}
-#map,#map svg{position:absolute;inset:0;width:100%;height:100%}
+#stage{position:relative;overflow:hidden;min-width:0;min-height:0;background:#f4f6f8}
+#map,#map>svg{position:absolute;inset:0;width:100%;height:100%}
 #msg{position:absolute;z-index:5;left:12px;right:12px;top:12px;width:fit-content;max-width:460px;padding:8px 12px;border-radius:8px;background:#14181d;color:#fff;font-size:13px}
 #msg:empty{display:none}
 .dong{fill:#fff;stroke:#aeb7c0;stroke-width:1;vector-effect:non-scaling-stroke}
@@ -81,20 +81,41 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 #sheet>button{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;background:none;font-size:20px;cursor:pointer}
 #shops{position:absolute;z-index:5;left:12px;right:60px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
 #shops[hidden]{display:none}
-#shops button{padding:7px 13px;border:1px solid #87919b;border-radius:18px;background:#fff;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-#shops button[aria-pressed=true]{background:#222b38;border-color:#222b38;color:#fff}
+#shops button{display:flex;align-items:center;gap:6px;white-space:nowrap;padding:7px 13px 7px 10px;border:1px solid #87919b;border-radius:18px;background:#fff;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#shops button .ico{color:var(--c)}
+#shops button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+#shops button[aria-pressed=true] .ico{color:#fff}
 #shops:not([hidden])~#msg{top:auto;bottom:28px}
-.shop{display:block;width:14px;height:14px;padding:0;border:2px solid #fff;border-radius:50%;background:#0b7a4b;cursor:pointer;box-shadow:0 1px 3px #0006}
+.shop{display:grid;place-content:center;width:30px;height:30px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--c);color:#fff;cursor:pointer;box-shadow:0 1px 4px #0006}
+.shop:hover,.shop:focus-visible{transform:scale(1.15)}
+#map.busy .rent{opacity:.3}
+.shop.own{width:38px;height:38px;border:4px solid #ffc53d}
+.ico{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico .f{fill:currentColor;stroke:none}
 .card{position:relative;margin-bottom:14px;padding:9px 32px 9px 12px;max-width:240px;border-radius:8px;background:#fff;box-shadow:0 2px 10px #0004;font:500 13px/1.5 'Noto Sans KR',sans-serif;white-space:normal}
 .card b{display:block;font-size:14px}
 .card a{color:#1546c8}
+.card p{margin:4px 0;padding:5px 8px;border-radius:6px;background:#fff3d1}
+.card .more{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:4px}
 .card button{position:absolute;right:4px;top:4px;width:26px;height:26px;border:0;background:none;font-size:16px;cursor:pointer}
+#nat{padding:8px 14px;border:1px solid #c9ced6;border-radius:22px;background:#fff;color:inherit;font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}
+#start{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:24px;border:0;background:#fff;color:#222}
+#start[open]{display:grid;place-content:safe center;grid-template-columns:min(100%,560px)}
+#start h2{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+#start p{margin:8px 0 24px;color:#4c5660}
+#start div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#start button{padding:16px 18px;border:1px solid #c9ced6;border-radius:12px;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#start button:hover{border-color:#2563eb;background:#f5f8ff}
+#start button[aria-pressed=true]{border-color:#2563eb;background:#eaf0ff}
+#start b{display:block;font-size:19px;font-weight:700}
+#start small{color:#4c5660;font-size:14px}
 :focus-visible{outline:3px solid #1546c8;outline-offset:2px}
-@media (max-width:760px){body{height:auto;grid-template:auto auto 62dvh auto/minmax(0,1fr)}ul{overflow:visible}#stage{grid-row:3}aside{border-right:0;border-top:1px solid #e6e8ec}header{flex-wrap:wrap;gap:8px;padding:10px 14px}header p{display:none}#q{width:100%}#bar{padding:8px 14px}.find{max-width:100%;gap:8px}.find div{overflow-x:auto}.find button{padding:6px 11px;font-size:13px}#sheet{top:auto;bottom:10px;left:10px;width:calc(100% - 20px);max-width:none}#legend{left:12px;right:auto;bottom:10px;max-width:calc(100% - 24px);padding:5px 10px;font-size:12px}#legend small{display:block}#legend span{display:inline-block;margin-right:8px}#legend i{margin-right:4px}#shops:not([hidden])~#msg{bottom:72px}}
+@media (max-width:760px){body{height:auto;grid-template:auto auto 62dvh auto/minmax(0,1fr)}ul{overflow:visible}#stage{grid-row:3}aside{border-right:0;border-top:1px solid #e6e8ec}header{flex-wrap:wrap;gap:8px;padding:10px 14px}header p{display:none}#q{width:100%;order:3}#nat{margin-left:auto;padding:5px 12px}#shops{right:0;flex-wrap:nowrap;overflow-x:auto;padding-right:56px}#start{padding:20px}#start h2{font-size:25px}#start button{padding:14px}#bar{padding:8px 14px}.find{max-width:100%;gap:8px}.find div{overflow-x:auto}.find button{padding:6px 11px;font-size:13px}#sheet{top:auto;bottom:10px;left:10px;width:calc(100% - 20px);max-width:none}#legend{left:12px;right:auto;bottom:10px;max-width:calc(100% - 24px);padding:5px 10px;font-size:12px}#legend small{display:block}#legend span{display:inline-block;margin-right:8px}#legend i{margin-right:4px}#shops:not([hidden])~#msg{bottom:72px}}
 </style>
 </head>
 <body>
-<header><h1>광주 유학생 동네 찾기</h1><input id="q" type="search" placeholder="대학교 찾기 (예: 전남대, Honam)" aria-label="대학교 찾기" autocomplete="off"><p>유학생이 다니는 광주 본교 대학 <span id="cnt"></span>곳, 유학생 <span id="sum"></span>명 (2026.4.1)</p></header>
+<dialog id="start" aria-labelledby="sh"><h2 id="sh">어느 나라에서 왔나요?</h2><p>고른 나라의 식당과 식료품점을 지도에서 찾아 드려요.<br>동네 추천 결과는 바뀌지 않아요.</p><div></div></dialog>
+<header><h1>광주 유학생 동네 찾기</h1><input id="q" type="search" placeholder="대학교 찾기 (예: 전남대, Honam)" aria-label="대학교 찾기" autocomplete="off"><button id="nat" aria-haspopup="dialog"></button><p>유학생이 다니는 광주 본교 대학 <span id="cnt"></span>곳, 유학생 <span id="sum"></span>명 (2026.4.1)</p></header>
 <div id="bar">
 <div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
 <div class="find" id="kind" hidden><b id="kl">집 종류</b><div role="group" aria-labelledby="kl"></div></div>
@@ -111,6 +132,7 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="data/commute.js" onerror="void 0"></script>
 <script src="data/rent.js" onerror="void 0"></script>
 <script src="data/place.js" onerror="void 0"></script>
+<script src="data/local.js" onerror="void 0"></script>
 <script src="config.js" onerror="void 0"></script>
 <script>
 const U=window.UNIVERSITIES,D=window.DONG,$=s=>document.querySelector(s);
@@ -200,14 +222,48 @@ list();cheap();
 const polys=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
 
 // 주변 가게: 저장하지 않고 고를 때마다 카카오에서 바로 검색
-const SHOPS=[
-  {name:'마트',word:'마트',only:/대형마트|슈퍼마켓/,km:1},
-  {name:'편의점',code:'CS2',km:1},
-  {name:'빨래방',word:'빨래방',only:/빨래방/,km:1},
-  {name:'아시아 마트',word:'아시아마트',only:/슈퍼마켓|식품판매/,km:5},
-  {name:'약국',code:'PM9',km:1},
-  {name:'은행·ATM',code:'BK9',km:1}
+// km를 차례로 넓혀 찾음. words는 모두 검색해 합치고, only는 카카오 업종 분류로 거름
+const ICON={
+  food:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 10h4"/>',
+  bag:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+  cart:'<path d="M2 4h3l2.4 11h10L20 7H6"/><circle class="f" cx="9" cy="19.5" r="1.9"/><circle class="f" cx="16" cy="19.5" r="1.9"/>',
+  store:'<path d="M5 12v9h14v-9M4.5 3h15L21.5 9c0 3-4.7 3-4.7 0 0 3-4.8 3-4.8 0 0 3-4.8 3-4.8 0 0 3-4.7 3-4.7 0zM10 21v-5h4v5"/>',
+  wash:'<path d="M5 3h14v18H5zM8 6.5h2"/><circle cx="12" cy="14" r="3.5"/>',
+  pill:'<path class="f" d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  bank:'<path d="M3 9l9-6 9 6zM6 9v8M10 9v8M14 9v8M18 9v8M3 21h18"/>'
+};
+const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const FOOD={icon:'food',color:'#c2410c',km:[5,20]},ASIA={name:'아시아 마트',icon:'bag',color:'#7a4a1d',words:['아시아마트'],only:/슈퍼마켓|식품판매/,km:[5,20]};
+// 나라: 인원이 많은 순 (교육부 2026, 팀 계산). 동네 추천에는 쓰지 않음
+const NATIONS=[
+  {id:'VN',name:'베트남',own:'Việt Nam',shops:[{...FOOD,name:'베트남 식당',words:['베트남음식','베트남식당','베트남쌀국수'],only:/베트남음식/},{...ASIA,words:['아시아마트','베트남식품']}]},
+  {id:'CN',name:'중국',own:'中国',shops:[{...FOOD,name:'중국 식당',words:['마라탕','양꼬치','훠궈'],only:/ 중식/},{...ASIA,name:'중국 식료품',words:['중국식품','중국마트','중국식품점']}]},
+  {id:'UZ',name:'우즈베키스탄',own:'Oʻzbekiston',shops:[{...FOOD,name:'중앙아시아·러시아 식당',words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
+  {id:'NP',name:'네팔',own:'नेपाल',shops:[{...FOOD,name:'네팔·인도 식당',words:['네팔음식','인도음식'],only:/인도음식|네팔/},ASIA]},
+  {id:'MN',name:'몽골',own:'Монгол',shops:[{...FOOD,name:'몽골 식당',words:['몽골음식','몽골식당'],only:/^음식점/},ASIA]},
+  {id:'ETC',name:'다른 나라',own:'Other',shops:[{...FOOD,name:'아시아 식당',words:['아시아음식'],only:/아시아음식/},ASIA]}
 ];
+const COMMON=[
+  {name:'마트',icon:'cart',color:'#0b7a4b',words:['마트'],only:/대형마트|슈퍼마켓/,km:[1]},
+  {name:'편의점',icon:'store',color:'#7c3aed',code:'CS2',km:[1]},
+  {name:'빨래방',icon:'wash',color:'#0e7490',words:['빨래방'],only:/빨래방/,km:[1]},
+  {name:'약국',icon:'pill',color:'#c2256b',code:'PM9',km:[1]},
+  {name:'은행·ATM',icon:'bank',color:'#8a6100',code:'BK9',km:[1]}
+];
+// 그 나라 출신이 운영한다는 근거가 있는 식당 (data/local.js)
+const own=(k,p)=>k?.icon==='food'&&window.LOCAL?.[nation?.id]?.find(o=>o.name===p.place_name);
+let nation=null;try{nation=NATIONS.find(n=>n.id===localStorage.nation)||null}catch{}
+const shops=()=>[...(nation||NATIONS.at(-1)).shops,...COMMON];
+function start(){
+  const S=$('#start');
+  $('#nat').textContent=nation?`나라: ${nation.name}`:'나라 고르기';
+  S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`<b>${n.own}</b><small>${n.name}</small>`;
+    b.onclick=()=>{nation=n;try{localStorage.nation=n.id}catch{}S.close();start();view.shops?.()};return b}));
+  S.oncancel=e=>{if(!nation)e.preventDefault()};
+  $('#nat').onclick=()=>S.showModal();
+  if(!nation&&!S.open)S.showModal();
+}
+start();
 // 카카오 지도를 쓸 수 없을 때: 동 경계만으로 그린 지도
 function basic(msg){
   $('#msg').textContent=msg;
@@ -274,37 +330,54 @@ function kakaoMap(){
   function info(p){
     closeCard();
     const e=document.createElement('div'),b=document.createElement('b'),t=document.createElement('div'),x=document.createElement('button');
-    e.className='card';b.textContent=p.place_name;t.textContent=`${short(picked.name)}에서 직선 ${(+p.distance).toLocaleString()}m`;
+    e.className='card';b.textContent=p.place_name;t.textContent=`${p.category_name.split(' > ').pop()} · ${short(picked.name)}에서 직선 ${(+p.distance).toLocaleString()}m`;
     x.textContent='×';x.setAttribute('aria-label','닫기');x.onclick=closeCard;e.append(b,t,x);
-    if(/^https?:\/\/place\.map\.kakao\.com\//.test(p.place_url)){const a=document.createElement('a');a.href=p.place_url.replace(/^http:/,'https:');a.target='_blank';a.rel='noopener';a.textContent='카카오맵에서 보기';e.append(a)}
+    const more=document.createElement('div'),link=(href,text,to=more)=>{const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=text;to.append(a)},o=own(kind,p);
+    more.className='more';
+    if(o){const w=document.createElement('p');w.textContent=o.why+' ';link(o.url,`(${o.from})`,w);e.append(w)}
+    if(/^https?:\/\/place\.map\.kakao\.com\//.test(p.place_url))link(p.place_url.replace(/^http:/,'https:'),'카카오맵');
+    if(kind.icon==='food'){const q=encodeURIComponent;link(`https://www.google.com/maps/search/?api=1&query=${q(`${p.place_name} ${p.road_address_name||p.address_name}`)}`,'구글 지도 리뷰');link(`https://search.naver.com/search.naver?query=${q(`광주 ${p.place_name} 현지인 운영`)}`,'네이버 검색')}
+    e.append(more);
     card=new K.CustomOverlay({map,position:LL(p.y,p.x),content:e,yAnchor:1,zIndex:20,clickable:true});
   }
   function search(){
-    const id=++run,k=kind,u=picked;clear();
+    const id=++run,k=kind,u=picked;clear();$('#map').classList.toggle('busy',!!k&&!!u);
     if(!k)return say('');
     if(!u)return say('먼저 대학교를 고르세요.');
     say('찾는 중…');
-    const c=LL(u.lat,u.lng),found=[],S=K.services.Status;
-    const show=more=>{
-      const area=new K.Circle({map,center:c,radius:k.km*1000,strokeWeight:2,strokeColor:'#0b7a4b',strokeOpacity:.7,fillColor:'#0b7a4b',fillOpacity:.05});
+    const c=LL(u.lat,u.lng),S=K.services.Status;
+    const show=(km,found,more)=>{
+      const area=new K.Circle({map,center:c,radius:km*1000,strokeWeight:2,strokeColor:k.color,strokeOpacity:.7,fillColor:k.color,fillOpacity:.05});
       drawn.push(area);map.setBounds(area.getBounds());
-      found.forEach(p=>{const e=document.createElement('button');e.className='shop';e.title=p.place_name;e.setAttribute('aria-label',p.place_name);e.onclick=()=>info(p);
-        drawn.push(new K.CustomOverlay({map,position:LL(p.y,p.x),content:e,yAnchor:.5,zIndex:5,clickable:true}))});
-      const where=`${short(u.name)} 직선 ${k.km}km 안 ${k.name}`;
-      say(!found.length?`${where}: 검색된 곳이 없습니다.`:more?`${where}: 가까운 ${found.length}곳만 표시`:`${where}: ${found.length}곳`);
+      found.forEach(p=>{const e=document.createElement('button');e.className='shop'+(own(k,p)?' own':'');e.style.setProperty('--c',k.color);e.innerHTML=ico(k.icon);e.title=p.place_name;e.setAttribute('aria-label',`${k.name} ${p.place_name}`);e.onclick=()=>info(p);
+        drawn.push(new K.CustomOverlay({map,position:LL(p.y,p.x),content:e,yAnchor:.5,zIndex:own(k,p)?7:6,clickable:true}))});
+      const where=`${short(u.name)} 직선 ${km}km 안 ${k.name}`;
+      const n=found.filter(p=>own(k,p)).length;
+      say(!found.length?`${where}: 카카오맵에서 검색된 곳이 없습니다.`:`${where}: `+(more?`가까운 ${found.length}곳만 표시`:`${found.length}곳`)+(n?` · 노란 테두리 ${n}곳은 현지인 운영으로 소개된 식당`:''));
     };
-    const done=(data,status,page)=>{
-      if(id!==run)return;
-      if(status===S.ERROR)return say('가게를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
-      if(status===S.OK)found.push(...data.filter(p=>!k.only||k.only.test(p.category_name)));
-      if(status===S.OK&&page.hasNextPage)return page.nextPage();
-      show(status===S.OK&&page.totalCount>45);
+    const look=i=>{
+      const km=k.km[i],found=new Map(),opt={location:c,radius:km*1000,sort:K.services.SortBy.DISTANCE};
+      const words=k.code?[]:[...k.words,...(k.icon==='food'&&window.LOCAL?.[nation?.id]||[]).map(o=>o.name)];
+      let left=k.code?1:words.length,more=false,bad=false;
+      const done=(data,status,page)=>{
+        if(id!==run)return;
+        if(status===S.ERROR)bad=true;
+        if(status===S.OK){data.filter(p=>!k.only||k.only.test(p.category_name)).forEach(p=>found.set(p.id,p));if(page.hasNextPage)return page.nextPage();more||=page.totalCount>45}
+        if(--left)return;
+        if(bad)return say('가게를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
+        if(!found.size&&k.km[i+1])return look(i+1);
+        show(km,[...found.values()].sort((a,b)=>a.distance-b.distance),more);
+      };
+      k.code?places.categorySearch(k.code,done,opt):words.forEach(w=>places.keywordSearch(w,done,opt));
     };
-    const opt={location:c,radius:k.km*1000,sort:K.services.SortBy.DISTANCE};
-    k.code?places.categorySearch(k.code,done,opt):places.keywordSearch(k.word,done,opt);
+    look(0);
   }
-  $('#shops').replaceChildren(...SHOPS.map(k=>{const b=document.createElement('button');b.textContent=k.name;b.setAttribute('aria-pressed',false);
-    b.onclick=()=>{kind=kind===k?null:k;[...$('#shops').children].forEach((x,i)=>x.setAttribute('aria-pressed',SHOPS[i]===kind));search()};return b}));
+  view.shops=()=>{
+    const L=shops();if(kind&&!L.includes(kind)){kind=null;search()}
+    $('#shops').replaceChildren(...L.map(k=>{const b=document.createElement('button');b.style.setProperty('--c',k.color);b.innerHTML=ico(k.icon)+k.name;b.setAttribute('aria-pressed',k===kind);
+      b.onclick=()=>{kind=kind===k?null:k;[...$('#shops').children].forEach((x,i)=>x.setAttribute('aria-pressed',L[i]===kind));search()};return b}));
+  };
+  view.shops();
   $('#shops').hidden=false;
   if(picked)view.select(picked);else paint();
 }

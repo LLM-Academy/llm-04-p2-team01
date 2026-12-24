@@ -19,6 +19,7 @@ $types = @{
   '/data/dong.js' = 'text/javascript; charset=utf-8'
   '/data/universities.js' = 'text/javascript; charset=utf-8'
   '/data/rent.js' = 'text/javascript; charset=utf-8'
+  '/data/local.js' = 'text/javascript; charset=utf-8'
   '/data/place.js' = 'text/javascript; charset=utf-8'
   '/data/commute.js' = 'text/javascript; charset=utf-8'
 }
