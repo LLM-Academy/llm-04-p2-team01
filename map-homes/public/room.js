@@ -124,7 +124,7 @@ const ROWS=[
   ['대학까지',/대학|학교|통학|거리|멀|가까|campus|university|school|commute|how far|truong|bao xa/,o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`:picked?'':tr('대학교를 고르면 나와요')}],
   ['걸어서 5분 안 가게',/가게|편의\s*시설|주변|shops?|stores?|nearby|cua hang|xung quanh/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행']].map(([k])=>{const n=nearby(o,k);return n?tr`${tr(k)} ${n}곳`:tr`${tr(k)} 없음(가장 가까운 곳 ${nearest(o,k)}m)`}).join(', '):''],
   ['가까운 외국인 친화병원',/병원|의원|의사|진료|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/,o=>clinics(o).slice(0,1).map(h=>`${h.name} (${deptOf(h)}), ${tr`직선 ${far1(gap(o,h.y,h.x))}`}`).join('')],
-  ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (최근 1년 ${r[2]}건)`:''}]
+  ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (40㎡ 이하, 최근 1년 ${r[2]}건)`:''}]
 ];
 // 방 구조 그림: 사진 대신 옵션에 맞춰 그림
 function plan(o){

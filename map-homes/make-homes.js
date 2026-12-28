@@ -1,6 +1,6 @@
 // 예시 매물(가짜 데이터)을 만듦: node make-homes.js → public/data/homes.js
 // 실제 매물, 실제 건물, 실제 중개사무소가 아님. 월세와 보증금은 그 동네 실거래가(data/rent.js) 범위 안에서 무작위로 고르고,
-// 아파트는 실거래가 자료가 없어 그 동네 40㎡ 이하 월세 가운데 값의 2~3배로 정함. 위치는 사람이 사는 곳에 놓이도록 공공자료의 가게(data/shop.js) 둘레 30~120m로 흩뜨림. 나머지 값은 모두 무작위
+// 투룸은 팀 자료의 40~59㎡ 실거래가 범위(맨 아래 설명). 아파트는 실거래가 자료가 없어 그 동네 40㎡ 이하 월세 가운데 값의 2~3배로 정함. 위치는 사람이 사는 곳에 놓이도록 공공자료의 가게(data/shop.js) 둘레 30~120m로 흩뜨림. 나머지 값은 모두 무작위
 const fs=require('fs'),win={};
 for(const f of ['dong','universities','rent','place','shop'])new Function('window',fs.readFileSync(`${__dirname}/public/data/${f}.js`,'utf8'))(win);
 const {DONG:D,UNIVERSITIES:U,RENT,PLACE,SHOP}=win;
@@ -47,6 +47,17 @@ function flat(near,min,max){
     from:yes(.45)?'':`2027-0${int(1,3)}-${pick(['05','15','25'])}`,face:pick(['S','S','S','SE','SW','E']),stay:pick([6,12,12,12]),heat:pick(['gas','gas','central']),by:yes(.2)?'owner':'agent',talk,has});
 }
 U.forEach(u=>flat([u.lat,u.lng],200,1500));
+// 아파트가 아닌 투룸: 40㎡ 이하 자료로는 원룸보다 싸게 나와, 40~59㎡ 월세 실거래(보증금 1,000만원 이하)로 면적과 월세를 다시 정함
+// 같은 동네·같은 종류의 하위 25%~상위 25% 범위. 거래가 5건보다 적으면 광주 전체의 같은 종류. 실거래 자료에 방 개수가 없어 면적으로 어림함
+const DEAL={},num=s=>+s.replace(/,/g,'')||0;
+fs.readFileSync(`${__dirname}/../data/전월세_실거래_202512-202611.csv`,'utf8').split(/\r?\n/).slice(1).forEach(l=>{
+  const c=(l.match(/("[^"]*"|[^,]*)(,|$)/g)||[]).map(s=>s.replace(/,$/,'').replace(/"/g,'')),k={단독다가구:'house',연립다세대:'villa',오피스텔:'officetel'}[c[0]];
+  if(k&&num(c[5])>=40&&num(c[5])<60&&num(c[9])>0&&num(c[8])<=1000)[`${c[1]} ${c[2]} ${k}`,k].forEach(q=>(DEAL[q]||=[]).push(num(c[9])));
+});
+homes.filter(h=>h.rooms===2&&h.kind!=='apt').forEach(h=>{
+  const near=DEAL[`${h.town} ${h.kind}`],L=(near?.length>=5?near:DEAL[h.kind]).sort((a,b)=>a-b),at=p=>L[Math.round((L.length-1)*p)];
+  h.area=+(int(40,58)+rnd()).toFixed(1);h.rent=Math.round(at(.25)+(at(.75)-at(.25))*rnd());
+});
 fs.writeFileSync(`${__dirname}/public/data/homes.js`,`// 예시 매물 ${homes.length}개. 모두 make-homes.js가 만든 가짜 데이터이며 실제로 계약할 수 있는 집이 아님
 // rent 월세, dep 보증금, fee 관리비(만원). floor 0은 반지하. from 입주 가능일(빈칸은 바로). stay 최소 계약 개월. talk 상담 언어
 // kind: house 단독·다가구, villa 빌라, officetel 오피스텔, apt 아파트(월세는 실거래가가 아니라 동네 가운데 값의 2~3배). bath 욕실 수(없으면 1). rooms가 1이고 has에 kitchen이 있으면 1.5룸

@@ -226,7 +226,7 @@ window.TEXT={
  "보증금+첫 달+중개수수료 최대 {0}": "deposit + first month + agent fee up to {0}",
  "{0}년": "{0}",
  "{0}부터": "From {0}",
- "{0} 가운데 값 {1} (최근 1년 {2}건)": "{0} median {1} ({2} leases in the last year)",
+ "{0} 가운데 값 {1} (40㎡ 이하, 최근 1년 {2}건)": "{0} median {1} (≤40㎡, {2} leases in the last year)",
  "조건 모두 보기": "See all filters",
  "누르면 바로 걸러져요. 숫자는 적어 주세요. 예: 관리비 5만원 이하, 7평 이상, 2층 이상, 2월 입주, 6개월 계약, 베트남어 상담, 용봉동": "Tap to filter right away. Type anything with a number, e.g. maintenance fee under 50,000, 25 m2, floor 2, move in by February, 6 month lease, Vietnamese speaking",
  "네": "Yes",

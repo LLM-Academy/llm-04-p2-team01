@@ -226,7 +226,7 @@ window.TEXT={
  "보증금+첫 달+중개수수료 최대 {0}": "tiền cọc + tháng đầu + phí môi giới tối đa {0}",
  "{0}년": "{0}",
  "{0}부터": "Từ {0}",
- "{0} 가운데 값 {1} (최근 1년 {2}건)": "{0}: trung vị {1} ({2} hợp đồng trong 1 năm qua)",
+ "{0} 가운데 값 {1} (40㎡ 이하, 최근 1년 {2}건)": "{0}: trung vị {1} (≤40㎡, {2} hợp đồng trong 1 năm qua)",
  "조건 모두 보기": "Xem mọi điều kiện",
  "누르면 바로 걸러져요. 숫자는 적어 주세요. 예: 관리비 5만원 이하, 7평 이상, 2층 이상, 2월 입주, 6개월 계약, 베트남어 상담, 용봉동": "Chạm để lọc ngay. Điều kiện có số thì hãy gõ, VD: phí quản lý dưới 50 nghìn, 25 m2, tầng 2, vào ở tháng 2, hợp đồng 6 tháng, tư vấn tiếng Việt",
  "네": "Có",
