@@ -1,11 +1,11 @@
 # 화면 번역 작업 지시서
 
-앱은 번역을 받을 준비가 끝났습니다(2026-12-28). 남은 일은 **`ko.json`의 문구를 Azure로 번역해 `언어코드.json`으로 저장하는 것**입니다. 앱 코드(`index.html`)는 고치지 않아도 됩니다.
+번역은 **Gemini API**로 합니다(2026-12-28 결정). 베트남어는 끝났고 원어민 확인이 남았습니다. 다른 언어를 더할 때 할 일은 **`ko.json`의 문구를 Gemini로 번역해 `언어코드.json`으로 저장하는 것**입니다. 앱 코드(`index.html`)는 고치지 않아도 됩니다.
 
 ## 할 일
 
 1. `node lang/tool.js`를 실행해 `lang/ko.json`을 최신으로 만듭니다(설치할 것 없음, `map` 폴더에서 실행).
-2. `ko.json`의 **열쇠(한국어 문장)**를 Azure로 번역합니다. 오른쪽 값은 번역 대상이 아니라 문구가 쓰이는 곳 설명입니다.
+2. `ko.json`의 **열쇠(한국어 문장)**를 Gemini로 번역합니다. 오른쪽 값은 번역 대상이 아니라 문구가 쓰이는 곳 설명입니다.
 3. `lang/언어코드.json`에 저장합니다. 예: `lang/vi.json`
 
    ```json
@@ -18,16 +18,14 @@
 
 **베트남어를 먼저** 끝내고 확인을 받은 뒤 나머지를 합니다. 나머지 언어의 범위와 순서는 미정이며, 아래는 앱의 나라 목록에 맞춘 제안입니다.
 
-| 파일 이름 | 언어 | Azure Translator 코드 |
+| 파일 이름 | 언어 | 상태 |
 |---|---|---|
-| `vi.json` | 베트남어 | `vi` |
-| `zh-Hans.json` | 중국어(간체) | `zh-Hans` |
-| `uz.json` | 우즈베크어 | `uz` |
-| `ne.json` | 네팔어 | `ne` |
-| `mn.json` | 몽골어 | `mn-Cyrl` |
-| `en.json` | 영어(다른 나라) | `en` |
-
-코드는 [Azure 언어 지원 문서](https://learn.microsoft.com/en-us/azure/ai-services/translator/language-support)에서 다시 확인합니다.
+| `vi.json` | 베트남어 | 번역함(2026-12-28, Gemini), **원어민 확인 전** |
+| `zh-Hans.json` | 중국어(간체) | 미정 |
+| `uz.json` | 우즈베크어 | 미정 |
+| `ne.json` | 네팔어 | 미정 |
+| `mn.json` | 몽골어(키릴 문자) | 미정 |
+| `en.json` | 영어(다른 나라) | 미정 |
 
 ## 번역 규칙
 
@@ -55,10 +53,11 @@
 
 ## 키와 비용
 
-- Azure 키는 **환경 변수로만** 읽습니다. 예: `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION`. 이 저장소는 공개이므로 코드, JSON, 커밋, 대화에 키를 적지 않습니다.
-- 번역은 **미리 한 번** 만들어 파일로 넣습니다. 앱이 열릴 때마다 Azure를 부르지 않으므로 키가 브라우저에 나가지 않습니다.
+- Gemini 키는 **환경 변수로만** 읽습니다. 예: `GEMINI_API_KEY`. 이 저장소는 공개이므로 코드, JSON, 커밋, 대화에 키를 적지 않습니다.
+- 번역은 **미리 한 번** 만들어 파일로 넣습니다. 앱이 열릴 때마다 Gemini를 부르지 않으므로 키가 브라우저에 나가지 않습니다.
 - 양은 한 언어에 약 1,800자입니다(`tool.js`가 정확한 수를 알려 줌). 무료 범위를 넘거나 유료 등급이 필요하면 멈추고 운영진과 먼저 상의합니다.
-- Translator를 쓰면 `{0}`이 바뀌지 않도록 `textType=html`과 `class="notranslate"`로 감싸고, 받은 뒤 태그를 뺍니다([문서](https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/how-to/prevent-translation)). 에이전트(Azure AI Foundry)를 쓰면 위 규칙과 용어 표를 지시문에 넣습니다. 어느 쪽이든 결과 파일 형식은 같습니다.
+- 요청할 때 위 번역 규칙과 용어 표를 지시문에 함께 넣고, `{0}`이 남았는지는 `tool.js`로 확인합니다.
+- 무료 등급에 넣은 글은 Google이 제품 개선에 쓸 수 있습니다([요금 문서](https://ai.google.dev/gemini-api/docs/pricing)). 화면 문구는 이미 공개된 글이라 괜찮지만, 이용자가 쓴 글이나 개인정보는 넣지 않습니다.
 
 ## 끝난 기준
 
