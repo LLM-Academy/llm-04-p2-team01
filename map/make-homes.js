@@ -1,0 +1,38 @@
+// 예시 매물(가짜 데이터)을 만듦: node make-homes.js → public/data/homes.js
+// 실제 매물, 실제 건물, 실제 중개사무소가 아님. 월세와 보증금은 그 동네 실거래가(data/rent.js) 범위 안에서 무작위로 고르고,
+// 위치는 사람이 사는 곳에 놓이도록 공공자료의 가게(data/shop.js) 둘레 30~120m로 흩뜨림. 나머지 값은 모두 무작위
+const fs=require('fs'),win={};
+for(const f of ['dong','universities','rent','place','shop'])new Function('window',fs.readFileSync(`${__dirname}/public/data/${f}.js`,'utf8'))(win);
+const {DONG:D,UNIVERSITIES:U,RENT,PLACE,SHOP}=win;
+let seed=20261228;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=L=>L[Math.floor(rnd()*L.length)],int=(a,b)=>a+Math.floor(rnd()*(b-a+1)),yes=p=>rnd()<p;
+const far=(a,b)=>Math.hypot((a[0]-b[0])*111000,(a[1]-b[1])*90750);
+const polys=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+const inside=(f,x,y)=>polys(f).some(p=>p.reduce((c,r)=>{for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[d,e]=r[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c},false));
+const spots=['편의점','빨래방','마트'].flatMap(k=>SHOP[k]),towns=Object.keys(RENT).filter(n=>PLACE[n]);
+const TALK=[['en',.45],['vi',.3],['zh',.25],['uz',.08],['ne',.05],['mn',.05]];
+const homes=[];
+function add(near,min,max){
+  const L=spots.filter(s=>{const d=far(s,near);return d>=min&&d<=max});if(!L.length)return;
+  const s=pick(L),a=rnd()*6.283,r=int(30,120),y=+(s[0]+Math.sin(a)*r/111000).toFixed(5),x=+(s[1]+Math.cos(a)*r/90750).toFixed(5);
+  const dong=D.features.find(f=>inside(f,x,y));if(!dong)return;
+  const town=towns.reduce((a,b)=>far(PLACE[a],[y,x])<far(PLACE[b],[y,x])?a:b);
+  const kinds=['house','house','house','villa','officetel','officetel'].filter(k=>RENT[town][k]),kind=pick(kinds.length?kinds:['house']),v=RENT[town][kind]||RENT[town].all;
+  const office=kind==='officetel',rent=Math.round(v[3]+(v[4]-v[3])*rnd())+int(-2,2),dep=Math.min(1000,Math.max(50,Math.round(v[1]*pick([.5,1,1,1.5])/50)*50));
+  const top=office?int(9,18):int(3,5),floor=!office&&yes(.06)?0:int(office?3:1,top),rooms=yes(office?.08:.18)?2:1;
+  const has=[],put=(id,p)=>{if(yes(p))has.push(id)};
+  put('foreign',.72);if(has.includes('foreign')){put('passport',.45)}put('report',.88);put('two',rooms>1?.85:.3);put('women',.07);put('split',.18);put('insure',office?.6:.4);
+  put('washer',.88);put('fridge',.92);put('aircon',.95);put('induction',.7);put('microwave',.4);put('bed',.5);put('desk',.45);put('closet',.65);
+  put('elev',office?1:.3);put('parking',office?.95:.5);put('cctv',office?.95:.6);put('lock',office?1:.65);put('pet',.2);put('loft',office?.25:.04);put('kitchen',rooms>1?.8:.3);put('nego',.3);
+  const bills=['water','net','gas','elec'].filter((_,i)=>yes([office?.4:.75,.55,.12,.08][i]));
+  if(yes(.08))bills.splice(0,9,'water','net','gas','elec');
+  const talk=['ko',...TALK.filter(([,p])=>has.includes('foreign')&&yes(p)).map(t=>t[0])];
+  homes.push({id:homes.length+1,y,x,code:dong.properties.code,town,kind,rent,dep,fee:office?int(7,15):yes(.2)?0:int(2,8),bills,area:+(rooms>1?int(30,40)+rnd():int(17,office?31:27)+rnd()).toFixed(1),rooms,floor,top,year:office?int(2004,2024):int(1995,2023),
+    from:yes(.45)?'':`2027-0${int(1,3)}-${pick(['05','15','25'])}`,face:pick(['S','S','SE','SW','E','W','NW','N']),stay:pick([1,3,6,6,12,12,12]),heat:office?pick(['gas','central','elec']):pick(['gas','gas','gas','elec']),by:yes(.3)?'owner':'agent',talk,has});
+}
+U.forEach(u=>{for(let i=0;i<14;i++)add([u.lat,u.lng],100,1100)});
+towns.forEach(n=>{for(let i=0;i<2;i++)add(PLACE[n],0,600)});
+fs.writeFileSync(`${__dirname}/public/data/homes.js`,`// 예시 매물 ${homes.length}개. 모두 make-homes.js가 만든 가짜 데이터이며 실제로 계약할 수 있는 집이 아님
+// rent 월세, dep 보증금, fee 관리비(만원). floor 0은 반지하. from 입주 가능일(빈칸은 바로). stay 최소 계약 개월. talk 상담 언어
+window.HOMES=[\n${homes.map(h=>JSON.stringify(h)).join(',\n')}\n];\n`);
+console.log(homes.length);
