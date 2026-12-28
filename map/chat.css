@@ -1,0 +1,67 @@
+/* 동네 찾기 챗봇. 색은 index.html의 변수를 씀 */
+#botbtn{position:fixed;right:24px;bottom:24px;z-index:55;display:grid;place-content:center;width:60px;height:60px;border:0;border-radius:50%;background:#0f1419;color:#fff;box-shadow:0 4px 16px #0004;cursor:pointer}
+#botbtn:hover{background:#272c30}
+#botbtn .ln{width:30px;height:30px}
+#botbtn .ln path:last-child{stroke-width:2.6}
+#bot{position:fixed;right:24px;bottom:24px;z-index:60;display:flex;flex-direction:column;width:390px;height:min(680px,100dvh - 48px);border:1px solid var(--line);border-radius:20px;background:var(--bg);box-shadow:0 10px 40px #0003;overflow:hidden;outline:0}
+#bot .top{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 14px;border-bottom:1px solid var(--line)}
+#bot .top div{flex:1;min-width:0}
+#bot .top b{display:block;font-size:16px;font-weight:800;line-height:1.3}
+#bot .top small{display:block;color:var(--dim);font-size:12px}
+#bot .shut{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;font-size:26px;line-height:1;cursor:pointer}
+#bot .shut:hover{background:var(--up)}
+#bot .who{flex:none;display:grid;place-content:center;width:34px;height:34px;border-radius:50%;background:#0f1419;color:#fff}
+#bot .who .ln{width:21px;height:21px}
+#bot .log{position:relative;flex:1;min-height:0;padding:16px 14px;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#bot .me{width:fit-content;max-width:78%;margin:0 0 14px auto;padding:9px 14px;border-radius:18px 18px 5px 18px;background:var(--link);color:#fff}
+#bot .turn{display:flex;align-items:flex-start;gap:8px;margin-bottom:12px}
+#bot .says{display:grid;gap:6px;justify-items:start;min-width:0;flex:1}
+#bot .say{max-width:100%;padding:9px 14px;border-radius:5px 18px 18px 18px;background:var(--up)}
+#bot .say~.say{border-radius:18px}
+#bot .dots{display:flex;gap:5px;padding:15px 16px}
+#bot .dots span{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:botdot 1s infinite}
+#bot .dots span:nth-child(2){animation-delay:.15s}
+#bot .dots span:nth-child(3){animation-delay:.3s}
+@keyframes botdot{0%,60%,100%{opacity:.3}30%{opacity:1}}
+/* 고를 버튼 */
+#bot .picks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px 42px}
+#bot .picks button{min-height:44px;padding:8px 15px;border:1px solid var(--link);border-radius:22px;background:var(--bg);color:var(--link);font-weight:700;cursor:pointer}
+#bot .picks button:hover{background:#eaf4fb}
+/* 동네 카드와 글 */
+#bot .town,#bot .note{width:100%;border:1px solid var(--line);background:var(--bg)}
+#bot .town{padding:14px}
+#bot .town h3{margin:0;font-size:16px;font-weight:800}
+#bot .town p{margin:3px 0 0}
+#bot .cost{font-weight:700}
+#bot .good,#bot .bad{margin-top:9px;font-size:14px}
+#bot .good b,#bot .bad b{font-size:13px}
+#bot .good b{color:#0b7a4b}
+#bot .bad b{color:#a13c00}
+#bot .town ul{margin:1px 0 0;padding-left:18px;list-style:disc}
+#bot .town li{padding:0;border:0}
+#bot .town .talk{margin-top:9px;color:var(--dim);font-size:14px}
+#bot em{margin-right:6px;padding:1px 7px;border-radius:9px;background:#fff1c9;color:#5c4300;font-size:12px;font-style:normal;font-weight:700}
+#bot .act{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+#bot .act>*{display:inline-flex;align-items:center;min-height:40px;padding:6px 13px;border:1px solid #cfd9de;border-radius:20px;background:none;color:var(--text);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+#bot .act>*:hover{background:var(--up)}
+#bot .act>:first-child{border-color:#0f1419;background:#0f1419;color:#fff}
+#bot .act>:first-child:hover{background:#272c30}
+#bot .note p{margin:0;white-space:pre-line;font-size:14px}
+#bot .note .sort{margin-bottom:3px;color:var(--dim);font-size:12px;font-weight:700}
+#bot .src{margin:2px 4px;color:var(--dim);font-size:12px}
+#bot form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+#bot form input{flex:1;min-width:0;height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--up);font-size:16px}
+#bot form button{flex:none;display:grid;place-content:center;width:44px;height:44px;border:0;border-radius:50%;background:var(--link);color:#fff;cursor:pointer}
+/* 챗봇 버튼에 지도 범례가 가리지 않게 비킴 */
+#legend{right:98px}
+@media (max-width:760px){
+#botbtn{right:14px;bottom:calc(68px + env(safe-area-inset-bottom));width:56px;height:56px}
+#bot{inset:0;width:auto;height:100dvh;border:0;border-radius:0}
+#bot .top{padding-top:calc(10px + env(safe-area-inset-top))}
+#bot form{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#legend{right:auto;max-width:calc(100% - 96px)}
+.page,aside{padding-bottom:88px}
+/* 동네 카드가 아래에 열리면 자리를 비켜 줌 */
+body[data-page=map]:has(#sheet:not([hidden])) #botbtn{display:none}
+}
+@media (prefers-reduced-motion:reduce){#bot .dots span{animation:none}}

@@ -252,6 +252,7 @@ body:not([data-pane=list]) aside{visibility:hidden}
 #shops:not([hidden])~#msg{bottom:calc(var(--lg,0px) + 36px)}
 }
 </style>
+<link rel="stylesheet" href="chat.css">
 </head>
 <body>
 <dialog id="start" aria-labelledby="sh"><h2 id="sh">어느 나라에서 왔나요?</h2><p>고른 나라에 맞춰 화면 언어와 식당, 식료품점을 보여 드려요.<br>동네 추천 결과는 바뀌지 않아요.</p><div></div></dialog>
@@ -298,6 +299,7 @@ if(lang!=='ko')document.write(`<script src="lang/${lang}.js"><\/script>`);
 <script src="data/local.js" onerror="void 0"></script>
 <script src="data/foreign.js" onerror="void 0"></script>
 <script src="data/shop.js" onerror="void 0"></script>
+<script src="data/words.js" onerror="void 0"></script>
 <script src="config.js" onerror="void 0"></script>
 <script>
 const U=window.UNIVERSITIES,D=window.DONG,$=s=>document.querySelector(s);
@@ -417,7 +419,7 @@ function tabs(n=found){
   $('#cheap').hidden=tab!=='dong';$('#list').hidden=$('#q').hidden=tab!=='univ';
   $('#done').textContent=has?tr`동네 ${n}곳 보기`:tr('닫기');$('#run').textContent=has&&picked?tr`동네 ${n}곳 보기`:tr('동네 추천 받기');$('#run').disabled=has&&!n;$('#none').textContent=has&&!n?tr('조건에 맞는 동네가 없습니다. 통학 시간, 집 종류, 월세, 보증금을 바꿔 보세요.'):'';$('#filter').hidden=$('#bar .find:not([hidden])')===null;
   // 제목 아래에 지금 조건을 적음
-  const c=[picked&&nick(picked),limit<Infinity&&tr(limit+'분 이내'),house!=='all'&&KINDS.find(k=>k[0]===house)[1],most.fee<Infinity&&tr`월세 ${won(most.fee)} 이하`,most.dep<Infinity&&tr`보증금 ${won(most.dep)} 이하`].filter(Boolean);
+  const c=[picked&&nick(picked),limit<Infinity&&tr`${limit}분 이내`,house!=='all'&&KINDS.find(k=>k[0]===house)[1],most.fee<Infinity&&tr`월세 ${won(most.fee)} 이하`,most.dep<Infinity&&tr`보증금 ${won(most.dep)} 이하`].filter(Boolean);
   $('#cond').textContent=document.body.dataset.page==='map'?c.join(' · ')||tr('광주 전체'):'';
 }
 kinds();slide('fee');slide('dep');
@@ -820,5 +822,6 @@ else{
   document.head.append(s);
 }
 </script>
+<script src="chat.js"></script>
 </body>
 </html>

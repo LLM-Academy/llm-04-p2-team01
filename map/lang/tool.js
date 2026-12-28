@@ -1,5 +1,5 @@
 // 실행: node lang/tool.js   (설치할 것 없음)
-// 1. index.html에서 번역할 문구를 모아 lang/ko.json을 새로 씀
+// 1. index.html과 chat.js에서 번역할 문구를 모아 lang/ko.json을 새로 씀
 // 2. lang/언어코드.json(번역본)을 검사하고, 통과한 언어만 앱이 읽는 lang/언어코드.js와 lang/list.js로 만듦
 const fs=require('fs'),path=require('path'),at=f=>path.join(__dirname,f);
 const NAME={vi:'Tiếng Việt','zh-Hans':'简体中文',en:'English',uz:'Oʻzbekcha',ne:'नेपाली',mn:'Монгол',ru:'Русский',hi:'हिन्दी',th:'ไทย',tr:'Türkçe'};
@@ -19,7 +19,7 @@ function template(s,i){
 const cut=html.indexOf('<body>'),body=html.slice(cut).replace(/<script[\s\S]*?<\/script>/g,'').replace(/<(p|b) data-ko>[\s\S]*?<\/\1>/g,'');
 for(const m of body.matchAll(/>([^<>]+)</g))add(m[1].trim(),'화면 글자');
 for(const m of body.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g))add(m[1],'화면 낭독기 이름 또는 입력칸 예시');
-const code=html.slice(html.lastIndexOf('<script>'));
+const code=html.slice(html.lastIndexOf('<script>'))+fs.readFileSync(at('../chat.js'),'utf8');
 for(const m of code.matchAll(/\btr`/g)){const[k,v]=template(code,m.index+3);add(k,v.map((x,i)=>`{${i}} = ${x}`).join(' / '))}
 for(const m of code.matchAll(/\btr\('([^']+)'\)/g))add(m[1],'버튼·안내 글자');
 // 자료 파일에 있는 문구
