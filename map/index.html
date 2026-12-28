@@ -358,7 +358,7 @@ const figure=f=>{if(mode==='part'){const v=part(f.properties.code);return v&&[v[
 // 도보권: 행정복지센터에서 대학까지 걸어서 20분 이내 (값의 네 번째 칸, 아니면 0)
 const walkers=u=>D.features.filter(f=>trip(f,u)?.[3]);
 // 월세 실거래가: 법정동마다 [월세, 보증금, 거래 수, 하위 25%, 상위 25%] (만원)
-const KINDS=[['all',tr('상관없음')],['house',tr('원룸·주택')],['villa',tr('빌라')],['officetel',tr('오피스텔')]];
+const KINDS=[['all',tr('상관없음')],['small',tr('원룸·빌라')],['officetel',tr('오피스텔')]];
 let house='all';
 const most={fee:Infinity,dep:Infinity}; // 월세, 보증금 한도(만원). 막대 오른쪽 끝은 제한 없음
 const reach=c=>window.COMMUTE?.[picked?.name]?.[c];
@@ -371,7 +371,7 @@ const SIZE=[54,32,13];
 const fitSize=(x,y,used,ok=()=>true)=>{const d=SIZE.slice(0,2).find(d=>{const b=[x-d/2,y-d/2,d,d];return ok(b)&&!clash(b,used)})||13;used.push([x-d/2,y-d/2,d,d]);return d};
 const nameOf=o=>o.dong.length>5?o.dong.slice(0,4)+'…':o.dong;
 // 매물 보기: 건수는 가져오지 않고 그 동네 지도로만 연결
-const DABANG={all:'onetwo',house:'onetwo',villa:'house',officetel:'officetel'};
+const DABANG={all:'onetwo',small:'onetwo',officetel:'officetel'};
 const dabang=o=>`https://www.dabangapp.com/map/${DABANG[house]}?m_lat=${o.p[0]}&m_lng=${o.p[1]}&m_zoom=15`;
 const tripOf=o=>{const t=reach(o.p[2]);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
 function sheet(){
