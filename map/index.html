@@ -38,11 +38,7 @@ h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size
 .page h2{margin:0;font-size:24px;font-weight:800;line-height:1.35}
 .page p{margin:10px 0 0;color:var(--dim)}
 .page .fine{margin-top:18px;font-size:12px}
-.logo{display:flex;justify-content:center;margin:0 0 50px 10px}
-.logo span{display:grid;place-content:center;width:68px;height:68px;border:1px solid #cfd9de;border-radius:17px;background:linear-gradient(145deg,#fff,#e9eef1)}
-.logo span+span{margin:26px 0 -26px -24px;border-color:#0f1419;background:linear-gradient(145deg,#3a4047,#0f1419);color:#fff}
-.logo .ln{width:38px;height:38px}
-.pickup{margin:26px 0 20px;border:1px solid var(--line);border-radius:16px;text-align:left}
+.pickup{margin:20px 0 0;border:1px solid var(--line);border-radius:16px;text-align:left}
 .pickup>*{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 16px;border:0;background:none;cursor:pointer}
 .pickup>*+*{border-top:1px solid var(--line)}
 .pickup b{flex:none;text-align:left}
@@ -69,18 +65,17 @@ h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size
 .find button{padding:6px 13px;border:1px solid #cfd9de;border-radius:18px;background:none;font-size:14px;white-space:nowrap;cursor:pointer}
 .find button:hover{background:var(--up)}
 .find button[aria-pressed=true]{background:#0f1419;border-color:#0f1419;color:#fff;font-weight:700}
-/* 조건 고르는 화면: 지도 위 조건 줄(#bar)의 항목을 옮겨 와 씀 */
-#ph{outline:0}
-#ask{display:grid;gap:22px;margin:28px 0;text-align:left}
+/* 시작 화면의 조건: 지도 위 조건 줄(#bar)의 항목을 옮겨 와 씀 */
+#ask{display:grid;gap:16px;margin:20px 0;text-align:left}
 #ask .find{flex-wrap:wrap;gap:8px;width:100%}
 #ask .find b{width:100%;font-size:15px}
 #ask .find div{flex-wrap:wrap}
 #ask .find div button{padding:9px 15px}
-#ask .two{gap:22px;width:100%}
+#ask .two{gap:12px;width:100%}
 #ask .slide label{flex:1;font-size:15px}
 #ask .slide output{text-align:right}
 #ask .slide input{order:3;width:100%}
-@media(max-height:700px){#step{padding:14px 24px}#ask{gap:12px;margin:14px 0}#ask .find{gap:4px 8px}#ask .find div button{padding:7px 12px}}
+@media(max-height:700px){#hero{padding:14px 24px}#ask{gap:12px;margin:14px 0}#ask .find{gap:4px 8px}#ask .find div button{padding:7px 12px}}
 .cta:disabled{background:#cfd9de;cursor:default}
 /* 목록 */
 aside{grid-area:list;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg)}
@@ -263,19 +258,13 @@ body:not([data-pane=list]) aside{visibility:hidden}
 <header><button id="nat" aria-haspopup="dialog"></button><h1><span id="title">추천</span><small id="cond"></small></h1><button id="filter" aria-label="조건 바꾸기" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></header>
 <nav id="dock" aria-label="메뉴"></nav>
 <section class="page" id="hero" aria-labelledby="hh" hidden>
-<div class="logo" aria-hidden="true"><span><svg class="ln" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5M6 10v10h12V10M10 20v-6h4v6"/></svg></span><span><svg class="ln" viewBox="0 0 24 24"><path d="M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg></span></div>
-<h2 id="hh">나에게 맞는 광주 동네</h2><p>다니는 대학교를 고르면 통학 시간과 월세로 살 만한 동네를 찾아 드려요.</p>
+<h2 id="hh">나에게 맞는 광주 동네</h2><p>대학교와 조건을 고르면 살 만한 동네를 지도에서 보여 드려요.</p>
 <div class="pickup"><label><b>대학교</b><select id="uni"></select></label><button id="from" aria-haspopup="dialog"><b>나라</b><span></span></button><label id="tongue" hidden><b data-ko>언어 · Language</b><select id="lang"></select></label></div>
-<button class="cta" id="run">다음: 조건 고르기</button>
 <p id="warn" role="alert" hidden>대학교를 먼저 골라 주세요.</p>
+<div id="ask"></div>
+<button class="cta" id="run"></button><p id="none" role="status"></p>
 <div><button class="sub" id="skip">대학교 없이 찾기</button></div>
 <p class="fine">나라는 식당과 식료품점을 보여 줄 때만 쓰고, 동네 추천에는 쓰지 않아요.<br><span id="cnt"></span></p><p class="fine" id="ai" hidden>AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.</p>
-</section>
-<section class="page" id="step" aria-labelledby="ph" hidden>
-<h2 id="ph" tabindex="-1">어떤 집을 찾나요?</h2><p id="who"></p>
-<div id="ask"></div>
-<button class="cta" id="see"></button><p id="none" role="status"></p>
-<div><a class="sub" href="#">← 대학교 다시 고르기</a></div>
 </section>
 <section class="page" id="soon" aria-labelledby="st" hidden><h2 id="st"></h2><p>커뮤니티 기능을 준비하고 있어요.</p></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
@@ -424,7 +413,7 @@ function tabs(n=found){
   m.setAttribute('aria-pressed',map);a.setAttribute('aria-pressed',!map&&tab==='dong');b.setAttribute('aria-pressed',!map&&tab==='univ');
   m.onclick=()=>pane('map');a.onclick=()=>{tab='dong';pane('list')};b.onclick=()=>{tab='univ';pane('list')};
   $('#cheap').hidden=tab!=='dong';$('#list').hidden=$('#q').hidden=tab!=='univ';
-  $('#done').textContent=has?tr`동네 ${n}곳 보기`:tr('닫기');$('#see').textContent=has?tr`동네 ${n}곳 보기`:tr('지도');$('#see').disabled=has&&!n;$('#none').textContent=has&&!n?tr('조건에 맞는 동네가 없습니다. 통학 시간, 집 종류, 월세, 보증금을 바꿔 보세요.'):'';$('#filter').hidden=$('#bar .find:not([hidden])')===null;
+  $('#done').textContent=has?tr`동네 ${n}곳 보기`:tr('닫기');$('#run').textContent=has&&picked?tr`동네 ${n}곳 보기`:tr('동네 추천 받기');$('#run').disabled=has&&!n;$('#none').textContent=has&&!n?tr('조건에 맞는 동네가 없습니다. 통학 시간, 집 종류, 월세, 보증금을 바꿔 보세요.'):'';$('#filter').hidden=$('#bar .find:not([hidden])')===null;
   // 제목 아래에 지금 조건을 적음
   const c=[picked&&nick(picked),limit<Infinity&&tr(limit+'분 이내'),house!=='all'&&KINDS.find(k=>k[0]===house)[1],most.fee<Infinity&&tr`월세 ${won(most.fee)} 이하`,most.dep<Infinity&&tr`보증금 ${won(most.dep)} 이하`].filter(Boolean);
   $('#cond').textContent=document.body.dataset.page==='map'?c.join(' · ')||tr('광주 전체'):'';
@@ -541,30 +530,29 @@ const PAGES=[
 $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}">${id?i:`<span class="main">${i}</span>`}<span>${name}</span></a>`}).join('');
 // 주소의 # 뒤로 화면을 정함: 없음=추천 시작, map=추천 지도, 나머지=커뮤니티
 // 지도는 조건을 고른 뒤에만 나옴(asked). 주소로 바로 열거나 새로 고치면 추천 시작부터
-let ready=false,asked=false;
+let asked=false,stale=false; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 function route(){
-  let h=location.hash.slice(1);if(h==='step'&&!ready||h==='map'&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}
-  const flow=h==='map'||h==='step',p=PAGES.find(p=>p[0]===(flow?'':h))||PAGES[2],page=flow?h:p[0]||'start';
+  let h=location.hash.slice(1);if(h==='map'&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}
+  const p=PAGES.find(p=>p[0]===(h==='map'?'':h))||PAGES[2],page=h==='map'?h:p[0]||'start';
   document.body.dataset.page=page;$('#title').textContent=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  $('#hero').hidden=page!=='start';$('#step').hidden=page!=='step';$('#soon').hidden=page==='start'||flow;$('#st').textContent=p[1];
+  $('#hero').hidden=page!=='start';$('#soon').hidden=page==='start'||page==='map';$('#st').textContent=p[1];
   // 덮여 있는 지도와 목록은 키보드로도 못 가게 함
   ['#bar','#tabs','aside','#stage'].forEach(q=>$(q).inert=page!=='map');
   $('#bar').open&&$('#bar').close();
-  // 조건 항목은 한 벌만 두고 화면에 따라 옮김. 대학이 없으면 통학 시간은 묻지 않음
-  const ask=page==='step',F=['#time','#kind','.two'].map($);
-  ask?$('#ask').append(...F):$('#done').before(...F);
-  $('#time').hidden=!window.COMMUTE||ask&&!picked;
-  if(ask){$('#who').textContent=picked?tr`${nick(picked)}에 다니기 좋은 동네를 찾을게요. 그대로 두면 모두 보여 드려요.`:tr('광주 전체에서 찾을게요. 그대로 두면 모두 보여 드려요.');$('#step').scrollTop=0;$('#ph').focus({preventScroll:true})}
+  // 조건 항목은 한 벌만 두고 화면에 따라 옮김
+  const F=['#time','#kind','.two'].map(q=>$(q));
+  page==='start'?$('#ask').append(...F):$('#done').before(...F);
+  if(page==='map'&&stale){stale=false;if(picked)return pick(picked);show(null);pane('map');view.select(null)}
   tabs();
 }
 $('#uni').innerHTML=`<option value="">${tr('고르기')}</option>`+U.map(u=>`<option value="${u.name}">${full(u)}</option>`).join('');
-$('#uni').onchange=e=>{e.target.className=e.target.value?'set':'';$('#warn').hidden=true};
-// 1. 대학 → 2. 조건 → 3. 지도. 조건 자료가 없으면 2를 건너뜀
-function next(u){picked=u;ready=true;if(!u){$('#uni').value='';$('#uni').className='';limit=Infinity;limits()}list();legend();cheap();window.RENT&&window.PLACE||window.COMMUTE&&u?location.hash='step':result()}
-function result(){asked=true;location.hash='map';picked?pick(picked):(open=null,cheap(),pane('map'),view.select(null))}
-$('#run').onclick=()=>{const u=U.find(u=>u.name===$('#uni').value);if(!u){$('#warn').hidden=false;return $('#uni').focus()}next(u)};
-$('#skip').onclick=()=>{$('#warn').hidden=true;next(null)};$('#see').onclick=result;
+$('#uni').onchange=e=>{choose(U.find(u=>u.name===e.target.value)||null)};
+// 대학과 조건을 한 화면에서 고르고, 버튼을 눌러야 지도로 감
+function choose(u){picked=u;stale=true;$('#uni').value=u?.name||'';$('#uni').className=u?'set':'';$('#warn').hidden=true;list();legend();cheap()}
+function result(){stale=asked=true;location.hash='map'}
+$('#run').onclick=()=>{if(!picked){$('#warn').hidden=false;return $('#uni').focus()}result()};
+$('#skip').onclick=()=>{limit=Infinity;limits();choose(null);if(!$('#run').disabled)result()};
 // 언어: lang/list.js에 번역이 하나라도 있을 때만 보임. 나라와는 따로 고름
 if(window.LANGS?.length){$('#tongue').hidden=false;$('#lang').innerHTML=[['ko','한국어'],...LANGS].map(([id,name])=>`<option value="${id}">${name}</option>`).join('');$('#lang').value=lang;$('#lang').className='set';
   $('#lang').onchange=e=>{try{localStorage.lang=e.target.value}catch{}location.reload()}}
