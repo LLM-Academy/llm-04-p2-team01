@@ -1,6 +1,6 @@
 // 예시 매물(가짜 데이터)을 만듦: node make-homes.js → public/data/homes.js
 // 실제 매물, 실제 건물, 실제 중개사무소가 아님. 월세와 보증금은 그 동네 실거래가(data/rent.js) 범위 안에서 무작위로 고르고,
-// 아파트는 아파트 실거래가 자료가 없어 금액을 임의로 정함(팀 자료의 40~85㎡ 오피스텔 월세 범위를 참고). 위치는 사람이 사는 곳에 놓이도록 공공자료의 가게(data/shop.js) 둘레 30~120m로 흩뜨림. 나머지 값은 모두 무작위
+// 아파트는 실거래가 자료가 없어 그 동네 40㎡ 이하 월세 가운데 값의 2~3배로 정함. 위치는 사람이 사는 곳에 놓이도록 공공자료의 가게(data/shop.js) 둘레 30~120m로 흩뜨림. 나머지 값은 모두 무작위
 const fs=require('fs'),win={};
 for(const f of ['dong','universities','rent','place','shop'])new Function('window',fs.readFileSync(`${__dirname}/public/data/${f}.js`,'utf8'))(win);
 const {DONG:D,UNIVERSITIES:U,RENT,PLACE,SHOP}=win;
@@ -32,7 +32,7 @@ function add(near,min,max){
 }
 U.forEach(u=>{for(let i=0;i<14;i++)add([u.lat,u.lng],100,1100)});
 towns.forEach(n=>{for(let i=0;i<2;i++)add(PLACE[n],0,600)});
-// 아파트: 앞의 매물이 바뀌지 않도록 맨 뒤에 만듦. 방 2개(40~59㎡)나 3개(60~84㎡), 금액은 임의
+// 아파트: 앞의 매물이 바뀌지 않도록 맨 뒤에 만듦. 방 2개(40~59㎡)나 3개(60~84㎡). 월세 매물이 드물어 대학마다 1개만, 월세는 동네 가운데 값의 2~2.5배(방 2개), 2.4~3배(방 3개)
 function flat(near,min,max){
   const L=spots.filter(s=>{const d=far(s,near);return d>=min&&d<=max});if(!L.length)return;
   const s=pick(L),a=rnd()*6.283,r=int(60,150),y=+(s[0]+Math.sin(a)*r/111000).toFixed(5),x=+(s[1]+Math.cos(a)*r/90750).toFixed(5);
@@ -43,13 +43,12 @@ function flat(near,min,max){
   put('washer',.35);put('fridge',.35);put('aircon',.65);put('induction',.5);put('microwave',.15);put('bed',.2);put('desk',.15);put('closet',.6);
   const top=yes(.25)?5:int(12,20);put('elev',top>5?1:.2);put('parking',.98);put('cctv',.98);put('lock',.8);put('pet',.25);put('nego',.3);
   const talk=['ko',...TALK.filter(([,p])=>has.includes('foreign')&&yes(p)).map(t=>t[0])];
-  homes.push({id:homes.length+1,y,x,code:dong.properties.code,town,kind:'apt',rent:rooms>2?int(65,95):int(50,75),dep:pick([1000,1000,1500,2000,rooms>2?3000:2000]),fee:int(12,rooms>2?25:18),bills:yes(.3)?['water']:[],area,rooms,bath:area>70?2:1,floor:int(1,top),top,year:top>5?int(1998,2022):int(1985,1997),
+  homes.push({id:homes.length+1,y,x,code:dong.properties.code,town,kind:'apt',rent:Math.round(RENT[town].all[0]*(rooms>2?2.4+.6*rnd():2+.5*rnd())),dep:pick([1000,1000,1500,2000,rooms>2?3000:2000]),fee:int(12,rooms>2?25:18),bills:yes(.3)?['water']:[],area,rooms,bath:area>70?2:1,floor:int(1,top),top,year:top>5?int(1998,2022):int(1985,1997),
     from:yes(.45)?'':`2027-0${int(1,3)}-${pick(['05','15','25'])}`,face:pick(['S','S','S','SE','SW','E']),stay:pick([6,12,12,12]),heat:pick(['gas','gas','central']),by:yes(.2)?'owner':'agent',talk,has});
 }
-U.forEach(u=>{for(let i=0;i<4;i++)flat([u.lat,u.lng],200,1500)});
-towns.forEach(n=>flat(PLACE[n],0,700));
+U.forEach(u=>flat([u.lat,u.lng],200,1500));
 fs.writeFileSync(`${__dirname}/public/data/homes.js`,`// 예시 매물 ${homes.length}개. 모두 make-homes.js가 만든 가짜 데이터이며 실제로 계약할 수 있는 집이 아님
 // rent 월세, dep 보증금, fee 관리비(만원). floor 0은 반지하. from 입주 가능일(빈칸은 바로). stay 최소 계약 개월. talk 상담 언어
-// kind: house 단독·다가구, villa 빌라, officetel 오피스텔, apt 아파트(금액은 실거래가와 관계없이 임의). bath 욕실 수(없으면 1). rooms가 1이고 has에 kitchen이 있으면 1.5룸
+// kind: house 단독·다가구, villa 빌라, officetel 오피스텔, apt 아파트(월세는 실거래가가 아니라 동네 가운데 값의 2~3배). bath 욕실 수(없으면 1). rooms가 1이고 has에 kitchen이 있으면 1.5룸
 window.HOMES=[\n${homes.map(h=>JSON.stringify(h)).join(',\n')}\n];\n`);
 console.log(homes.length);

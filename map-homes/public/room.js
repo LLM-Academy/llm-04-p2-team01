@@ -74,6 +74,7 @@ const VAL={
   walk:[v=>tr`대학까지 걸어서 ${v}분 이내`,(o,v)=>!picked||onFoot(o)<=v],
   time:[v=>tr`통학 ${v}분 이내`,(o,v)=>!picked||(tripTo(o)?.[0]??999)<=v],
   talk:[v=>tr`${tr(TALK[v][0])} 상담 가능`,(o,v)=>o.talk.includes(v)],
+  house:[v=>nameIn(KINDS,v),(o,v)=>kindOf(o)===v],
   place:[v=>v,(o,v)=>[o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
 };
 const today=()=>{const d=new Date;return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
@@ -94,11 +95,11 @@ const onFoot=o=>picked?Math.max(1,Math.ceil(Math.hypot((o.y-picked.lat)*111000,(
 const tripTo=o=>{if(!picked)return;const w=onFoot(o),t=window.COMMUTE?.[picked.name]?.[o.code];return w<=20?[w,'도보',0,w]:t&&[t[0],t[1],t[2],0]};
 // 중개수수료 상한(만원). 주택 월세: 거래금액 = 보증금 + 월세×100 (5천만원 미만이면 ×70), 5천만원 미만 0.5%(최대 20만), 1억 미만 0.4%(최대 30만), 그 위 0.3%. 주거용 오피스텔 0.4%
 const agentFee=o=>{if(o.by==='owner')return 0;let v=o.dep+o.rent*100;if(v<5000)v=o.dep+o.rent*70;return o.kind==='officetel'?v*.004:v<5000?Math.min(20,v*.005):v<10000?Math.min(30,v*.004):v*.003};
-// 집 종류(건물)와 방 구조는 따로 봄. studio라고 광고해도 실제로는 1.5룸이나 투룸일 때가 많아, 광고 이름이 아니라 방 개수와 주방이 따로 있는지로 나눔
+// studio라고 광고해도 실제로는 1.5룸이나 투룸일 때가 많아, 광고 이름이 아니라 방 개수와 주방이 따로 있는지로 나눔
 const kindOf=o=>o.kind==='officetel'||o.kind==='apt'?o.kind:'small',formOf=o=>o.rooms>1?String(o.rooms):o.has.includes('kitchen')?'1.5':'1';
 const nameIn=(L,k)=>L.find(q=>q[0]===k)[1];
 const FACE={S:'남향',SE:'남동향',SW:'남서향',E:'동향',W:'서향',NW:'북서향',N:'북향'},HEAT={gas:'개별난방 (가스)',central:'중앙난방',elec:'전기난방'};
-const typeOf=o=>`${nameIn(FORMS,formOf(o))} · ${nameIn(KINDS,kindOf(o))}`;
+const typeOf=o=>nameIn(FORMS,formOf(o))+(o.kind==='apt'?` · ${nameIn(KINDS,'apt')}`:'');
 const titleOf=o=>`${o.town} ${typeOf(o)}`;
 const floorOf=o=>o.floor?tr`${o.floor}층 / 전체 ${o.top}층`:tr('반지하');
 const months=v=>tr`${v}개월`;
@@ -111,6 +112,7 @@ const ROWS=[
   ['처음에 필요한 돈',/처음|초기|총|전부|얼마|수수료|복비|upfront|total|how much|agent fee|broker|tong|bao nhieu|moi gioi/,o=>{const a=Math.ceil(agentFee(o));return tr`약 ${won(o.dep+o.rent+o.fee+a)}`+` (${a?tr`보증금+첫 달+중개수수료 최대 ${won(a)}`:tr('보증금+첫 달, 중개수수료 없음')})`}],
   ['면적',/면적|평수|몇\s*평|넓|크기|size|area|how big|dien tich/,o=>`${o.area}㎡`+(lang==='ko'?` (${(o.area/3.3058).toFixed(1)}평)`:'')],
   ['방 구조',/방\s*(?:몇|개수|구조)|구조|주방|욕실|화장실|bathroom|kitchen|layout|how many rooms|phong tam|\bbep\b|may phong/,o=>[tr`방 ${o.rooms}개`,tr(o.has.includes('kitchen')?'주방이 따로 있음':o.rooms>1?'주방이 거실이나 방과 이어짐':'주방이 방 안에 있음'),tr`욕실 ${o.bath||1}개`].join(', ')],
+  ['건물',/오피스텔|빌라|아파트|건물|집\s*종류|building|officetel|toa nha|loai nha/,o=>nameIn(KINDS,kindOf(o))],
   ['층',/몇\s*층|층수|\bfloor\b|tang may/,floorOf],
   ['지은 해',/언제\s*지|연식|몇\s*년|how old|built|xay nam/,o=>tr`${o.year}년`],
   ['방향',/방향|무슨\s*향|facing|direction|huong/,o=>tr(FACE[o.face])],
@@ -122,7 +124,7 @@ const ROWS=[
   ['대학까지',/대학|학교|통학|거리|멀|가까|campus|university|school|commute|how far|truong|bao xa/,o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`:picked?'':tr('대학교를 고르면 나와요')}],
   ['걸어서 5분 안 가게',/가게|편의\s*시설|주변|shops?|stores?|nearby|cua hang|xung quanh/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행']].map(([k])=>{const n=nearby(o,k);return n?tr`${tr(k)} ${n}곳`:tr`${tr(k)} 없음(가장 가까운 곳 ${nearest(o,k)}m)`}).join(', '):''],
   ['가까운 외국인 친화병원',/병원|의원|의사|진료|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/,o=>clinics(o).slice(0,1).map(h=>`${h.name} (${deptOf(h)}), ${tr`직선 ${far1(gap(o,h.y,h.x))}`}`).join('')],
-  ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 금액은 임의로 정했어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (최근 1년 ${r[2]}건)`:''}]
+  ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (최근 1년 ${r[2]}건)`:''}]
 ];
 // 방 구조 그림: 사진 대신 옵션에 맞춰 그림
 function plan(o){

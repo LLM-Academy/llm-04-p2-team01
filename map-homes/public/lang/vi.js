@@ -332,7 +332,7 @@ window.TEXT={
  "주방이 따로 있음": "bếp riêng",
  "주방이 방 안에 있음": "bếp trong phòng",
  "주방이 거실이나 방과 이어짐": "bếp mở",
- "아파트 실거래 자료가 없어요. 이 예시 금액은 임의로 정했어요.": "Chưa có dữ liệu giao dịch chung cư. Giá ví dụ này là giả định.",
+ "아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.": "Chưa có dữ liệu giao dịch chung cư. Tiền thuê ví dụ này được đặt bằng 2–3 lần giá phòng đơn thường gặp trong khu vực.",
  "studio라고 해도 주방이 따로 있는 1.5룸일 때가 많아서 둘 다 찾았어요.": "“Studio” cũng có thể là phòng có bếp riêng, nên tôi đã tìm cả hai.",
  "{0}만 보기 ({1}개)": "Chỉ xem {0} ({1})",
  "이 동네 실거래 월세": "Giá thuê thực tế khu này",

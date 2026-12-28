@@ -332,7 +332,7 @@ window.TEXT={
  "주방이 따로 있음": "separate kitchen",
  "주방이 방 안에 있음": "kitchen inside the room",
  "주방이 거실이나 방과 이어짐": "open kitchen",
- "아파트 실거래 자료가 없어요. 이 예시 금액은 임의로 정했어요.": "No lease records for apartments yet. This sample price is made up.",
+ "아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.": "No lease records for apartments yet. This sample rent is set at 2–3 times the typical one-room rent in the area.",
  "studio라고 해도 주방이 따로 있는 1.5룸일 때가 많아서 둘 다 찾았어요.": "“Studio” can also mean a place with a separate kitchen, so I searched for both.",
  "{0}만 보기 ({1}개)": "{0} only ({1})",
  "이 동네 실거래 월세": "Actual rent in this area",
