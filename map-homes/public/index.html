@@ -32,7 +32,20 @@ h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size
 #dock .main .ln{width:22px;height:22px}
 #dock a[aria-current] .main{background:var(--text);color:#fff}
 #dock a[aria-current] .main .ln{stroke-width:2.2}
-/* 시작 화면과 준비 중 화면: 지도를 덮음 */
+/* 매물 탭: 지도 없이 왼쪽은 매물 목록, 오른쪽은 늘 열려 있는 챗봇 */
+body[data-pane=list] #stage{display:none}
+@media (min-width:761px){
+body[data-pane=list]{grid-template:"dock head head" 54px "dock bar bar" auto "dock tabs chat" 46px "dock list chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(290px,32vw,400px)}
+body[data-pane=list] #chat{display:flex;flex-direction:column;padding:0 0 12px;border:0}
+body[data-pane=list] #log{position:static;flex:1;min-height:0;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none}
+body[data-pane=list] #log[hidden]{display:flex!important}
+body[data-pane=list] #log>div:first-child{flex:none;height:46px;padding:0 16px}
+body[data-pane=list] #shut{display:none}
+body[data-pane=list] #talk{flex:1}
+body[data-pane=list] #tips{order:1;flex:none;margin:8px 12px}
+body[data-pane=list] #ask2{order:2;margin:0 12px}
+}
+/* 시작 화면과 준비 중 화면: 결과를 덮음 */
 .page{grid-row:2/-1;grid-column:2/-1;z-index:45;display:grid;align-content:safe center;justify-content:center;grid-template-columns:min(100%,400px);padding:24px;overflow:auto;background:var(--bg);text-align:center}
 .page p{text-wrap:balance}
 .page h2{margin:0;font-size:24px;font-weight:800;line-height:1.35}
@@ -78,14 +91,13 @@ h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size
 @media(max-height:700px){#hero{padding:14px 24px}#ask{gap:12px;margin:14px 0}#ask .find{gap:4px 8px}#ask .find div button{padding:7px 12px}}
 .cta:disabled{background:#cfd9de;cursor:default}
 /* 목록 */
-aside{grid-area:list;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg)}
+aside{grid-area:list;position:relative;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg)}
 #tabs{grid-area:tabs;display:flex;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 #tabs button{flex:1;padding:0;border:0;background:none;color:var(--dim);cursor:pointer}
 #tabs button:hover{background:var(--up)}
 #tabs span{position:relative;display:inline-block;padding:11px 0}
 #tabs button[aria-pressed=true]{color:var(--text);font-weight:700}
 #tabs button[aria-pressed=true] span::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:2px;background:var(--blue)}
-#tabs .m{display:none}
 #q{margin:10px 14px;padding:9px 18px;border:1px solid transparent;border-radius:22px;background:#eff3f4}
 #q::placeholder{color:var(--dim)}
 ul{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
@@ -181,6 +193,22 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .cards b,.cards small{display:block}
 .cards small{color:var(--dim)}
 #cheap .fakes{padding:9px 16px;background:#fff3d1;color:#4d3600;font-size:13px}
+/* 매물 탭(휴대폰은 지도 탭도): 상세를 목록 자리에 보여 줌 */
+aside #sheet{inset:0;z-index:2;width:auto;max-width:none;max-height:none;padding:0 18px 18px;border:0;border-radius:0;box-shadow:none}
+aside #sheet>*{max-width:600px}
+aside #sheet>button{display:none}
+aside #sheet .plan{max-width:420px}
+#sheet .top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;max-width:none;margin:0 -18px 8px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff}
+.top button{padding:6px 14px;border:1px solid #cfd9de;border-radius:18px;background:#fff;font-weight:700;cursor:pointer}
+.top button:hover{background:var(--up)}
+/* 매물 탭의 카드 */
+body[data-pane=list] #cheap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:12px 14px}
+body[data-pane=list] #cheap li:not(.area,.fakes,.none){display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+body[data-pane=list] #cheap li button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0}
+body[data-pane=list] #cheap :is(.area,.fakes,.none){grid-column:1/-1;border:0}
+body[data-pane=list] #cheap .area{padding:0 2px}
+body[data-pane=list] #cheap .area :is(b,small){display:inline;margin-right:6px}
+body[data-pane=list] #cheap .fakes{border-radius:10px}
 #sheet>button{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;background:none;font-size:20px;cursor:pointer}
 #shops{position:absolute;z-index:5;left:12px;right:60px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
 /* 지도에 볼 정보: 한 번에 하나만 */
@@ -254,19 +282,27 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 #start small{color:var(--dim);font-size:13px}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (max-width:760px){
-body{grid-template:"head" 53px "tabs" auto "chat" auto "stage" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+body{grid-template:"head" 53px "tabs" auto "chat" auto "list" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+/* 지도 탭: 위는 지도, 아래는 지도 안 매물 */
+body[data-pane=map]{grid-template:"head" 53px "tabs" auto "chat" auto "stage" minmax(0,1.6fr) "list" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+body[data-pane=map] aside{border-top:1px solid var(--line)}
+body[data-pane=map] :is(#tips,aside .src){display:none}
+/* 매물 탭: 대화가 목록을 가리지 않게 그 위에 펼침 */
+body[data-pane=list] #log{position:static;width:auto;max-height:25dvh;margin-top:8px;box-shadow:none}
+body[data-pane=list] #log>div:first-child{padding:0 2px 0 14px;font-size:13px}
+.src summary{padding:5px 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-pane=list] #chat{display:flex;flex-direction:column}
+body[data-pane=list] #log{order:3}
+#tips{flex:none}
 #nat{padding:4px}
 #nat>span:last-child{position:absolute;clip-path:inset(50%)}
 body[data-page=map] #filter{display:block}
 #dock{flex-direction:row;gap:0;padding:0 0 env(safe-area-inset-bottom);border:0;border-top:1px solid var(--line);background:var(--bg)}
 #dock a{flex:1;align-content:center;height:54px;padding:0}
 #dock a>span:last-child{position:absolute;clip-path:inset(50%)}
-.page{grid-area:2/1/5/2}
+.page{grid-area:2/1/-2/2}
 #tabs{border-right:0}
-#tabs .m{display:block}
-/* 지도와 목록은 같은 자리. 지도는 크기를 잃지 않게 목록이 덮음 */
-aside{grid-area:stage;z-index:40;border:0}
-body:not([data-pane=list]) aside{visibility:hidden}
+aside{border:0}
 /* 조건은 아래에서 올라오는 창 */
 #bar:not([open]){display:none}
 #bar[open]{position:fixed;inset:auto 0 0;flex-direction:column;flex-wrap:nowrap;gap:18px;width:100%;max-height:92dvh;padding:20px 18px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:20px 20px 0 0;overflow:auto}
@@ -291,12 +327,12 @@ body:not([data-pane=list]) aside{visibility:hidden}
 }
 </style>
 </head>
-<body>
+<body data-pane="list">
 <dialog id="start" aria-labelledby="sh"><h2 id="sh">어느 나라에서 왔나요?</h2><p>고른 나라에 맞춰 화면 언어와 식당, 식료품점을 보여 드려요.<br>매물 결과는 바뀌지 않아요.</p><div></div></dialog>
 <header><button id="nat" aria-haspopup="dialog"></button><h1><span id="title">추천</span><small id="cond"></small></h1><button id="filter" aria-label="조건 바꾸기" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></header>
 <nav id="dock" aria-label="메뉴"></nav>
 <section class="page" id="hero" aria-labelledby="hh" hidden>
-<h2 id="hh">나에게 맞는 광주 월세방</h2><p>대학교와 조건을 고르면 맞는 매물을 지도에서 보여 드려요.</p><p><span class="fake">지금 매물은 모두 시험용 예시예요</span></p>
+<h2 id="hh">나에게 맞는 광주 월세방</h2><p>대학교와 조건을 고르면 맞는 매물을 목록으로 보여 드려요.</p><p><span class="fake">지금 매물은 모두 시험용 예시예요</span></p>
 <div class="pickup"><label><b>대학교</b><select id="uni"></select></label><button id="from" aria-haspopup="dialog"><b data-ko>나라 · Country</b><span></span></button></div>
 <p id="warn" role="alert" hidden>대학교를 먼저 골라 주세요.</p>
 <div id="ask"></div>
@@ -312,7 +348,7 @@ body:not([data-pane=list]) aside{visibility:hidden}
 <div class="find slide" id="dep" hidden><label for="dr">보증금</label><input id="dr" type="range" min="100" max="1000" step="100" value="1000"><output for="dr"></output></div></div>
 <button class="cta" id="done"></button>
 </dialog>
-<div id="tabs" role="group" aria-label="보기 고르기"><button class="m"><span>지도</span></button><button><span></span></button><button><span></span></button></div>
+<div id="tabs" role="group" aria-label="보기 고르기"><button><span></span></button><button><span>지도</span></button><button><span></span></button></div>
 <section id="chat" aria-label="매물 찾기 챗봇"><div id="log" hidden><div><b>매물 찾기 챗봇</b><button id="shut" aria-label="닫기">×</button></div><div id="talk" role="log"></div></div><form id="ask2"><input id="say" autocomplete="off" maxlength="200" enterkeyhint="send" placeholder="예: 외국인 계약 가능하고 침대 있는 방" aria-label="찾는 방을 적어 주세요"><button aria-label="보내기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form><div id="tips"></div></section>
 <aside>
 <input id="q" type="search" placeholder="대학교 찾기 (예: 전남대, Honam)" aria-label="대학교 찾기" autocomplete="off">
@@ -359,8 +395,23 @@ const full=u=>lang==='ko'?u.name:`${u.en} (${u.name})`,nick=u=>tr(short(u.name))
 const short=n=>n==='광주과학기술원'?'GIST':n.replace('여자대학교','여대').replace('교육대학교','교대').replace('대학교','대');
 $('#cnt').textContent=tr`유학생이 다니는 광주 본교 대학 ${U.length}곳, 유학생 ${U.reduce((s,u)=>s+u.students,0).toLocaleString()}명 (교육부, 2026.4.1)`;$('#ai').hidden=lang==='ko';
 let picked=null,open=null,tab='univ',view={select(){}};
-// 좁은 화면에서 지도와 목록 바꾸기
-const pane=v=>{document.body.dataset.pane=v;tabs()};
+// 탭: list=매물 목록이나 대학교 목록(처음 화면), map=지도와 지도 안 매물
+const onMap=()=>document.body.dataset.pane==='map';
+// 지도는 지도 탭을 처음 열 때 불러옴. 숨어 있을 때 생긴 일은 late에 적어 두었다가 지도를 열 때 한 번에 함
+let ready=false,late={};
+const later=(name,...v)=>{if(ready&&onMap())view[name]?.(...v);else late[name]=v};
+function pane(v){
+  const was=onMap();document.body.dataset.pane=v;if(v==='map'){tab='dong';$('#log').hidden=true}cheap();
+  if(v==='map'&&!was)ready?wake():loadMap();
+}
+// 지도 탭이 열림: 크기를 다시 재고, 밀린 일을 한 뒤 열어 둔 매물로 감
+function wake(){
+  const L=late,o=open&&rents().find(o=>o.n===open);late={};if(o)delete L.fit;view.size?.();
+  if(L.select)view.select(picked);
+  ['nation','paint','fit','clinic'].forEach(k=>L[k]&&view[k]?.(...L[k]));
+  if(o){view.keep?.();view.go?.(o)}
+  view.mark?.();
+}
 function list(){
   const q=$('#q').value.trim().toLowerCase().replace(/\s/g,'');
   const hit=U.filter(u=>(u.name+short(u.name)+u.en).toLowerCase().replace(/\s/g,'').includes(q));
@@ -371,7 +422,7 @@ function list(){
     b.onclick=()=>pick(u);li.append(b);return li}));
   if(!hit.length)$('#list').innerHTML=`<li class="none">${tr('찾는 대학이 목록에 없습니다.')}</li>`;
 }
-function pick(u){picked=u;open=null;$('#uni').value=u.name;list();legend();tab='dong';cheap();view.select(u);pane('map');$('#list [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
+function pick(u){picked=u;open=null;$('#uni').value=u.name;list();legend();tab='dong';cheap();$('#cheap').scrollTop=0;delete late.fit;later('select',u);$('#list [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
 $('#q').oninput=list;
 // 통학 시간 (data/commute.js가 있을 때만)
 const BANDS=[[30,'#0b7a4b',tr('30분 이내')],[45,'#8fd0ad',tr('45분 이내')],[Infinity,'#ffffff',tr('45분 넘음')]];
@@ -381,7 +432,7 @@ const WALK='#ffb000',band=t=>t[3]?WALK:t[0]<=limit?BANDS.find(b=>t[0]<=b[0])[1]:
 function limits(){
   $('#time').hidden=!window.COMMUTE;
   $('#time div').replaceChildren(...[[30,tr('30분 이내')],[45,tr('45분 이내')],[Infinity,tr('상관없음')]].map(([m,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',m===limit);
-    b.onclick=()=>{limit=m;limits();cheap();$('#time div').children[[30,45,Infinity].indexOf(m)].focus();legend();view.paint?.()};return b}));
+    b.onclick=()=>{limit=m;limits();changed();$('#time div').children[[30,45,Infinity].indexOf(m)].focus();legend()};return b}));
 }
 limits();
 // 외국인 비율(참고): 동네 추천이나 순서에는 쓰지 않음. [등록외국인, 주민등록 인구]
@@ -408,7 +459,7 @@ const most={fee:Infinity,dep:Infinity}; // 월세, 보증금 한도(만원). 막
 const rents=skip=>(window.HOMES||[]).filter(o=>(skip==='kind'||house==='all'||o.kind===house)&&(skip==='rent'||o.rent<=most.fee)&&(skip==='dep'||o.dep<=most.dep)&&(skip==='limit'||!(tripTo(o)?.[0]>limit))&&meets(o,skip)).sort((a,b)=>ORDER[order][1](a,b)||a.id-b.id);
 // 지금 지도에 보이는 매물 번호. 지도가 움직이면 바뀜(없으면 광주 전체). 매물을 열어 둔 동안은 그대로 둠
 let area=null;
-const inView=()=>rents().filter(o=>!area||area.has(o.id));
+const inView=()=>rents().filter(o=>!onMap()||!area||area.has(o.id));
 const clash=(b,L)=>L.some(o=>!(b[0]+b[2]<o[0]||o[0]+o[2]<b[0]||b[1]+b[3]<o[1]||o[1]+o[3]<b[1]));
 const tagW=t=>[...t].reduce((s,c)=>s+(/[가-힣]/.test(c)?12:7),14);
 // 매물 개수를 동마다 묶음. at: 동을 적을 화면 위치, used: 피할 자리, [T, W, H]: 위 끝, 오른쪽 끝, 아래 끝. 자리가 없으면 가까운 원에 합쳐 전체 개수는 그대로
@@ -427,14 +478,25 @@ const namesOf=c=>c.F.slice(0,3).map(f=>f.properties.name).join(', ')+(c.F[3]?' �
 const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
 function sheet(){
   const o=open&&rents().find(o=>o.n===open),S=$('#sheet');S.hidden=!o;if(!o){open=null;return}
+  const box=onMap()&&!small.matches?$('#stage'):$('aside');if(S.parentNode!==box)box.append(S);
   S.innerHTML=sheetHTML(o);S.scrollTop=0;
   S.lastChild.onclick=()=>show(null);
+  if(box!==$('#stage')){
+    const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
+    b(tr('← 목록으로'),()=>show(null));if(!onMap())b(tr('지도에서 동네 보기'),()=>pane('map'));S.prepend(d);
+  }
 }
-function show(o,go){if(o&&!open)view.keep?.();open=o?.n||null;$('#msg').textContent='';cheap();if(go){pane('map');view.go?.(o)}view.mark?.()}
+function show(o){
+  const m=onMap()&&ready;if(m&&o&&!open)view.keep?.();
+  open=o?.n||null;if(o)tab='dong';$('#msg').textContent='';cheap();
+  if(m){if(o)view.go?.(o);view.mark?.()}
+}
+// 조건이 바뀜. 매물 탭에서는 열어 둔 상세를 닫고 새 목록을 처음부터 보여 줌
+function changed(){if(!onMap()){open=null;tab='dong'}cheap();$('#cheap').scrollTop=0;delete late.fit;later('paint')}
 function kinds(){
   $('#kind').hidden=!window.HOMES;
   $('#kind div').replaceChildren(...KINDS.map(([k,t],i)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k===house);
-    b.onclick=()=>{house=k;kinds();cheap();$('#kind div').children[i].focus();view.paint?.()};return b}));
+    b.onclick=()=>{house=k;kinds();changed();$('#kind div').children[i].focus()};return b}));
 }
 // 월세, 보증금 막대. set: 챗봇이 정한 금액(막대 눈금에 없는 값도 됨)
 let wait=0;
@@ -442,7 +504,7 @@ function slide(id,set){
   const i=$(`#${id} input`);if(set!==undefined)i.value=Math.min(set,i.max);
   const v=set??+i.value,free=set===undefined?v>=+i.max:set===Infinity,t=!free?tr`${won(v)} 이하`:tr('상관없음');$('#'+id).hidden=$('#kind').hidden;
   most[id]=free?Infinity:v;$(`#${id} output`).textContent=t;i.setAttribute('aria-valuetext',t);i.style.setProperty('--p',(i.value-i.min)/(i.max-i.min)*100+'%');
-  i.oninput=()=>{slide(id);cancelAnimationFrame(wait);wait=requestAnimationFrame(()=>{cheap();view.paint?.()})};
+  i.oninput=()=>{slide(id);cancelAnimationFrame(wait);wait=requestAnimationFrame(changed)};
 }
 // 매물 목록
 function cheap(){
@@ -451,10 +513,11 @@ function cheap(){
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o);
     b.setAttribute('aria-pressed',o.n===open);
     b.innerHTML=`<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','passport','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>`;
-    b.onclick=()=>show(o,true);li.append(b);return li}));
+    b.onclick=()=>show(o);li.append(b);return li}));
   if(L.length)$('#cheap').insertAdjacentHTML('afterbegin',`<li class="fakes">${tr('지금 매물은 모두 시험용 예시예요.')}</li>`);else if(!all.length)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
-  if(area&&all.length){
+  if(!onMap()&&all.length)$('#cheap').insertAdjacentHTML('afterbegin',`<li class="area"><b>${tr`맞는 매물 ${all.length}개`}</b> <small>${tr(ORDER[order][0])}</small></li>`);
+  if(onMap()&&area&&all.length){
     const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('small');li.className='area';
     b.textContent=L.length?view.where?.()?tr`${view.where()} 매물 ${L.length}개`:tr`지금 지도 안 매물 ${L.length}개`:tr('지금 지도 안에는 맞는 매물이 없어요.');s.textContent=tr('지도를 움직이면 목록도 바뀌어요.');li.append(b);if(!view.where?.())li.append(s);
     if(L.length<all.length){const x=document.createElement('button');x.textContent=tr`광주 전체 ${all.length}개 보기`;x.onclick=()=>view.fit(rents());li.append(x)}
@@ -464,12 +527,12 @@ function cheap(){
 }
 let found=0,total=0;
 const small=matchMedia('(max-width:760px)');
-small.onchange=()=>{$('#bar').close();tabs()};
+small.onchange=()=>{$('#bar').close();cheap()};
 $('#filter').onclick=()=>$('#bar').showModal();$('#done').onclick=()=>$('#bar').close();
 $('#bar').onclick=e=>{if(e.target===e.currentTarget&&e.clientY<e.currentTarget.getBoundingClientRect().top)e.currentTarget.close()};
 function tabs(n=found,sum=total){
-  found=n;total=sum;const has=!$('#kind').hidden,[m,a,b]=$('#tabs').children,map=document.body.dataset.pane!=='list'&&small.matches;if(!has)tab='univ';
-  a.hidden=!has;a.firstChild.textContent=tr`매물 ${n}개`;b.firstChild.textContent=tr`대학교 ${U.length}곳`;
+  found=n;total=sum;const has=!$('#kind').hidden,[a,m,b]=$('#tabs').children,map=onMap();if(!has)tab='univ';
+  a.hidden=!has;a.firstChild.textContent=tr`매물 ${sum}개`;b.firstChild.textContent=tr`대학교 ${U.length}곳`;
   m.setAttribute('aria-pressed',map);a.setAttribute('aria-pressed',!map&&tab==='dong');b.setAttribute('aria-pressed',!map&&tab==='univ');
   m.onclick=()=>pane('map');a.onclick=()=>{tab='dong';pane('list')};b.onclick=()=>{tab='univ';pane('list')};
   $('#cheap').hidden=tab!=='dong';$('#list').hidden=$('#q').hidden=tab!=='univ';
@@ -491,7 +554,7 @@ list();cheap();
 function modes(){
   $('#stage').classList.toggle('rents',mode==='rent');$('#mode').hidden=MODES.length<2;
   $('#mode').replaceChildren(...MODES.map(([id,name],i)=>{const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',id===mode);
-    b.onclick=()=>{if(id===mode)return;mode=id;if(open)show(null);modes();$('#mode').children[i].focus();legend();view.mode?view.mode():view.paint?.()};return b}));
+    b.onclick=()=>{if(id===mode)return;if(open)show(null);mode=id;modes();$('#mode').children[i].focus();legend();view.mode?view.mode():view.paint?.()};return b}));
 }
 modes();
 const polys=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
@@ -578,7 +641,7 @@ function start(){
   $('#nat').innerHTML=`<span class="face">${FLAG[n.id]?pin(n.id):'<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>'}</span><span${FLAG[n.id]?` lang="${n.lang}"`:''}>${FLAG[n.id]?n.own:tr('나라 고르기')}</span>`;
   const f=$('#from span');f.textContent=nation?n.own:tr('고르기 (선택)');f.lang=nation?.lang||'';f.className=nation?'set':'';
   S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
-    b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;ok=1}catch{}S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();view.nation?.()};return b}));
+    b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;ok=1}catch{}S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();later('nation')};return b}));
   $('#nat').onclick=$('#from').onclick=()=>S.showModal();
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
 }
@@ -607,7 +670,7 @@ function route(){
   // 조건 항목은 한 벌만 두고 화면에 따라 옮김
   const F=['#time','#kind','.two'].map(q=>$(q));
   page==='start'?$('#ask').append(...F):$('#done').before(...F);
-  if(page==='map'&&stale){stale=false;if(picked)return pick(picked);show(null);pane('map');view.select(null)}
+  if(page==='map'&&stale){stale=false;if(picked)pick(picked);else{show(null);tab='dong';later('select',null)}pane('list')}
   tabs();
 }
 $('#uni').innerHTML=`<option value="">${tr('고르기')}</option>`+U.map(u=>`<option value="${u.name}">${full(u)}</option>`).join('');
@@ -641,7 +704,7 @@ function basic(msg){
   const box=$('#map'),NS='http://www.w3.org/2000/svg';
   const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p?.append(e);return e};
   function draw(){
-    const W=box.clientWidth,H=box.clientHeight,c=Math.cos(35.16*Math.PI/180);
+    const W=box.clientWidth,H=box.clientHeight,c=Math.cos(35.16*Math.PI/180);if(!W||!H)return;
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     D.features.forEach(f=>polys(f).forEach(p=>p[0].forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)})));
     const top=52,s=Math.min((W-32)/((x1-x0)*c),(H-top-16)/(y1-y0)),ox=(W-(x1-x0)*c*s)/2,oy=top+(H-top-16-(y1-y0)*s)/2;
@@ -667,15 +730,15 @@ function basic(msg){
       mk('text',{x:c.x,y:c.y+(c.d===54&&!c.F[1]?12:6)},g).textContent=c.n;
       mk('title',{},g).textContent=cntText(c);
       // 이 지도는 움직일 수 없으므로 누른 동의 매물만 목록에 보여 줌
-      g.onclick=()=>{const C=c.F.map(f=>f.properties.code);open=null;view.where=()=>area&&namesOf(c);area=new Set(HOMES.filter(o=>C.includes(o.code)).map(o=>o.id));tab='dong';cheap();$('#msg').textContent=cntText(c);if(small.matches)pane('list')};
+      g.onclick=()=>{const C=c.F.map(f=>f.properties.code);open=null;view.where=()=>area&&namesOf(c);area=new Set(HOMES.filter(o=>C.includes(o.code)).map(o=>o.id));tab='dong';cheap();$('#msg').textContent=cntText(c);$('#cheap').scrollTop=0};
     });
     box.replaceChildren(svg);
   }
-  view.select=()=>{area=null;cheap();draw()};view.paint=view.mark=draw;view.fit=()=>view.select();draw();new ResizeObserver(draw).observe(box);
+  view.select=()=>{area=null;cheap();draw()};view.paint=view.mark=draw;view.fit=()=>view.select();draw();new ResizeObserver(draw).observe(box);started();
 }
 function kakaoMap(){
   const K=kakao.maps,LL=(y,x)=>new K.LatLng(y,x),map=new K.Map($('#map'),{center:LL(35.16,126.85),level:8}),b=new K.LatLngBounds(),els=new Map();
-  map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+  if(!small.matches)map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT); // 좁은 화면은 버튼과 겹쳐서 빼고 손가락으로 확대
   let zone=null; // 확대해서 보고 있는 동
   const areas=[],color=()=>areas.forEach(([g,f])=>{const c=shade(f);if(zone)return g.setOptions(f===zone?{fillColor:'#fff',fillOpacity:0,strokeWeight:4,strokeOpacity:.9,zIndex:2}:{fillColor:'#fff',fillOpacity:.6,strokeWeight:1,strokeOpacity:.3,zIndex:1});g.setOptions({strokeWeight:1,strokeOpacity:.55,zIndex:1});g.setOptions(c?{fillColor:c,fillOpacity:mode==='part'||trip(f,picked)[3]?.65:.5}:{fillColor:'#1546c8',fillOpacity:.04})});
   let cnts=[],tags=[];
@@ -697,7 +760,7 @@ function kakaoMap(){
       const e=document.createElement('button'),one=!c.F[1];e.className='cnt'+(c.d===38?' num':'');e.innerHTML=(one?`<small>${c.F[0].properties.name}</small>`:'')+`<span>${c.n}</span>`;e.title=cntText(c);e.setAttribute('aria-label',cntText(c));
       // 원 아래로 비치는 가게를 정확히 누르면 그 가게를 엶
       e.onclick=ev=>{const s=ev.detail&&document.elementsFromPoint(ev.clientX,ev.clientY).map(x=>x.closest('.shop')).find(Boolean);if(s)return s.click();
-        tab='dong';tabs();if(zone)return small.matches&&pane('list');if(one)return enter(c.F[0]);
+        if(zone)return;if(one)return enter(c.F[0]);
         const q=new K.LatLngBounds();c.F.forEach(f=>polys(f).forEach(p=>p[0].forEach(([x,y])=>q.extend(LL(y,x)))));map.setBounds(q,top+24,48,24,24)};
       return new K.CustomOverlay({map,position:pr.coordsFromContainerPoint(new K.Point(c.x,c.y)),content:e,yAnchor:.5,zIndex:8,clickable:true})});
   }
@@ -715,8 +778,7 @@ function kakaoMap(){
   view.mark=()=>{if(!open&&back)return restore();fit();
     if(zone&&home()!==base){restock();view.shops();frame();fill()}
     if(zone)tell()};
-  K.event.addListener(map,'idle',fit);
-  view.keep=()=>{back={zone,kind,level:map.getLevel(),center:map.getCenter()}};
+  view.keep=()=>{back||={zone,kind,level:map.getLevel(),center:map.getCenter()}};
   view.where=()=>zone?.properties.name;
   // 동에서 나옴. 지도 위치는 부른 쪽에서 정함
   const out=()=>{run++;zone=null;kind=null;clear();$('#map').classList.remove('busy');view.shops()};
@@ -792,7 +854,6 @@ function kakaoMap(){
       const b=[c.x-w/2,c.y+d/2+3,w,h];if(b[0]<-20||b[1]<0||b[0]+w>W+20||b[1]+h>H||clash(b,used))return;
       used.push(b);e.classList.remove('quiet')});
   }
-  K.event.addListener(map,'idle',tidy);
   const away=p=>Math.round(Math.hypot((p.y-picked.lat)*111000,(p.x-picked.lng)*90750));
   function info(p){
     closeCard();
@@ -937,13 +998,24 @@ function kakaoMap(){
   view.clinic=()=>{const k=shops().find(k=>k.wide);if(kind!==k)[...$('#shops').children].find(b=>b.dataset.wide)?.click()};
   // 나라를 바꾸면 보고 있던 동의 식당도 다시 찾음
   view.nation=()=>zone?(kind=null,load()):view.shops();
+  // 카카오맵은 setBounds 안에서 바로 idle을 보내기도 하므로, 위의 값이 모두 준비된 뒤에 연결함
+  K.event.addListener(map,'idle',fit);K.event.addListener(map,'idle',tidy);
+  // 지도 자리의 크기가 바뀌면 다시 맞춤. 그러지 않으면 카카오맵이 빈 칸이나 어긋난 그림으로 남음
+  view.size=()=>{const M=$('#map');if(!M.clientWidth||!M.clientHeight)return;const c=map.getCenter();map.relayout();map.setCenter(c);tidy()};
+  let box=[$('#map').clientWidth,$('#map').clientHeight].join();
+  new ResizeObserver(()=>{const now=[$('#map').clientWidth,$('#map').clientHeight].join();if(now===box)return;box=now;view.size()}).observe($('#map'));
   view.shops();
   $('#shops').hidden=false;
   if(picked)view.select(picked);else{paint();say(hint())}
+  delete late.select;started();
 }
+// 지도가 준비됨: 그사이 밀린 일을 함
+function started(){ready=true;if(onMap())wake()}
 const key=(window.KAKAO_JS_KEY||'').trim();
-if(!key)basic(tr('카카오 키가 없어 동 경계 지도로 보여 줍니다.'));
-else{
+let called=false;
+function loadMap(){
+  if(called)return;called=true;
+  if(!key)return basic(tr('카카오 키가 없어 동 경계 지도로 보여 줍니다.'));
   const s=document.createElement('script');
   s.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&libraries=services`;
   s.onload=()=>kakao.maps.load(kakaoMap);

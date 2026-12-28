@@ -64,14 +64,14 @@ function bubble(who,...kids){const b=el('div','b '+who);b.append(...kids.filter(
 const chip=(text,go,on)=>{const b=el('button','',text);b.type='button';if(on!==undefined)b.setAttribute('aria-pressed',on);b.onclick=go;return b};
 const row=L=>{const d=el('div','chips');d.append(...L);return d};
 function cards(L){
-  talked=L.slice(0,3);if(!talked.length)return;
+  talked=L.slice(0,3);if(!talked.length||!onMap())return; // 매물 탭에서는 바로 옆(아래) 목록에 나오므로 따로 보여 주지 않음
   const d=el('div','cards');
   talked.forEach((o,i)=>{const b=el('button'),t=tripTo(o);b.type='button';b.append(el('b','',`${i+1}. ${tr`월세 ${won(o.rent)}`} · ${tr`보증금 ${won(o.dep)}`}`),el('small','',`${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}`+(t?` · ${tr(t[1])} ${tr`${t[0]}분`}`:'')));b.onclick=()=>seeHome(o);d.append(b)});
   return d;
 }
-function seeHome(o){if(small.matches)openLog(false);show(o,true)}
+function seeHome(o){if(small.matches)openLog(false);show(o)}
 // 챗봇 조건이 바뀌면 목록과 지도를 다시 그림
-function refresh(){cheap();view.paint?.();strip()}
+function refresh(){changed();strip()}
 function strip(){
   const on=[...extra].map(([id,v])=>{const b=chip(nameOfCond(id,v)+' ×',()=>{extra.delete(id);refresh()});b.className='on';b.setAttribute('aria-label',tr`${nameOfCond(id,v)} 조건 빼기`);return b});
   const tips=['외국인 계약 가능한 방','여권으로 계약 가능한 방','3개월 계약','월세+관리비 45만원 이하','학교까지 걸어서 10분','침대 있는 방'].map(s=>chip(tr(s),()=>send(tr(s))));
@@ -99,7 +99,7 @@ function clinic(t){
   L.forEach(h=>d.append(el('dt','',h.name),el('dd','',[deptOf(h),timeOf(h),h.tel,h.note&&tr(h.note),u&&tr`${nick(u)}에서 직선 ${far1(gap({y:u.lat,x:u.lng},h.y,h.x))}`].filter(Boolean).join(' · '))));
   bubble('bot',el('p','',u?tr`${nick(u)}에서 가까운 외국인 친화병원이에요.`:tr('광주의 외국인 친화병원이에요. 대학교를 고르면 가까운 곳부터 보여 드려요.')),d,
     el('p','n',tr('무료 의료통역을 미리 신청할 수 있어요: 062-956-3353 (광주이주민건강센터). 진료 시간은 가기 전에 전화로 확인하세요.')),
-    view.clinic&&row([chip(tr('지도에서 병원 보기'),()=>{if(small.matches){openLog(false);pane('map')}view.clinic()})]));
+    key&&row([chip(tr('지도에서 병원 보기'),()=>{if(small.matches)openLog(false);later('clinic');pane('map')})]));
   return true;
 }
 function send(text){
@@ -130,11 +130,11 @@ function send(text){
   refresh();
   const L=rents(),out=[],here=inView().length;
   // 동네를 말했거나 지금 지도 안에 맞는 매물이 없으면 지도를 매물 쪽으로 옮김
-  const move=L.length&&!r.uni&&(r.set.has('place')||!here);if(move)view.fit?.(L);
+  const move=L.length&&!r.uni&&(r.set.has('place')||!here);if(move)later('fit',L);
   if(did.length)out.push(el('p','',tr`찾은 조건: ${did.join(', ')}`));
   if(off.length)out.push(el('p','',tr`뺀 조건: ${off.join(', ')}`));
-  out.push(el('p','n',tr`맞는 매물 ${L.length}개`+(L.length>3?' · '+tr`${tr(ORDER[order][0])} 3개` :'')));
-  if(!move&&!r.uni&&here<L.length)out.push(el('p','',tr`지금 지도 안에는 ${here}개 있어요.`));
+  out.push(el('p','n',tr`맞는 매물 ${L.length}개`+(L.length>3?' · '+(onMap()?tr`${tr(ORDER[order][0])} 3개`:tr(ORDER[order][0])):'')));
+  if(onMap()&&!move&&!r.uni&&here<L.length)out.push(el('p','',tr`지금 지도 안에는 ${here}개 있어요.`));
   if(all&&L.length){const m=k=>Math.round(L.reduce((s,o)=>s+o[k],0)/L.length);out.push(el('p','',tr`예시 매물 평균: 월세 ${won(m('rent'))}, 보증금 ${won(m('dep'))}, 관리비 ${won(m('fee'))}`))}
   if(L.length)out.push(cards(L));
   else{
@@ -150,7 +150,8 @@ function send(text){
   bubble('bot',...out);
 }
 $('#ask2').onsubmit=e=>{e.preventDefault();send(line.value)};
-line.onfocus=()=>{if(!$('#talk').children.length)bubble('bot',el('p','',tr('어떤 방을 찾으세요? 조건을 문장으로 적으면 매물을 걸러 드려요. 매물을 누른 뒤 “관리비 얼마예요?”처럼 물어봐도 돼요.')),el('p','n',tr('지금 매물은 모두 시험용 예시예요.')));openLog()};
+const hello=()=>{if(!$('#talk').children.length)bubble('bot',el('p','',tr('어떤 방을 찾으세요? 조건을 문장으로 적으면 매물을 걸러 드려요. 매물을 누른 뒤 “관리비 얼마예요?”처럼 물어봐도 돼요.')),el('p','n',tr('지금 매물은 모두 시험용 예시예요.')))};
+hello();openLog(false);line.onfocus=()=>openLog();
 $('#shut').onclick=()=>openLog(false);
 chat.onkeydown=e=>{if(e.key==='Escape')openLog(false)};
 strip();
