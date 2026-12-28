@@ -128,10 +128,13 @@ function send(text){
   const all=/평균|average|trung binh/.test(t),count=/몇\s*(?:개|곳)|how many|bao nhieu (?:phong|nha)|보여|찾아|추천|매물|show|find|list|\btim\b/.test(t);
   if(!did.length&&!off.length&&!all&&!count)return bubble('bot',el('p','',tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.')),row(['전남대 근처 월세 40만원 이하','외국인 계약 가능하고 침대 있는 방','보증금 200만원 이하 3개월 계약'].map(s=>chip(tr(s),()=>send(tr(s)))).concat(chip(tr('조건 모두 보기'),menu))));
   refresh();
-  const L=rents(),out=[];
+  const L=rents(),out=[],here=inView().length;
+  // 동네를 말했거나 지금 지도 안에 맞는 매물이 없으면 지도를 매물 쪽으로 옮김
+  const move=L.length&&!r.uni&&(r.set.has('place')||!here);if(move)view.fit?.(L);
   if(did.length)out.push(el('p','',tr`찾은 조건: ${did.join(', ')}`));
   if(off.length)out.push(el('p','',tr`뺀 조건: ${off.join(', ')}`));
   out.push(el('p','n',tr`맞는 매물 ${L.length}개`+(L.length>3?' · '+tr`${tr(ORDER[order][0])} 3개` :'')));
+  if(!move&&!r.uni&&here<L.length)out.push(el('p','',tr`지금 지도 안에는 ${here}개 있어요.`));
   if(all&&L.length){const m=k=>Math.round(L.reduce((s,o)=>s+o[k],0)/L.length);out.push(el('p','',tr`예시 매물 평균: 월세 ${won(m('rent'))}, 보증금 ${won(m('dep'))}, 관리비 ${won(m('fee'))}`))}
   if(L.length)out.push(cards(L));
   else{
