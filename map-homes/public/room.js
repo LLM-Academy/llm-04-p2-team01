@@ -95,7 +95,8 @@ const onFoot=o=>picked?Math.max(1,Math.ceil(Math.hypot((o.y-picked.lat)*111000,(
 const tripTo=o=>{if(!picked)return;const w=onFoot(o),t=window.COMMUTE?.[picked.name]?.[o.code];return w<=20?[w,'도보',0,w]:t&&[t[0],t[1],t[2],0]};
 // 중개수수료 상한(만원). 주택 월세: 거래금액 = 보증금 + 월세×100 (5천만원 미만이면 ×70), 5천만원 미만 0.5%(최대 20만), 1억 미만 0.4%(최대 30만). 주거용 오피스텔 0.4%
 const agentFee=o=>{if(o.by==='owner')return 0;let v=o.dep+o.rent*100;if(v<5000)v=o.dep+o.rent*70;return o.kind==='officetel'?v*.004:v<5000?Math.min(20,v*.005):Math.min(30,v*.004)};
-const HOUSE={house:['원룸','투룸'],villa:['빌라','빌라'],officetel:['오피스텔','오피스텔']},FACE={S:'남향',SE:'남동향',SW:'남서향',E:'동향',W:'서향',NW:'북서향',N:'북향'},HEAT={gas:'개별난방 (가스)',central:'중앙난방',elec:'전기난방'};
+// 외국어 화면에서는 빌라를 따로 부르지 않고 원룸, 투룸과 같은 말로 씀
+const HOUSE={house:['원룸','투룸'],villa:lang==='ko'?['빌라','빌라']:['원룸','투룸'],officetel:['오피스텔','투룸 오피스텔']},FACE={S:'남향',SE:'남동향',SW:'남서향',E:'동향',W:'서향',NW:'북서향',N:'북향'},HEAT={gas:'개별난방 (가스)',central:'중앙난방',elec:'전기난방'};
 const typeOf=o=>tr(HOUSE[o.kind][o.rooms-1]);
 const titleOf=o=>`${o.town} ${typeOf(o)}`;
 const floorOf=o=>o.floor?tr`${o.floor}층 / 전체 ${o.top}층`:tr('반지하');

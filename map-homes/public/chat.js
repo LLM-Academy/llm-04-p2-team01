@@ -51,7 +51,7 @@ function parse(text){
     ||eat(/(?<!\d)(1[0-2]|[1-9])\s*월(?!\s*세)(?:\s*(\d{1,2})\s*일)?|\bthang (1[0-2]|[1-9])\b/,m=>until(+(m[1]||m[3]),+m[2]))||eat(new RegExp(`\\b(?:in|by|from|before|until|since) (${MONTH.join('|')})[a-z]*(?: (\\d{1,2})\\b)?`),m=>until(MONTH.indexOf(m[1])+1,+m[2]));
   for(const k in TALK)if(k!=='ko')eat(TALK[k][1],(m,a,b)=>{drop(a,b)?r.del.add('talk'):r.set.set('talk',k)});
   flags(Object.keys(YES).filter(k=>YES[k][1]!=='가까운 가게'));
-  eat(/오피스텔|officetels?/,()=>{r.house='officetel'})||eat(/빌라|villas?/,()=>{r.house='villa'})||eat(/원룸|주택|studios?|one[- ]?rooms?|phong don/,()=>{r.house='house'})||eat(/집\s*종류\S*\s*(?:상관\s*없|아무)\S*/,()=>{r.house='all'});
+  eat(/오피스텔|officetels?|can ho studio/,()=>{r.house='officetel'})||eat(/원룸(?:\s*[·,/]?\s*빌라)?|빌라|주택|villas?|studios?(?: in a small building)?|one[- ]?rooms?|phong don|toa nha nho/,()=>{r.house='small'})||eat(/집\s*종류\S*\s*(?:상관\s*없|아무)\S*/,()=>{r.house='all'});
   // 단위까지 적은 금액만 있으면 월세로 봄
   if(r.fee===undefined)eat(/(\d[\d,]*(?:\.\d+)?)\s*(만|k\b|nghin|million|trieu)\s*(?:원|won)?\s*(이상|부터)?|(\d{2,3},?000)()\s*(?:원|won)?/,m=>{const v=toMan(m[1]||m[4],m[2]);m[3]?r.set.set('rentMin',v):r.fee=v});
   return r;

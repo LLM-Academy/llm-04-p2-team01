@@ -471,13 +471,14 @@ const figure=f=>{if(mode==='part'){const v=part(f.properties.code);return v&&[v[
 // 도보권: 행정복지센터에서 대학까지 걸어서 20분 이내 (값의 네 번째 칸, 아니면 0)
 const walkers=u=>D.features.filter(f=>trip(f,u)?.[3]);
 // 월세 실거래가: 법정동마다 [월세, 보증금, 거래 수, 하위 25%, 상위 25%] (만원)
-const KINDS=[['all',tr('상관없음')],['house',tr('원룸·주택')],['villa',tr('빌라')],['officetel',tr('오피스텔')]];
+// 원룸과 빌라는 외국인이 구분하기 어려워 하나로 묶음(small). 이름은 직역하지 않고 방의 모습으로 풂
+const KINDS=[['all',tr('상관없음')],['small',tr('원룸·빌라')],['officetel',tr('오피스텔')]];
 let house='all';
 const most={fee:Infinity,dep:Infinity}; // 월세, 보증금 한도(만원). 막대 오른쪽 끝은 제한 없음
 // 매물(data/homes.js). n: 번호, p: [위도, 경도, 행정동 코드, 행정동 이름]
 (window.HOMES||[]).forEach(o=>{o.n='h'+o.id;o.p=[o.y,o.x,o.code,D.features.find(f=>f.properties.code===o.code)?.properties.name]});
 // 조건에 맞는 매물. skip: 그 조건 하나를 빼고 셈
-const rents=skip=>(window.HOMES||[]).filter(o=>(skip==='kind'||house==='all'||o.kind===house)&&(skip==='rent'||o.rent<=most.fee)&&(skip==='dep'||o.dep<=most.dep)&&(skip==='limit'||!(tripTo(o)?.[0]>limit))&&meets(o,skip)).sort((a,b)=>ORDER[order][1](a,b)||a.id-b.id);
+const rents=skip=>(window.HOMES||[]).filter(o=>(skip==='kind'||house==='all'||(o.kind==='officetel'?'officetel':'small')===house)&&(skip==='rent'||o.rent<=most.fee)&&(skip==='dep'||o.dep<=most.dep)&&(skip==='limit'||!(tripTo(o)?.[0]>limit))&&meets(o,skip)).sort((a,b)=>ORDER[order][1](a,b)||a.id-b.id);
 // 지금 지도에 보이는 매물 번호. 지도가 움직이면 바뀜(없으면 광주 전체). 매물을 열어 둔 동안은 그대로 둠
 let area=null;
 const inView=()=>rents().filter(o=>!onMap()||!area||area.has(o.id));
@@ -717,7 +718,7 @@ function reopen(){
 try{
   const k=JSON.parse(sessionStorage.keep||'null');sessionStorage.removeItem('keep');
   if(k){
-    limit=k.limit||Infinity;house=k.house;mode=k.mode;asked=k.asked;limits();kinds();modes();
+    limit=k.limit||Infinity;house=KINDS.some(q=>q[0]===k.house)?k.house:'all';mode=k.mode;asked=k.asked;limits();kinds();modes();
     ['#fr','#dr'].forEach(q=>{$(q).value=k[q.slice(1)];$(q).dispatchEvent(new Event('input'))});
     (k.extra||[]).forEach(c=>extra.set(...c));order=k.order||'cheap';
     ['fee','dep'].forEach((q,i)=>slide(q,k.most[i]??Infinity));
