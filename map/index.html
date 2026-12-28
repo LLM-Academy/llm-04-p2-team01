@@ -483,13 +483,14 @@ const NAMED=[['VN',/베트남/],['CN',/중국|중식|중화/],['RU',/러시아/]
 const named=p=>NAMED.find(([,re])=>re.test(p.place_name+' '+p.category_name))?.[0];
 const FOOD={icon:'food',color:'#c2410c',km:[5,20]},ASIA={name:tr('아시아 마트'),icon:'bag',color:'#7a4a1d',words:['아시아마트'],only:/슈퍼마켓|식품판매/,km:[5,20]};
 // 나라: 인원이 많은 순 (교육부 2026, 팀 계산). 동네 추천에는 쓰지 않음
+// own: 고르는 창, 시작 화면, 왼쪽 위에 보이는 그 나라 말 이름. name: 안내문에 쓰는 이름
 const NATIONS=[
-  {id:'VN',name:tr('베트남'),own:'Việt Nam',shops:[{...FOOD,name:tr('베트남 식당'),words:['베트남음식','베트남식당','베트남쌀국수'],only:/베트남음식/},{...ASIA,words:['아시아마트','베트남식품']}]},
-  {id:'CN',name:tr('중국'),own:'中国',shops:[{...FOOD,name:tr('중국 식당'),words:['마라탕','양꼬치','훠궈'],only:/ 중식/},{...ASIA,name:tr('중국 식료품'),words:['중국식품','중국마트','중국식품점']}]},
-  {id:'UZ',name:tr('우즈베키스탄'),own:'Oʻzbekiston',shops:[{...FOOD,name:tr('중앙아시아·러시아 식당'),words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
-  {id:'NP',name:tr('네팔'),own:'नेपाल',shops:[{...FOOD,name:tr('네팔·인도 식당'),words:['네팔음식','인도음식'],only:/인도음식|네팔/},ASIA]},
-  {id:'MN',name:tr('몽골'),own:'Монгол',shops:[{...FOOD,name:tr('몽골 식당'),words:['몽골음식','몽골식당'],only:/^음식점/},ASIA]},
-  {id:'ETC',name:tr('다른 나라'),own:'Other',shops:[{...FOOD,name:tr('아시아 식당'),words:['아시아음식'],only:/아시아음식/},ASIA]}
+  {id:'VN',lang:'vi',name:tr('베트남'),own:'Việt Nam',shops:[{...FOOD,name:tr('베트남 식당'),words:['베트남음식','베트남식당','베트남쌀국수'],only:/베트남음식/},{...ASIA,words:['아시아마트','베트남식품']}]},
+  {id:'CN',lang:'zh-Hans',name:tr('중국'),own:'中国',shops:[{...FOOD,name:tr('중국 식당'),words:['마라탕','양꼬치','훠궈'],only:/ 중식/},{...ASIA,name:tr('중국 식료품'),words:['중국식품','중국마트','중국식품점']}]},
+  {id:'UZ',lang:'uz',name:tr('우즈베키스탄'),own:'Oʻzbekiston',shops:[{...FOOD,name:tr('중앙아시아·러시아 식당'),words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
+  {id:'NP',lang:'ne',name:tr('네팔'),own:'नेपाल',shops:[{...FOOD,name:tr('네팔·인도 식당'),words:['네팔음식','인도음식'],only:/인도음식|네팔/},ASIA]},
+  {id:'MN',lang:'mn',name:tr('몽골'),own:'Монгол',shops:[{...FOOD,name:tr('몽골 식당'),words:['몽골음식','몽골식당'],only:/^음식점/},ASIA]},
+  {id:'ETC',lang:'en',name:tr('다른 나라'),own:'Other',shops:[{...FOOD,name:tr('아시아 식당'),words:['아시아음식'],only:/아시아음식/},ASIA]}
 ];
 // 전체 보기: 나라별 검색을 한 번에. 여러 나라에 겹치는 가게는 베트남 국기(flagOf)
 const every=(i,o)=>({...o,km:[20],parts:NATIONS.filter(n=>FLAG[n.id]).map(n=>({...n.shops[i],id:n.id}))});
@@ -511,9 +512,9 @@ let nation=null;try{nation=NATIONS.find(n=>n.id===localStorage.nation)||null}cat
 const shops=()=>[...(nation||NATIONS.at(-1)).shops,...COMMON];
 function start(){
   const S=$('#start'),n=nation||NATIONS.at(-1);
-  $('#nat').innerHTML=`<span class="face">${FLAG[n.id]?pin(n.id):'<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>'}</span><span>${FLAG[n.id]?n.name:tr('나라 고르기')}</span>`;
-  const f=$('#from span');f.textContent=nation?nation.id==='ALL'?n.own:n.name:tr('고르기 (선택)');f.className=nation?'set':'';
-  S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b>${n.own}</b><small>${n.name}</small></span>`;
+  $('#nat').innerHTML=`<span class="face">${FLAG[n.id]?pin(n.id):'<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>'}</span><span${FLAG[n.id]?` lang="${n.lang}"`:''}>${FLAG[n.id]?n.own:tr('나라 고르기')}</span>`;
+  const f=$('#from span');f.textContent=nation?n.own:tr('고르기 (선택)');f.lang=nation?.lang||'';f.className=nation?'set':'';
+  S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b>${FLAG[n.id]?'':`<small>${n.name}</small>`}</span>`;
     b.onclick=()=>{nation=n;try{localStorage.nation=n.id}catch{}S.close();start();view.nation?.()};return b}));
   $('#nat').onclick=$('#from').onclick=()=>S.showModal();
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
