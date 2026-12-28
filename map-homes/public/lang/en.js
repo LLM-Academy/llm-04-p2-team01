@@ -127,7 +127,6 @@ window.TEXT={
  "고르기 (선택)": "Select (Optional)",
  "홈": "Home",
  "검색": "Search",
- "알림": "Alerts",
  "메시지": "Messages",
  "고르기": "Select",
  "대학교를 누르면 동마다 통학 시간이 나와요": "Tap a university to view commute times for each neighborhood",

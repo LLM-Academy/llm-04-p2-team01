@@ -127,7 +127,6 @@ window.TEXT={
  "고르기 (선택)": "Chọn (tùy chọn)",
  "홈": "Trang chủ",
  "검색": "Tìm kiếm",
- "알림": "Thông báo",
  "메시지": "Tin nhắn",
  "고르기": "Chọn",
  "대학교를 누르면 동마다 통학 시간이 나와요": "Nhấn vào trường đại học để xem thời gian đi học theo từng phường",
