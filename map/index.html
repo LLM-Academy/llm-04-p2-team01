@@ -642,13 +642,19 @@ function kakaoMap(){
   map.setBounds(b);
   view.paint=paint;
   const DOTS=120;
-  view.select=u=>{if(zone){run++;zone=null;kind=null;clear();view.shops()}els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind&&!kind.all)search();else{closeCard();if(!kind)say(hint())}u?near(u):map.setBounds(b)};
-  // 대학을 고르면 통학 30분 이내(도보권 포함) 동네가 다 들어오는 만큼 확대. 넓은 외곽 동 때문에 작아지지 않게 동 경계가 아니라 글자 자리 기준
+  view.select=u=>{if(zone){run++;zone=null;kind=null;clear();view.shops()}els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind&&!kind.all)search();else{closeCard();if(!kind)say(hint())}u?near(u):(map.relayout(),map.setBounds(b))};
+  // 대학을 고르면 통학 30분 이내(도보권 포함) 동네에 맞춰 확대. 넓은 외곽 동 때문에 작아지지 않게 동 경계가 아니라 글자 자리 기준
+  // 카카오맵은 한 단계가 2배라, 다 넣으려고 넓은 단계로 넘어가면 광주 전체와 같아짐. 가장자리가 조금 잘려도(1.4배까지) 가까운 단계를 쓰고, 광주 전체보다는 늘 한 단계 이상 가깝게
   function near(u){
-    const L=D.features.filter(f=>{const t=trip(f,u);return t&&(t[0]<=BANDS[0][0]||t[3])});
-    if(!L.length){map.setLevel(5);return map.panTo(LL(u.lat,u.lng))}
-    const v=new K.LatLngBounds(),S=$('#shops');v.extend(LL(u.lat,u.lng));L.forEach(f=>v.extend(LL(...spotOf(f))));
-    map.setBounds(v,Math.max(60,S.offsetTop+S.offsetHeight)+24,48,$('#map').clientWidth>760?48:$('#legend').offsetHeight+48,36);
+    map.relayout();
+    const M=$('#map'),S=$('#shops'),L=D.features.filter(f=>{const t=trip(f,u);return t&&(t[0]<=BANDS[0][0]||t[3])}).map(spotOf);
+    // 점들이 [위, 오른쪽, 아래, 왼쪽] 여백 안에 들어오는 [단계(소수), 가운데 위도, 경도]. 3단계가 1px에 1m
+    const need=(P,[t,r,b,l])=>{const y=P.map(p=>p[0]),x=P.map(p=>p[1]),y0=Math.min(...y),y1=Math.max(...y),x0=Math.min(...x),x1=Math.max(...x);
+      return[Math.log2(Math.max((y1-y0)*111000/Math.max(80,M.clientHeight-t-b),(x1-x0)*90750/Math.max(80,M.clientWidth-l-r)))+3,(y0+y1)/2,(x0+x1)/2]};
+    const pad=[Math.max(60,S.offsetTop+S.offsetHeight)+24,48,M.clientWidth>760?48:$('#legend').offsetHeight+48,36],at=[u.lat,u.lng];
+    const all=Math.ceil(need(U.map(u=>[u.lat,u.lng]),[32,32,32,32])[0]),[n,y,x]=L.length?need([at,...L],pad):[5,...at];
+    const level=Math.max(5,Math.min(Math.ceil(n-.5),all-1)),px=2**(level-3);
+    map.setLevel(level);map.setCenter(LL(y+(pad[0]-pad[2])/2*px/111000,x+(pad[1]-pad[3])/2*px/90750));
   }
   const hint=()=>mode==='rent'?tr('동을 누르면 크게 확대되고, 그 동의 편의시설이 모두 보여요'):mode==='time'&&!picked?tr('대학교를 누르면 동마다 통학 시간이 나와요'):'';
   view.mode=()=>{kind=null;search();view.shops();paint()};
@@ -757,14 +763,14 @@ function kakaoMap(){
     const b=new K.LatLngBounds(),S=$('#sheet'),M=$('#map'),top=$('#shops').offsetHeight+24;
     polys(f).forEach(p=>p[0].forEach(([x,y])=>b.extend(LL(y,x))));
     // 열려 있는 월세 카드가 가리는 만큼 비킴 (좁은 화면에서는 자리가 없어 그대로)
-    map.setBounds(b,top,8,8,!S.hidden&&M.clientWidth>760?S.offsetWidth+24:8);
+    map.relayout();map.setBounds(b,top,8,8,!S.hidden&&M.clientWidth>760?S.offsetWidth+24:8);
     paint();
   }
   view.leave=()=>{
     if(!zone)return;
     if(open)show(null);
     zone=null;kind=null;search();view.shops();paint();
-    picked?view.select(picked):map.setBounds(b);
+    view.select(picked);
   };
   // 그 동의 가게 모으기: 편의시설은 자료에서, 식당과 식료품점은 카카오맵에서 바로 검색
   function load(){
