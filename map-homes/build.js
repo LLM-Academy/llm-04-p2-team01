@@ -7,3 +7,21 @@ if (!skip && !/^[0-9a-zA-Z]{20,64}$/.test(key)) {
   process.exit(1);
 }
 require('fs').writeFileSync(__dirname + '/public/config.js', `window.KAKAO_JS_KEY = "${key}";\n`);
+
+// 공개 저장소에 없는 자료 3개를 배포할 때만 DATA_URL(Vercel 환경 변수)에서 가져옵니다.
+// 하나라도 못 받으면 배포를 멈춥니다. 이때 지금 사이트는 그대로 남습니다.
+const DATA = { commute: 'COMMUTE', place: 'PLACE', hospital: 'HOSPITAL' };
+const base = (process.env.DATA_URL || '').trim().replace(/\/$/, '');
+if (!base) {
+  console.warn('DATA_URL이 없어 통학 시간과 병원 없이 만듭니다.');
+  if (process.env.VERCEL) process.exit(1);  // 사이트에서 기능이 조용히 사라지지 않게 멈춤
+}
+else Promise.all(Object.entries(DATA).map(async ([file, name]) => {
+  const res = await fetch(`${base}/${file}.js`, { signal: AbortSignal.timeout(30000) });
+  const text = await res.text(), box = {};
+  if (!res.ok) throw new Error(`${file}.js: ${res.status}`);
+  require('vm').runInNewContext(text, { window: box }, { timeout: 5000 });
+  if (!Object.keys(box[name] || {}).length) throw new Error(`${file}.js: 내용이 비었거나 모양이 다릅니다`);
+  require('fs').writeFileSync(`${__dirname}/public/data/${file}.js`, text);
+  console.log(`${file}.js 받음 (${Object.keys(box[name]).length}건)`);
+})).catch(e => { console.error('자료를 가져오지 못했습니다.', e.message); process.exit(1); });
