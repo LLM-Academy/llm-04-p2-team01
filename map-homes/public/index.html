@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&amp;family=Noto+Sans+KR:wght@500;700;800&amp;display=swap">
 <style>
 /* 색: 흰 바탕, 검은 글자, 옅은 회색 선. --link는 흰 바탕에서 잘 읽히는 진한 파랑 */
-:root{--bg:#fff;--up:#f1f4f5;--line:#e1e7ea;--text:#0f1419;--dim:#536471;--blue:#1d9bf0;--link:#0b66a8;color-scheme:light}
+:root{--bg:#fff;--up:#f1f4f5;--line:#e1e7ea;--text:#0f1419;--dim:#536471;--blue:#1d9bf0;--link:#0b66a8;--tint:#eaf4fb;color-scheme:light}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 button,select,input{font:inherit;color:inherit}
@@ -35,15 +35,18 @@ h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size
 /* 매물 탭: 지도 없이 왼쪽은 매물 목록, 오른쪽은 늘 열려 있는 챗봇 */
 body[data-pane=list] #stage{display:none}
 @media (min-width:761px){
-body[data-pane=list]{grid-template:"dock head head" 54px "dock bar bar" auto "dock tabs chat" 46px "dock list chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(290px,32vw,400px)}
-body[data-pane=list] #chat{display:flex;flex-direction:column;padding:0 0 12px;border:0}
-body[data-pane=list] #log{position:static;flex:1;min-height:0;width:auto;max-height:none;border:0;border-radius:0;box-shadow:none}
+body[data-pane=list]{grid-template:"dock head head" 54px "dock bar chat" auto "dock tabs chat" 46px "dock list chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(320px,34vw,460px)}
+body[data-pane=list] #chat{flex-flow:column nowrap;gap:0;padding:0 0 14px;border:0;background:var(--tint)}
+body[data-pane=list] .who{padding:12px 16px;background:var(--link);color:#fff}
+body[data-pane=list] .who i{background:#fff;color:var(--link)}
+body[data-pane=list] .who small{color:#fff}
+body[data-pane=list] #log{position:static;flex:1;min-height:0;width:auto;max-height:none;border:0;border-radius:0;background:none;box-shadow:none}
 body[data-pane=list] #log[hidden]{display:flex!important}
-body[data-pane=list] #log>div:first-child{flex:none;height:46px;padding:0 16px}
-body[data-pane=list] #shut{display:none}
-body[data-pane=list] #talk{flex:1}
-body[data-pane=list] #tips{order:1;flex:none;margin:8px 12px}
-body[data-pane=list] #ask2{order:2;margin:0 12px}
+body[data-pane=list] #log>div:first-child{display:none}
+body[data-pane=list] #talk{flex:1;font-size:15px}
+body[data-pane=list] .b.bot{border:1px solid #cfe0ec;background:#fff}
+body[data-pane=list] #tips{order:1;flex:none;flex-wrap:wrap;width:auto;max-height:122px;margin:8px 14px 12px;overflow:auto}
+body[data-pane=list] #ask2{order:2;flex:none;margin:0 14px}
 }
 /* 시작 화면과 준비 중 화면: 결과를 덮음 */
 .page{grid-row:2/-1;grid-column:2/-1;z-index:45;display:grid;align-content:safe center;justify-content:center;grid-template-columns:min(100%,400px);padding:24px;overflow:auto;background:var(--bg);text-align:center}
@@ -131,7 +134,7 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .pin.on text{fill:#b3151f}
 .mark{padding:3px 9px;border:2px solid #fff;border-radius:14px;background:#222b38;color:#fff;font:700 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
 .mark.on{background:#d3202a}
-/* 매물 개수 원: 매물의 정확한 위치 대신 동마다 몇 개인지만 */
+/* 매물 개수 원: 매물마다 찍지 않고 동마다 몇 개인지만. 위치는 고른 매물만(.here) */
 .cnt{display:grid;place-content:center;width:54px;height:54px;padding:0;border:2px solid #fff;border-radius:50%;background:#1d4ed8e0;color:#fff;font:800 17px/1.15 'Noto Sans KR',sans-serif;text-align:center;white-space:nowrap;box-shadow:0 1px 5px #0005;cursor:pointer}
 .cnt:hover{background:#1e40af}
 .cnt small{display:block;font-size:10px;font-weight:600}
@@ -142,6 +145,9 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .won.on circle{fill:#0b2f8f}
 .won text{font-size:16px;font-weight:800;fill:#fff;text-anchor:middle}
 .won .s{font-size:10px;font-weight:600}
+.spot{pointer-events:none}
+.spot :is(circle,rect){fill:#d3202a;stroke:#fff;stroke-width:2}
+.spot text{font-size:13px;font-weight:800;fill:#fff;text-anchor:middle}
 #cheap .area{padding:10px 16px}
 #cheap .area b{font-size:15px}
 #cheap .area button{display:block;width:auto;margin-top:4px;padding:0;color:var(--link);font-size:13px;text-decoration:underline;text-underline-offset:3px}
@@ -168,14 +174,21 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .fake{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff3d1;color:#6b4a00;font-size:12px;font-weight:700}
 #sheet .fakes{margin-top:12px;padding:8px 10px;border-radius:10px;background:#fff3d1;color:#4d3600;font-size:12px}
 /* 챗봇: 지도 바로 위. 대화는 아래로 펼쳐짐 */
-#chat{grid-area:chat;position:relative;z-index:42;min-width:0;padding:10px 12px 8px;border-bottom:1px solid var(--line);background:var(--bg)}
-#tips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
-#tips button,.chips button{flex:none;padding:5px 12px;border:1px solid #cfd9de;border-radius:16px;background:#fff;font-size:13px;white-space:nowrap;cursor:pointer}
+#chat{grid-area:chat;position:relative;z-index:42;min-width:0;display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 12px 8px;border-bottom:1px solid var(--line);background:var(--tint)}
+.who{display:flex;align-items:center;gap:10px;line-height:1.3}
+.who i{flex:none;display:grid;place-content:center;width:40px;height:40px;border-radius:50%;background:var(--link);color:#fff}
+.who b{display:block;font-size:17px;font-weight:800}
+.who small{display:block;color:var(--dim);font-size:13px}
+body[data-pane=map] .who small{display:none}
+body[data-pane=map] .who b{font-size:15px}
+#tips{display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:none}
+#tips button,.chips button{flex:none;padding:6px 13px;border:1px solid #8db9d8;border-radius:16px;background:#fff;font-size:13px;white-space:nowrap;cursor:pointer}
 #tips button:hover,.chips button:hover{background:var(--up)}
 #tips .on,.chips [aria-pressed=true]{border-color:#0f1419;background:#0f1419;color:#fff;font-weight:700}
-#ask2{display:flex;gap:8px}
-#say{flex:1;min-width:0;height:42px;padding:0 16px;border:1px solid #cfd9de;border-radius:21px;background:var(--up)}
-#ask2 button{display:grid;place-content:center;width:42px;height:42px;border:0;border-radius:50%;background:#0f1419;color:#fff;cursor:pointer}
+#ask2{flex:1;display:flex;gap:8px;min-width:0}
+#say{flex:1;min-width:0;height:46px;padding:0 16px;border:2px solid var(--link);border-radius:23px;background:#fff}
+#say::placeholder{color:var(--dim)}
+#ask2 button{display:grid;place-content:center;width:46px;height:46px;border:0;border-radius:50%;background:var(--link);color:#fff;cursor:pointer}
 #log{position:absolute;right:12px;top:calc(100% + 8px);display:flex;flex-direction:column;width:min(400px,calc(100% - 24px));max-height:min(520px,60dvh);border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 4px 18px #0003;overflow:hidden}
 #log>div:first-child{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line)}
 #shut{width:34px;height:34px;border:0;background:none;font-size:20px;cursor:pointer}
@@ -201,6 +214,13 @@ aside #sheet .plan{max-width:420px}
 #sheet .top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;max-width:none;margin:0 -18px 8px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff}
 .top button{padding:6px 14px;border:1px solid #cfd9de;border-radius:18px;background:#fff;font-weight:700;cursor:pointer}
 .top button:hover{background:var(--up)}
+.top .go{border-color:var(--link);background:var(--link);color:#fff}
+.top .go:hover{background:#084f83}
+#cheap li .more{margin-top:6px;color:var(--link);font-size:14px;font-weight:700}
+body[data-pane=map] #cheap li .more{margin-top:2px}
+/* 지도에서 고른 매물의 위치 */
+.here{position:relative;margin-bottom:9px;padding:6px 13px;border:2px solid #fff;border-radius:18px;background:#d3202a;color:#fff;font:800 14px/1.3 'Noto Sans KR',sans-serif;white-space:nowrap;box-shadow:0 2px 8px #0006;pointer-events:none}
+.here::after{content:"";position:absolute;left:50%;top:100%;margin-left:-8px;border:8px solid transparent;border-top-color:#d3202a;border-bottom:0}
 /* 매물 탭의 카드 */
 body[data-pane=list] #cheap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:12px 14px}
 body[data-pane=list] #cheap li:not(.area,.fakes,.none){display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -288,10 +308,12 @@ body[data-pane=map]{grid-template:"head" 53px "tabs" auto "chat" auto "stage" mi
 body[data-pane=map] aside{border-top:1px solid var(--line)}
 body[data-pane=map] :is(#tips,aside .src){display:none}
 /* 매물 탭: 대화가 목록을 가리지 않게 그 위에 펼침 */
-body[data-pane=list] #log{position:static;width:auto;max-height:25dvh;margin-top:8px;box-shadow:none}
+body[data-pane=list] #log{position:static;width:auto;max-height:25dvh;box-shadow:none}
 body[data-pane=list] #log>div:first-child{padding:0 2px 0 14px;font-size:13px}
 .src summary{padding:5px 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body[data-pane=list] #chat{display:flex;flex-direction:column}
+body[data-pane=list] #chat{flex-flow:column nowrap}
+body[data-pane=list] #ask2{flex:none}
+body[data-pane=map] .who div{display:none}
 body[data-pane=list] #log{order:3}
 #tips{flex:none}
 #nat{padding:4px}
@@ -349,7 +371,7 @@ aside{border:0}
 <button class="cta" id="done"></button>
 </dialog>
 <div id="tabs" role="group" aria-label="보기 고르기"><button><span></span></button><button><span>지도</span></button><button><span></span></button></div>
-<section id="chat" aria-label="매물 찾기 챗봇"><div id="log" hidden><div><b>매물 찾기 챗봇</b><button id="shut" aria-label="닫기">×</button></div><div id="talk" role="log"></div></div><form id="ask2"><input id="say" autocomplete="off" maxlength="200" enterkeyhint="send" placeholder="예: 외국인 계약 가능하고 침대 있는 방" aria-label="찾는 방을 적어 주세요"><button aria-label="보내기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form><div id="tips"></div></section>
+<section id="chat" aria-label="매물 찾기 챗봇"><div class="who"><i><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v3M8 17v3l4-3h5a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3zM9 11.5v1M15 11.5v1"/></svg></i><div><b>매물 찾기 챗봇</b><small>원하는 조건을 적으면 매물 목록이 바로 바뀌어요</small></div></div><div id="log" hidden><div><b>대화</b><button id="shut" aria-label="닫기">×</button></div><div id="talk" role="log"></div></div><form id="ask2"><input id="say" autocomplete="off" maxlength="200" enterkeyhint="send" placeholder="예: 외국인 계약 가능하고 침대 있는 방" aria-label="찾는 방을 적어 주세요"><button aria-label="보내기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form><div id="tips"></div></section>
 <aside>
 <input id="q" type="search" placeholder="대학교 찾기 (예: 전남대, Honam)" aria-label="대학교 찾기" autocomplete="off">
 <ul id="cheap" hidden></ul>
@@ -402,7 +424,7 @@ let ready=false,late={};
 const later=(name,...v)=>{if(ready&&onMap())view[name]?.(...v);else late[name]=v};
 function pane(v){
   const was=onMap();document.body.dataset.pane=v;if(v==='map'){tab='dong';$('#log').hidden=true}cheap();
-  if(v==='map'&&!was)ready?wake():loadMap();
+  if(v==='map'&&!was){$('#cheap [aria-pressed=true]')?.scrollIntoView({block:'nearest'});ready?wake():loadMap()}
 }
 // 지도 탭이 열림: 크기를 다시 재고, 밀린 일을 한 뒤 열어 둔 매물로 감
 function wake(){
@@ -483,12 +505,12 @@ function sheet(){
   S.lastChild.onclick=()=>show(null);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
-    b(tr('← 목록으로'),()=>show(null));if(!onMap())b(tr('지도에서 동네 보기'),()=>pane('map'));S.prepend(d);
+    b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
   }
 }
 function show(o){
   const m=onMap()&&ready;if(m&&o&&!open)view.keep?.();
-  open=o?.n||null;if(o)tab='dong';$('#msg').textContent='';cheap();
+  open=o?.n||null;if(o){tab='dong';if(small.matches)$('#log').hidden=true}$('#msg').textContent='';cheap();
   if(m){if(o)view.go?.(o);view.mark?.()}
 }
 // 조건이 바뀜. 매물 탭에서는 열어 둔 상세를 닫고 새 목록을 처음부터 보여 줌
@@ -512,7 +534,7 @@ function cheap(){
   sheet();
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o);
     b.setAttribute('aria-pressed',o.n===open);
-    b.innerHTML=`<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','passport','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>`;
+    b.innerHTML=`<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','passport','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small><span class="more">${tr('자세히 보기')} ›</span>`;
     b.onclick=()=>show(o);li.append(b);return li}));
   if(L.length)$('#cheap').insertAdjacentHTML('afterbegin',`<li class="fakes">${tr('지금 매물은 모두 시험용 예시예요.')}</li>`);else if(!all.length)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
@@ -732,6 +754,8 @@ function basic(msg){
       // 이 지도는 움직일 수 없으므로 누른 동의 매물만 목록에 보여 줌
       g.onclick=()=>{const C=c.F.map(f=>f.properties.code);open=null;view.where=()=>area&&namesOf(c);area=new Set(HOMES.filter(o=>C.includes(o.code)).map(o=>o.id));tab='dong';cheap();$('#msg').textContent=cntText(c);$('#cheap').scrollTop=0};
     });
+    const o=open&&rents().find(o=>o.n===open);
+    if(o){const[x,y]=P(o.x,o.y),g=mk('g',{class:'spot'},svg),t=tr`월세 ${won(o.rent)}`,w=tagW(t)+12,X=Math.max(4,Math.min(W-w-4,x-w/2));mk('circle',{cx:x,cy:y,r:6},g);mk('rect',{x:X,y:y-38,width:w,height:26,rx:13},g);mk('text',{x:X+w/2,y:y-20},g).textContent=t}
     box.replaceChildren(svg);
   }
   view.select=()=>{area=null;cheap();draw()};view.paint=view.mark=draw;view.fit=()=>view.select();draw();new ResizeObserver(draw).observe(box);started();
@@ -943,7 +967,7 @@ function kakaoMap(){
     if(kind?.wide){const h=clinics(from())[0];b.extend(LL(h.y,h.x))}
     map.relayout();
     // 열려 있는 매물 카드가 가리는 만큼 비킴: 넓은 화면은 왼쪽, 좁은 화면은 아래(자리가 있을 때만)
-    const wide=M.clientWidth>760,low=M.getBoundingClientRect().bottom-S.getBoundingClientRect().top+8;
+    const wide=!small.matches,low=M.getBoundingClientRect().bottom-S.getBoundingClientRect().top+8;
     map.setBounds(b,top,8,!S.hidden&&!wide&&M.clientHeight-top-low>30?low:8,!S.hidden&&wide?S.offsetWidth+24:8);
   }
   // 동 하나를 화면에 꽉 차게 확대하고, 그 동의 가게를 모두 보여 줌
@@ -974,7 +998,8 @@ function kakaoMap(){
   function fill(){
     clear();$('#map').classList.add('busy');
     shops().filter(k=>!kind||k===kind).forEach(k=>(k.wide&&kind?found:stock).get(k)?.forEach(p=>spots.push({k,p,at:LL(p.y,p.x)})));
-    if(base){const c=new K.Circle({map,center:LL(base.y,base.x),radius:NEAR,strokeWeight:2,strokeColor:'#1d4ed8',strokeOpacity:.8,strokeStyle:'dash',fillColor:'#1d4ed8',fillOpacity:.06});drawn.push(c)}
+    if(base){const c=new K.Circle({map,center:LL(base.y,base.x),radius:NEAR,strokeWeight:2,strokeColor:'#1d4ed8',strokeOpacity:.8,strokeStyle:'dash',fillColor:'#1d4ed8',fillOpacity:.06}),e=document.createElement('div');e.className='here';e.textContent=tr`월세 ${won(base.rent)}`;
+      drawn.push(c,new K.CustomOverlay({map,position:LL(base.y,base.x),content:e,yAnchor:1,zIndex:20}))}
     tidy();tell();
   }
   function tell(){
