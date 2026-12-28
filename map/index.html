@@ -630,7 +630,7 @@ function kakaoMap(){
   map.setBounds(b);
   view.paint=paint;
   const DOTS=120;
-  view.select=u=>{if(zone){run++;zone=null;kind=null;clear();view.shops()}els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind&&!kind.all)search();else{closeCard();if(!kind)say(hint());u?near(u):map.setBounds(b)}};
+  view.select=u=>{if(zone){run++;zone=null;kind=null;clear();view.shops()}els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind&&!kind.all)search();else{closeCard();if(!kind)say(hint())}u?near(u):map.setBounds(b)};
   // 대학을 고르면 통학 30분 이내(도보권 포함) 동네가 다 들어오는 만큼 확대. 넓은 외곽 동 때문에 작아지지 않게 동 경계가 아니라 글자 자리 기준
   function near(u){
     const L=D.features.filter(f=>{const t=trip(f,u);return t&&(t[0]<=BANDS[0][0]||t[3])});
@@ -706,7 +706,7 @@ function kakaoMap(){
     const c=LL(u.lat,u.lng);
     const show=(km,found,more,hid)=>{
       const area=new K.Circle({map,center:c,radius:km*1000,strokeWeight:2,strokeColor:k.color,strokeOpacity:.7,fillColor:k.color,fillOpacity:.05});
-      drawn.push(area);map.setBounds(area.getBounds());
+      drawn.push(area); // 가게 버튼은 지도 크기와 위치를 바꾸지 않음
       found.forEach(p=>{const f=face(k,p);f[2].setMap(map);drawn.push(f[2]);pins.push(f)});
       tidy();
       const where=tr`${nick(u)} 직선 ${km}km 안 ${k.name}`;
