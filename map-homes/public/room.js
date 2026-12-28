@@ -69,7 +69,6 @@ const VAL={
   floorMin:[v=>tr`${v}층 이상`,(o,v)=>o.floor>=v],
   floorMax:[v=>tr`${v}층 이하`,(o,v)=>o.floor<=v],
   age:[v=>tr`지은 지 ${v}년 이내`,(o,v)=>new Date().getFullYear()-o.year<=v],
-  rooms:[v=>tr`방 ${v}개 이상`,(o,v)=>o.rooms>=v],
   stay:[v=>tr`${v}개월 계약 가능`,(o,v)=>o.stay<=v],
   move:[v=>v<=today()?tr('바로 입주 가능'):tr`${v}까지 입주 가능`,(o,v)=>o.from<=v],
   walk:[v=>tr`대학까지 걸어서 ${v}분 이내`,(o,v)=>!picked||onFoot(o)<=v],
@@ -93,11 +92,13 @@ let order='cheap';
 // 대학까지. 걷는 시간은 직선거리에 1.3배, 1분 67m로 어림. 20분 넘으면 그 동 행정복지센터 기준 대중교통 시간
 const onFoot=o=>picked?Math.max(1,Math.ceil(Math.hypot((o.y-picked.lat)*111000,(o.x-picked.lng)*90750)*1.3/67)):0;
 const tripTo=o=>{if(!picked)return;const w=onFoot(o),t=window.COMMUTE?.[picked.name]?.[o.code];return w<=20?[w,'도보',0,w]:t&&[t[0],t[1],t[2],0]};
-// 중개수수료 상한(만원). 주택 월세: 거래금액 = 보증금 + 월세×100 (5천만원 미만이면 ×70), 5천만원 미만 0.5%(최대 20만), 1억 미만 0.4%(최대 30만). 주거용 오피스텔 0.4%
-const agentFee=o=>{if(o.by==='owner')return 0;let v=o.dep+o.rent*100;if(v<5000)v=o.dep+o.rent*70;return o.kind==='officetel'?v*.004:v<5000?Math.min(20,v*.005):Math.min(30,v*.004)};
-// 외국어 화면에서는 빌라를 따로 부르지 않고 원룸, 투룸과 같은 말로 씀
-const HOUSE={house:['원룸','투룸'],villa:lang==='ko'?['빌라','빌라']:['원룸','투룸'],officetel:['오피스텔','투룸 오피스텔']},FACE={S:'남향',SE:'남동향',SW:'남서향',E:'동향',W:'서향',NW:'북서향',N:'북향'},HEAT={gas:'개별난방 (가스)',central:'중앙난방',elec:'전기난방'};
-const typeOf=o=>tr(HOUSE[o.kind][o.rooms-1]);
+// 중개수수료 상한(만원). 주택 월세: 거래금액 = 보증금 + 월세×100 (5천만원 미만이면 ×70), 5천만원 미만 0.5%(최대 20만), 1억 미만 0.4%(최대 30만), 그 위 0.3%. 주거용 오피스텔 0.4%
+const agentFee=o=>{if(o.by==='owner')return 0;let v=o.dep+o.rent*100;if(v<5000)v=o.dep+o.rent*70;return o.kind==='officetel'?v*.004:v<5000?Math.min(20,v*.005):v<10000?Math.min(30,v*.004):v*.003};
+// 집 종류(건물)와 방 구조는 따로 봄. studio라고 광고해도 실제로는 1.5룸이나 투룸일 때가 많아, 광고 이름이 아니라 방 개수와 주방이 따로 있는지로 나눔
+const kindOf=o=>o.kind==='officetel'||o.kind==='apt'?o.kind:'small',formOf=o=>o.rooms>1?String(o.rooms):o.has.includes('kitchen')?'1.5':'1';
+const nameIn=(L,k)=>L.find(q=>q[0]===k)[1];
+const FACE={S:'남향',SE:'남동향',SW:'남서향',E:'동향',W:'서향',NW:'북서향',N:'북향'},HEAT={gas:'개별난방 (가스)',central:'중앙난방',elec:'전기난방'};
+const typeOf=o=>`${nameIn(FORMS,formOf(o))} · ${nameIn(KINDS,kindOf(o))}`;
 const titleOf=o=>`${o.town} ${typeOf(o)}`;
 const floorOf=o=>o.floor?tr`${o.floor}층 / 전체 ${o.top}층`:tr('반지하');
 const months=v=>tr`${v}개월`;
@@ -109,7 +110,7 @@ const ROWS=[
   ['매달 내는 돈',/매달|한\s*달|per month|monthly|moi thang|hang thang/,o=>tr`약 ${won(o.rent+o.fee)} (월세+관리비)`],
   ['처음에 필요한 돈',/처음|초기|총|전부|얼마|수수료|복비|upfront|total|how much|agent fee|broker|tong|bao nhieu|moi gioi/,o=>{const a=Math.ceil(agentFee(o));return tr`약 ${won(o.dep+o.rent+o.fee+a)}`+` (${a?tr`보증금+첫 달+중개수수료 최대 ${won(a)}`:tr('보증금+첫 달, 중개수수료 없음')})`}],
   ['면적',/면적|평수|몇\s*평|넓|크기|size|area|how big|dien tich/,o=>`${o.area}㎡`+(lang==='ko'?` (${(o.area/3.3058).toFixed(1)}평)`:'')],
-  ['방·욕실',/방\s*(?:몇|개수)|욕실|화장실|bathroom|how many rooms|phong tam/,o=>tr`방 ${o.rooms}개, 욕실 1개`],
+  ['방 구조',/방\s*(?:몇|개수|구조)|구조|주방|욕실|화장실|bathroom|kitchen|layout|how many rooms|phong tam|\bbep\b|may phong/,o=>[tr`방 ${o.rooms}개`,tr(o.has.includes('kitchen')?'주방이 따로 있음':o.rooms>1?'주방이 거실이나 방과 이어짐':'주방이 방 안에 있음'),tr`욕실 ${o.bath||1}개`].join(', ')],
   ['층',/몇\s*층|층수|\bfloor\b|tang may/,floorOf],
   ['지은 해',/언제\s*지|연식|몇\s*년|how old|built|xay nam/,o=>tr`${o.year}년`],
   ['방향',/방향|무슨\s*향|facing|direction|huong/,o=>tr(FACE[o.face])],
@@ -121,13 +122,13 @@ const ROWS=[
   ['대학까지',/대학|학교|통학|거리|멀|가까|campus|university|school|commute|how far|truong|bao xa/,o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`:picked?'':tr('대학교를 고르면 나와요')}],
   ['걸어서 5분 안 가게',/가게|편의\s*시설|주변|shops?|stores?|nearby|cua hang|xung quanh/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행']].map(([k])=>{const n=nearby(o,k);return n?tr`${tr(k)} ${n}곳`:tr`${tr(k)} 없음(가장 가까운 곳 ${nearest(o,k)}m)`}).join(', '):''],
   ['가까운 외국인 친화병원',/병원|의원|의사|진료|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/,o=>clinics(o).slice(0,1).map(h=>`${h.name} (${deptOf(h)}), ${tr`직선 ${far1(gap(o,h.y,h.x))}`}`).join('')],
-  ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (최근 1년 ${r[2]}건)`:''}]
+  ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 금액은 임의로 정했어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (최근 1년 ${r[2]}건)`:''}]
 ];
 // 방 구조 그림: 사진 대신 옵션에 맞춰 그림
 function plan(o){
-  const two=o.rooms>1,r=(x,y,w,h,f,t='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${f}" stroke="#9aa7b0"/>${t?`<text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle">${t}</text>`:''}`,h=k=>o.has.includes(k);
+  const two=o.rooms===2,three=o.rooms>2,r=(x,y,w,h,f,t='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${f}" stroke="#9aa7b0"/>${t?`<text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle">${t}</text>`:''}`,h=k=>o.has.includes(k);
   return `<svg class="plan" viewBox="0 0 284 132" role="img" aria-label="${tr('방 구조 예시 그림')}"><rect x="2" y="2" width="280" height="128" rx="4" fill="#fbf7ef" stroke="#536471" stroke-width="3"/>`
-    +r(6,6,62,54,'#dcebf3',tr('욕실'))+r(6,72,62,54,'#efe6d6',tr('주방'))+(h('kitchen')||two?'<path d="M76 66v62" stroke="#536471" stroke-width="3"/>':'')+(two?'<path d="M178 4v84" stroke="#536471" stroke-width="3"/>':'')
+    +r(6,6,62,54,'#dcebf3',tr('욕실'))+r(6,72,62,54,'#efe6d6',tr('주방'))+((h('kitchen')||two)&&!three?'<path d="M76 66v14M76 106v22" stroke="#536471" stroke-width="3"/>':'')+(three?`<path d="M178 4v42M178 86v42M76 66h80M178 66h104" fill="none" stroke="#536471" stroke-width="3"/><text x="127" y="102" text-anchor="middle">${tr('거실')}</text>`:'')+(two?'<path d="M178 4v84" stroke="#536471" stroke-width="3"/>':'')
     +(h('bed')?r(206,8,68,46,'#cfe0ff',tr('침대')):'')+(h('desk')?r(206,96,68,28,'#e4d3b8',tr('책상')):'')+(h('closet')?r(84,8,58,24,'#e9e1d2',tr('옷장')):'')
     +(h('loft')?`<rect x="84" y="42" width="${two?86:112}" height="42" rx="3" fill="none" stroke="#1d4ed8" stroke-dasharray="5 4"/><text x="${two?127:140}" y="67" text-anchor="middle">${tr('복층')}</text>`:'')+'<path d="M84 129h30" stroke="#fbf7ef" stroke-width="5"/></svg>';
 }

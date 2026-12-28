@@ -18,6 +18,17 @@ function parse(text){
   for(const [n,u] of UNI)if(eat(new RegExp(/^[a-z]/.test(n)?`\\b${n}\\b`:n.replace(/[()]/g,'.')+'(?:학교)?'),m=>{m.fill=' 학교 ';r.uni=u}))break;
   for(const p of PLACES)if(eat(new RegExp(`(?<![가-힣])${p.replace(/[.·]/g,'.')}(?![·향])`),()=>{r.set.set('place',p)}))break;
   for(const k in GU)eat(new RegExp(k),()=>{r.set.set('place',GU[k])});
+  // 방 구조: 돈으로 잘못 읽지 않게 숫자보다 먼저. studio는 1.5룸을 부를 때도 많아 둘 다 찾음
+  const form=(re,...L)=>{while(eat(re,(m,a,b)=>drop(a,b)?false:void(r.forms=new Set([...(r.forms||[]),...L]))));};
+  if(eat(/(?:방\s*구조|구조)\S*\s*(?:상관\s*없|아무)\S*/,()=>{}))r.forms=new Set;
+  form(/(?:투\s*룸|2\s*룸|방\s*(?:이)?\s*(?:2|두)\s*개)\s*이상|(?:2\+|2 or more|at least (?:2|two)) (?:bed)?rooms?/,'2','3');
+  form(/1\.5\s*룸|일점오\s*룸|(?:studio|1 phong|one room) (?:\+|with (?:an? )?|co )?\s*(?:separate kitchen|bep rieng)|(?:one|1)[- ]?bed(?:room)?s?\b/,'1.5');
+  form(/쓰리\s*룸|3\s*룸|방\s*(?:이)?\s*(?:3|세)\s*개|\b(?:three|3)[- ]?(?:bed)?rooms?\b|\b3 phong(?: ngu)?\b/,'3');
+  form(/투\s*룸|2\s*룸|방\s*(?:이)?\s*(?:2|두)\s*개|\b(?:two|2)[- ]?(?:bed)?rooms?\b|\b2 phong(?: ngu)?\b/,'2');
+  form(/원\s*룸|\b1\s*룸|\bone[- ]?rooms?\b|phong don/,'1');
+  form(/방\s*(?:이)?\s*(?:1|한)\s*개/,'1','1.5');
+  form(/스튜디오|(?:can ho )?\bstudios?\b(?: (?:apartment|flat|room)s?)?/,'1','1.5');
+  r.studio=/스튜디오|\bstudios?\b/.test(plain(text))&&r.forms?.size===2&&r.forms.has('1')&&r.forms.has('1.5');
   // 순서
   [['near',/(?:학교\S*\s*)?(?:제일|가장)\s*가까운|(?:학교\S*\s*)?가까운\s*(?:순|곳부터|집부터)\S*|(?:nearest|closest)(?: first)?|gan nhat/],['cheap',/(?:제일|가장)?\s*(?:싼|저렴한|저렴하\S*)|(?:월세\s*)?낮은\s*순|cheap\w*(?: first)?|re nhat/],['area',/(?:제일|가장)?\s*(?:넓은|큰)\s*(?:순|방|집|곳)?|largest|biggest|spacious|rong (?:nhat|rai)/],['fresh',/새\s*건물\s*순|최신\s*순|newest|moi nhat/]].forEach(([k,re])=>eat(re,()=>{r.order=k}));
   // 돈: '보증금 300에 40', '300/40'
@@ -43,7 +54,6 @@ function parse(text){
   eat(/고층|high floor|tang cao/,()=>{r.set.set('floorMin',5)});
   eat(/(\d+)\s*층(?!간)\s*(이하|까지|아래)?/,m=>{r.set.set(m[2]?'floorMax':'floorMin',+m[1])})||eat(/(\d+)(?:st|nd|rd|th) floor|(?:floor|tang) (\d+)/,m=>{r.set.set('floorMin',+(m[1]||m[2]))});
   eat(/(\d+(?:\.\d+)?)\s*(평|㎡|m2|m²|sqm|제곱\S*)\s*(이하|까지|or less|tro xuong)?/,m=>{r.set.set(m[3]?'areaMax':'areaMin',m[2]==='평'?Math.round(m[1]*3.3058):+m[1])});
-  eat(/투룸|방\s*(?:이)?\s*(?:2|두)\s*개|(?:two|2)[- ]?(?:bed)?rooms?|2 phong/,()=>{r.set.set('rooms',2)});
   eat(/신축|새\s*(?:건물|집)|new(?:ly built)? building|(?:nha )?moi xay/,()=>{r.set.set('age',5)})||eat(/(?:지은\s*지|건물|연식|built|xay)[^\d,.]{0,14}(\d+)\s*(?:년|years?|nam)/,m=>{r.set.set('age',+m[1])});
   eat(/(\d+)\s*(?:개월|달|-?\s*months?|thang)/,m=>{r.set.set('stay',+m[1])})||eat(/(\d+)\s*(?:년|year|nam)\s*(?:계약|lease|contract)/,m=>{r.set.set('stay',m[1]*12)})||eat(/한\s*학기|단기|semester|short[- ]term|hoc ky|ngan han/,()=>{r.set.set('stay',6)});
   const until=(m,d)=>{const n=new Date,y=n.getFullYear()+(m<n.getMonth()+1?1:0),z=x=>String(x).padStart(2,'0');r.set.set('move',`${y}-${z(m)}-${z(d||new Date(y,m,0).getDate())}`)};
@@ -51,7 +61,7 @@ function parse(text){
     ||eat(/(?<!\d)(1[0-2]|[1-9])\s*월(?!\s*세)(?:\s*(\d{1,2})\s*일)?|\bthang (1[0-2]|[1-9])\b/,m=>until(+(m[1]||m[3]),+m[2]))||eat(new RegExp(`\\b(?:in|by|from|before|until|since) (${MONTH.join('|')})[a-z]*(?: (\\d{1,2})\\b)?`),m=>until(MONTH.indexOf(m[1])+1,+m[2]));
   for(const k in TALK)if(k!=='ko')eat(TALK[k][1],(m,a,b)=>{drop(a,b)?r.del.add('talk'):r.set.set('talk',k)});
   flags(Object.keys(YES).filter(k=>YES[k][1]!=='가까운 가게'));
-  eat(/오피스텔|officetels?|can ho studio/,()=>{r.house='officetel'})||eat(/원룸(?:\s*[·,/]?\s*빌라)?|빌라|주택|villas?|studios?(?: in a small building)?|one[- ]?rooms?|phong don|toa nha nho/,()=>{r.house='small'})||eat(/집\s*종류\S*\s*(?:상관\s*없|아무)\S*/,()=>{r.house='all'});
+  eat(/오피스텔|(?:high-rise building )?\(?officetels?\)?|toa (?:nha )?cao tang/,()=>{r.house='officetel'})||eat(/아파트|\bapartments?(?: complex)?|\bapts?\b|(?:can ho |khu )?chung cu/,()=>{r.house='apt'})||eat(/빌라|주택|villas?|low-rise(?: building)?|(?:toa )?nha (?:nho|thap tang)/,()=>{r.house='small'})||eat(/집\s*종류\S*\s*(?:상관\s*없|아무)\S*/,()=>{r.house='all'});
   // 단위까지 적은 금액만 있으면 월세로 봄
   if(r.fee===undefined)eat(/(\d[\d,]*(?:\.\d+)?)\s*(만|k\b|nghin|million|trieu)\s*(?:원|won)?\s*(이상|부터)?|(\d{2,3},?000)()\s*(?:원|won)?/,m=>{const v=toMan(m[1]||m[4],m[2]);m[3]?r.set.set('rentMin',v):r.fee=v});
   return r;
@@ -93,7 +103,7 @@ function answer(o,t){
 }
 // 병원 질문: 고른 대학(없으면 광주 전체)에서 가까운 외국인 친화병원 3곳. 과목 이름이 있으면 그 과목만
 function clinic(t){
-  if(!window.HOSPITAL||!/병원|의원|의사|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/.test(t)||/방\b|방\s|방$|집|매물|원룸|투룸|오피스텔|빌라|\brooms?\b|\bphong\b(?! kham)/.test(t))return false;
+  if(!window.HOSPITAL||!/병원|의원|의사|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/.test(t)||/방\b|방\s|방$|집|매물|원룸|투룸|오피스텔|아파트|빌라|\brooms?\b|\bphong\b(?! kham)/.test(t))return false;
   const u=parse(t).uni||picked,all=u?clinics({y:u.lat,x:u.lng}):HOSPITAL,want=d=>d.split(' 외 ')[0].split(', ').some(k=>t.includes(k)||lang!=='ko'&&t.includes(plain(tr(k)))),
     fit=all.filter(h=>want(h.dept)),L=(fit.length?fit:all).slice(0,3),d=el('dl');
   L.forEach(h=>d.append(el('dt','',h.name),el('dd','',[deptOf(h),timeOf(h),h.tel,h.note&&tr(h.note),u&&tr`${nick(u)}에서 직선 ${far1(gap({y:u.lat,x:u.lng},h.y,h.x))}`].filter(Boolean).join(' · '))));
@@ -115,11 +125,12 @@ function send(text){
   if(/도움|뭐\S*\s*(?:물어|검색|할\s*수)|무엇|help|what can|giup/.test(t))return menu();
   if(clinic(t))return;
   const r=parse(text),did=[],off=[];
-  if(r.reset){extra.clear();order='cheap';limit=Infinity;house='all';limits();kinds();slide('fee',Infinity);slide('dep',Infinity);off.push(tr('모든 조건'))}
+  if(r.reset){extra.clear();order='cheap';limit=Infinity;house='all';forms.clear();limits();kinds();slide('fee',Infinity);slide('dep',Infinity);off.push(tr('모든 조건'))}
   if(r.uni&&r.uni!==picked){pick(r.uni);did.push(nick(r.uni))}else if(r.uni)did.push(nick(r.uni));
   if(!picked&&(r.set.has('walk')||r.set.has('time')||r.limit<Infinity||r.order==='near')){
     bubble('bot',el('p','',tr('대학까지 걸리는 시간을 보려면 먼저 대학교를 골라 주세요.')),row(U.map(u=>chip(nick(u),()=>send(`${nick(u)} ${text}`)))));return}
-  if(r.house){house=r.house;kinds();did.push(KINDS.find(k=>k[0]===house)[1])}
+  if(r.house){house=r.house;kinds();did.push(nameIn(KINDS,house))}
+  if(r.forms){forms.clear();r.forms.forEach(f=>forms.add(f));kinds();forms.size?FORMS.forEach(f=>forms.has(f[0])&&did.push(f[1])):off.push(tr('방 구조'))}
   [['fee','월세'],['dep','보증금']].forEach(([k,n])=>{if(r[k]===undefined)return;slide(k,r[k]);r[k]<Infinity?did.push(k==='fee'?tr`월세 ${won(r[k])} 이하`:tr`보증금 ${won(r[k])} 이하`):off.push(tr(n))});
   if(r.limit!==undefined){limit=r.limit;limits();legend();limit<Infinity?did.push(tr(limit+'분 이내')):off.push(tr('통학 시간'))}
   if(r.order){order=r.order;did.push(tr(ORDER[order][0]))}
@@ -134,6 +145,10 @@ function send(text){
   if(did.length)out.push(el('p','',tr`찾은 조건: ${did.join(', ')}`));
   if(off.length)out.push(el('p','',tr`뺀 조건: ${off.join(', ')}`));
   out.push(el('p','n',tr`맞는 매물 ${L.length}개`+(L.length>3?' · '+(onMap()?tr`${tr(ORDER[order][0])} 3개`:tr(ORDER[order][0])):'')));
+  if(r.studio){
+    const n=f=>{const keep=[...forms];forms.clear();forms.add(f);const c=rents().length;forms.clear();keep.forEach(k=>forms.add(k));return c};
+    out.push(el('p','',tr('studio라고 해도 주방이 따로 있는 1.5룸일 때가 많아서 둘 다 찾았어요.')),row(['1','1.5'].map(f=>chip(tr`${nameIn(FORMS,f)}만 보기 (${n(f)}개)`,()=>{forms.clear();forms.add(f);kinds();refresh();bubble('bot',el('p','n',tr`맞는 매물 ${rents().length}개`),cards(rents()))}))));
+  }
   if(onMap()&&!move&&!r.uni&&here<L.length)out.push(el('p','',tr`지금 지도 안에는 ${here}개 있어요.`));
   if(all&&L.length){const m=k=>Math.round(L.reduce((s,o)=>s+o[k],0)/L.length);out.push(el('p','',tr`예시 매물 평균: 월세 ${won(m('rent'))}, 보증금 ${won(m('dep'))}, 관리비 ${won(m('fee'))}`))}
   if(L.length)out.push(cards(L));
@@ -144,6 +159,7 @@ function send(text){
     if(most.dep<Infinity)fix.push([tr('보증금'),rents('dep').length,()=>slide('dep',Infinity)]);
     if(limit<Infinity)fix.push([tr('통학 시간'),rents('limit').length,()=>{limit=Infinity;limits();legend()}]);
     if(house!=='all')fix.push([tr('집 종류'),rents('kind').length,()=>{house='all';kinds()}]);
+    if(forms.size)fix.push([tr('방 구조'),rents('form').length,()=>{forms.clear();kinds()}]);
     const ok=fix.filter(f=>f[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
     out.push(el('p','',ok.length?tr('조건 하나를 빼면 볼 수 있어요.'):tr('조건을 여러 개 빼야 볼 수 있어요.')),row(ok.length?ok.map(([n,c,go])=>chip(tr`${n} 빼기 (${c}개)`,()=>{go();refresh();bubble('bot',el('p','n',tr`맞는 매물 ${rents().length}개`),cards(rents()))})):[chip(tr('모든 조건 빼기'),()=>send('초기화'))]));
   }
