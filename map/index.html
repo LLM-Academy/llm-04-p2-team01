@@ -512,7 +512,7 @@ function route(){
 }
 $('#uni').innerHTML='<option value="">고르기</option>'+U.map(u=>`<option>${u.name}</option>`).join('');
 $('#uni').onchange=e=>{e.target.className=e.target.value?'set':'';$('#warn').hidden=true};
-$('#run').onclick=()=>{const u=U.find(u=>u.name===$('#uni').value);if(!u){$('#warn').hidden=false;return $('#uni').focus()}location.hash='map';if(u!==picked)pick(u);else pane('map')};
+$('#run').onclick=()=>{const u=U.find(u=>u.name===$('#uni').value);if(!u){$('#warn').hidden=false;return $('#uni').focus()}location.hash='map';pick(u)};
 window.onhashchange=route;route();
 // 좁은 화면에서 안내문이 범례 바로 위에 오게 함
 new ResizeObserver(()=>$('#stage').style.setProperty('--lg',$('#legend').offsetHeight+'px')).observe($('#legend'));
@@ -586,7 +586,14 @@ function kakaoMap(){
   map.setBounds(b);
   view.paint=paint;
   const DOTS=120;
-  view.select=u=>{if(zone){run++;zone=null;kind=null;clear();view.shops()}els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind&&!kind.all)search();else{closeCard();if(!kind)say(hint());map.setLevel(window.COMMUTE?.[u.name]?8:5);map.panTo(LL(u.lat,u.lng))}};
+  view.select=u=>{if(zone){run++;zone=null;kind=null;clear();view.shops()}els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind&&!kind.all)search();else{closeCard();if(!kind)say(hint());near(u)}};
+  // 대학을 고르면 통학 30분 이내(도보권 포함) 동네가 다 들어오는 만큼 확대. 넓은 외곽 동 때문에 작아지지 않게 동 경계가 아니라 글자 자리 기준
+  function near(u){
+    const L=D.features.filter(f=>{const t=trip(f,u);return t&&(t[0]<=BANDS[0][0]||t[3])});
+    if(!L.length){map.setLevel(5);return map.panTo(LL(u.lat,u.lng))}
+    const v=new K.LatLngBounds(),S=$('#shops');v.extend(LL(u.lat,u.lng));L.forEach(f=>v.extend(LL(...spotOf(f))));
+    map.setBounds(v,Math.max(60,S.offsetTop+S.offsetHeight)+24,48,$('#map').clientWidth>760?48:$('#legend').offsetHeight+48,36);
+  }
   const hint=()=>mode==='rent'?'동을 누르면 크게 확대되고, 그 동의 편의시설이 모두 보여요':mode==='time'&&!picked?'대학교를 누르면 동마다 통학 시간이 나와요':'';
   view.mode=()=>{kind=null;search();view.shops();paint()};
   let kind=null,run=0,drawn=[],card=null,pins=[],spots=[],stock=new Map();
@@ -731,7 +738,7 @@ function kakaoMap(){
     const mk=(html,on,go,color)=>{const b=document.createElement('button');b.innerHTML=html;if(color)b.style.setProperty('--c',color);if(on!==null)b.setAttribute('aria-pressed',on);b.onclick=go;return b};
     const num=k=>zone&&stock.get(k)?` <small>${stock.get(k).length}</small>`:'',set=k=>()=>{kind=kind===k?null:k;view.shops();search()};
     const list=L.map(k=>mk(ico(k.icon)+k.name+num(k),k===kind,set(k),k.color));
-    if(zone){const back=mk('← 광주 전체',null,view.leave);back.className='back';list.unshift(back,mk(`모두 <small>${L.reduce((s,k)=>s+(stock.get(k)?.length||0),0)}</small>`,!kind,()=>{kind=null;view.shops();search()},'#1d4ed8'))}
+    if(zone){const back=mk(picked?`← ${short(picked.name)} 주변`:'← 광주 전체',null,view.leave);back.className='back';list.unshift(back,mk(`모두 <small>${L.reduce((s,k)=>s+(stock.get(k)?.length||0),0)}</small>`,!kind,()=>{kind=null;view.shops();search()},'#1d4ed8'))}
     B.replaceChildren(...list);B.children[at]?.focus({preventScroll:true});
     $('#stage').style.setProperty('--under',(B.offsetHeight?B.offsetTop+B.offsetHeight+12:58)+'px');
   };
