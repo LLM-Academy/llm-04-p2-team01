@@ -51,7 +51,7 @@ h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size
 .pickup .set{color:var(--text)}
 .cta{display:block;width:100%;padding:13px;border:0;border-radius:28px;background:#0f1419;color:#fff;font-size:16px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
 .cta:hover{background:#272c30}
-.sub{display:inline-block;margin-top:14px;padding:4px;color:var(--dim);font-size:14px;text-underline-offset:3px}
+.sub{border:0;background:none;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:14px;padding:4px;color:var(--dim);font-size:14px;text-underline-offset:3px}
 #warn{color:#c4162a}
 /* 조건 */
 #bar{grid-area:bar;position:static;display:flex;flex-wrap:wrap;gap:8px 26px;width:auto;max-width:none;max-height:none;margin:0;padding:9px 16px;border:0;border-bottom:1px solid var(--line);background:var(--bg);color:inherit}
@@ -69,6 +69,19 @@ h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size
 .find button{padding:6px 13px;border:1px solid #cfd9de;border-radius:18px;background:none;font-size:14px;white-space:nowrap;cursor:pointer}
 .find button:hover{background:var(--up)}
 .find button[aria-pressed=true]{background:#0f1419;border-color:#0f1419;color:#fff;font-weight:700}
+/* 조건 고르는 화면: 지도 위 조건 줄(#bar)의 항목을 옮겨 와 씀 */
+#ph{outline:0}
+#ask{display:grid;gap:22px;margin:28px 0;text-align:left}
+#ask .find{flex-wrap:wrap;gap:8px;width:100%}
+#ask .find b{width:100%;font-size:15px}
+#ask .find div{flex-wrap:wrap}
+#ask .find div button{padding:9px 15px}
+#ask .two{gap:22px;width:100%}
+#ask .slide label{flex:1;font-size:15px}
+#ask .slide output{text-align:right}
+#ask .slide input{order:3;width:100%}
+@media(max-height:700px){#step{padding:14px 24px}#ask{gap:12px;margin:14px 0}#ask .find{gap:4px 8px}#ask .find div button{padding:7px 12px}}
+.cta:disabled{background:#cfd9de;cursor:default}
 /* 목록 */
 aside{grid-area:list;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--bg)}
 #tabs{grid-area:tabs;display:flex;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -253,10 +266,16 @@ body:not([data-pane=list]) aside{visibility:hidden}
 <div class="logo" aria-hidden="true"><span><svg class="ln" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5M6 10v10h12V10M10 20v-6h4v6"/></svg></span><span><svg class="ln" viewBox="0 0 24 24"><path d="M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg></span></div>
 <h2 id="hh">나에게 맞는 광주 동네</h2><p>다니는 대학교를 고르면 통학 시간과 월세로 살 만한 동네를 찾아 드려요.</p>
 <div class="pickup"><label><b>대학교</b><select id="uni"></select></label><button id="from" aria-haspopup="dialog"><b>나라</b><span></span></button><label id="tongue" hidden><b data-ko>언어 · Language</b><select id="lang"></select></label></div>
-<button class="cta" id="run">동네 추천 받기</button>
+<button class="cta" id="run">다음: 조건 고르기</button>
 <p id="warn" role="alert" hidden>대학교를 먼저 골라 주세요.</p>
-<div><a class="sub" href="#map">대학교 없이 지도 보기</a></div>
+<div><button class="sub" id="skip">대학교 없이 찾기</button></div>
 <p class="fine">나라는 식당과 식료품점을 보여 줄 때만 쓰고, 동네 추천에는 쓰지 않아요.<br><span id="cnt"></span></p><p class="fine" id="ai" hidden>AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.</p>
+</section>
+<section class="page" id="step" aria-labelledby="ph" hidden>
+<h2 id="ph" tabindex="-1">어떤 집을 찾나요?</h2><p id="who"></p>
+<div id="ask"></div>
+<button class="cta" id="see"></button><p id="none" role="status"></p>
+<div><a class="sub" href="#">← 대학교 다시 고르기</a></div>
 </section>
 <section class="page" id="soon" aria-labelledby="st" hidden><h2 id="st"></h2><p>커뮤니티 기능을 준비하고 있어요.</p></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
@@ -405,7 +424,7 @@ function tabs(n=found){
   m.setAttribute('aria-pressed',map);a.setAttribute('aria-pressed',!map&&tab==='dong');b.setAttribute('aria-pressed',!map&&tab==='univ');
   m.onclick=()=>pane('map');a.onclick=()=>{tab='dong';pane('list')};b.onclick=()=>{tab='univ';pane('list')};
   $('#cheap').hidden=tab!=='dong';$('#list').hidden=$('#q').hidden=tab!=='univ';
-  $('#done').textContent=has?tr`동네 ${n}곳 보기`:tr('닫기');$('#filter').hidden=$('#bar .find:not([hidden])')===null;
+  $('#done').textContent=has?tr`동네 ${n}곳 보기`:tr('닫기');$('#see').textContent=has?tr`동네 ${n}곳 보기`:tr('지도');$('#see').disabled=has&&!n;$('#none').textContent=has&&!n?tr('조건에 맞는 동네가 없습니다. 통학 시간, 집 종류, 월세, 보증금을 바꿔 보세요.'):'';$('#filter').hidden=$('#bar .find:not([hidden])')===null;
   // 제목 아래에 지금 조건을 적음
   const c=[picked&&nick(picked),limit<Infinity&&tr(limit+'분 이내'),house!=='all'&&KINDS.find(k=>k[0]===house)[1],most.fee<Infinity&&tr`월세 ${won(most.fee)} 이하`,most.dep<Infinity&&tr`보증금 ${won(most.dep)} 이하`].filter(Boolean);
   $('#cond').textContent=document.body.dataset.page==='map'?c.join(' · ')||tr('광주 전체'):'';
@@ -521,18 +540,31 @@ const PAGES=[
 ];
 $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}">${id?i:`<span class="main">${i}</span>`}<span>${name}</span></a>`}).join('');
 // 주소의 # 뒤로 화면을 정함: 없음=추천 시작, map=추천 지도, 나머지=커뮤니티
+// 지도는 조건을 고른 뒤에만 나옴(asked). 주소로 바로 열거나 새로 고치면 추천 시작부터
+let ready=false,asked=false;
 function route(){
-  const h=location.hash.slice(1),on=h==='map'?'':h,p=PAGES.find(p=>p[0]===on)||PAGES[2],page=h==='map'?'map':p[0]||'start';
+  let h=location.hash.slice(1);if(h==='step'&&!ready||h==='map'&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}
+  const flow=h==='map'||h==='step',p=PAGES.find(p=>p[0]===(flow?'':h))||PAGES[2],page=flow?h:p[0]||'start';
   document.body.dataset.page=page;$('#title').textContent=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  $('#hero').hidden=page!=='start';$('#soon').hidden=page==='start'||page==='map';$('#st').textContent=p[1];
+  $('#hero').hidden=page!=='start';$('#step').hidden=page!=='step';$('#soon').hidden=page==='start'||flow;$('#st').textContent=p[1];
   // 덮여 있는 지도와 목록은 키보드로도 못 가게 함
   ['#bar','#tabs','aside','#stage'].forEach(q=>$(q).inert=page!=='map');
-  $('#bar').open&&$('#bar').close();tabs();
+  $('#bar').open&&$('#bar').close();
+  // 조건 항목은 한 벌만 두고 화면에 따라 옮김. 대학이 없으면 통학 시간은 묻지 않음
+  const ask=page==='step',F=['#time','#kind','.two'].map($);
+  ask?$('#ask').append(...F):$('#done').before(...F);
+  $('#time').hidden=!window.COMMUTE||ask&&!picked;
+  if(ask){$('#who').textContent=picked?tr`${nick(picked)}에 다니기 좋은 동네를 찾을게요. 그대로 두면 모두 보여 드려요.`:tr('광주 전체에서 찾을게요. 그대로 두면 모두 보여 드려요.');$('#step').scrollTop=0;$('#ph').focus({preventScroll:true})}
+  tabs();
 }
 $('#uni').innerHTML=`<option value="">${tr('고르기')}</option>`+U.map(u=>`<option value="${u.name}">${full(u)}</option>`).join('');
 $('#uni').onchange=e=>{e.target.className=e.target.value?'set':'';$('#warn').hidden=true};
-$('#run').onclick=()=>{const u=U.find(u=>u.name===$('#uni').value);if(!u){$('#warn').hidden=false;return $('#uni').focus()}location.hash='map';pick(u)};
+// 1. 대학 → 2. 조건 → 3. 지도. 조건 자료가 없으면 2를 건너뜀
+function next(u){picked=u;ready=true;if(!u){$('#uni').value='';$('#uni').className='';limit=Infinity;limits()}list();legend();cheap();window.RENT&&window.PLACE||window.COMMUTE&&u?location.hash='step':result()}
+function result(){asked=true;location.hash='map';picked?pick(picked):(open=null,cheap(),pane('map'),view.select(null))}
+$('#run').onclick=()=>{const u=U.find(u=>u.name===$('#uni').value);if(!u){$('#warn').hidden=false;return $('#uni').focus()}next(u)};
+$('#skip').onclick=()=>{$('#warn').hidden=true;next(null)};$('#see').onclick=result;
 // 언어: lang/list.js에 번역이 하나라도 있을 때만 보임. 나라와는 따로 고름
 if(window.LANGS?.length){$('#tongue').hidden=false;$('#lang').innerHTML=[['ko','한국어'],...LANGS].map(([id,name])=>`<option value="${id}">${name}</option>`).join('');$('#lang').value=lang;$('#lang').className='set';
   $('#lang').onchange=e=>{try{localStorage.lang=e.target.value}catch{}location.reload()}}
@@ -609,7 +641,7 @@ function kakaoMap(){
   map.setBounds(b);
   view.paint=paint;
   const DOTS=120;
-  view.select=u=>{if(zone){run++;zone=null;kind=null;clear();view.shops()}els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind&&!kind.all)search();else{closeCard();if(!kind)say(hint());near(u)}};
+  view.select=u=>{if(zone){run++;zone=null;kind=null;clear();view.shops()}els.forEach((e,v)=>{e.classList.toggle('on',v===u);e.over.setZIndex(v===u?10:1)});paint();if(kind&&!kind.all)search();else{closeCard();if(!kind)say(hint());u?near(u):map.setBounds(b)}};
   // 대학을 고르면 통학 30분 이내(도보권 포함) 동네가 다 들어오는 만큼 확대. 넓은 외곽 동 때문에 작아지지 않게 동 경계가 아니라 글자 자리 기준
   function near(u){
     const L=D.features.filter(f=>{const t=trip(f,u);return t&&(t[0]<=BANDS[0][0]||t[3])});
