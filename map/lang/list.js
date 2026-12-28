@@ -1,2 +1,2 @@
-// lang/tool.js가 만듦. 비어 있으면 앱에 언어 고르기가 나오지 않음
+// lang/tool.js가 만듦. 비어 있으면 어느 나라를 골라도 한국어로 나옴
 window.LANGS=[["vi","Tiếng Việt"],["en","English"]];

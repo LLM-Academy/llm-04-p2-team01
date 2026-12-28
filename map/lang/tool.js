@@ -50,5 +50,5 @@ for(const f of files){
   fs.writeFileSync(at(id+'.js'),'window.TEXT='+JSON.stringify(Object.fromEntries([...keys.keys()].map(k=>[k,T[k].trim()])),null,1)+';\n');done.push(id);
 }
 done.sort((a,b)=>Object.keys(NAME).indexOf(a)-Object.keys(NAME).indexOf(b));
-fs.writeFileSync(at('list.js'),'// lang/tool.js가 만듦. 비어 있으면 앱에 언어 고르기가 나오지 않음\nwindow.LANGS='+JSON.stringify(done.map(id=>[id,NAME[id]]))+';\n');
-console.log(`\n앱에서 고를 수 있는 언어: 한국어${done.map(id=>', '+NAME[id]).join('')}`);
+fs.writeFileSync(at('list.js'),'// lang/tool.js가 만듦. 비어 있으면 어느 나라를 골라도 한국어로 나옴\nwindow.LANGS='+JSON.stringify(done.map(id=>[id,NAME[id]]))+';\n');
+console.log(`\n앱에 들어간 언어: 한국어${done.map(id=>', '+NAME[id]).join('')}`);
