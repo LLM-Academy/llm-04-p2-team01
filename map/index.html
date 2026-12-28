@@ -252,11 +252,11 @@ body:not([data-pane=list]) aside{visibility:hidden}
 <section class="page" id="hero" aria-labelledby="hh" hidden>
 <div class="logo" aria-hidden="true"><span><svg class="ln" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5M6 10v10h12V10M10 20v-6h4v6"/></svg></span><span><svg class="ln" viewBox="0 0 24 24"><path d="M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg></span></div>
 <h2 id="hh">나에게 맞는 광주 동네</h2><p>다니는 대학교를 고르면 통학 시간과 월세로 살 만한 동네를 찾아 드려요.</p>
-<div class="pickup"><label><b>대학교</b><select id="uni"></select></label><button id="from" aria-haspopup="dialog"><b>나라</b><span></span></button></div>
+<div class="pickup"><label><b>대학교</b><select id="uni"></select></label><button id="from" aria-haspopup="dialog"><b>나라</b><span></span></button><label id="tongue" hidden><b data-ko>언어 · Language</b><select id="lang"></select></label></div>
 <button class="cta" id="run">동네 추천 받기</button>
 <p id="warn" role="alert" hidden>대학교를 먼저 골라 주세요.</p>
 <div><a class="sub" href="#map">대학교 없이 지도 보기</a></div>
-<p class="fine">나라는 식당과 식료품점을 보여 줄 때만 쓰고, 동네 추천에는 쓰지 않아요.<br>유학생이 다니는 광주 본교 대학 <span id="cnt"></span>곳, 유학생 <span id="sum"></span>명 (교육부, 2026.4.1)</p>
+<p class="fine">나라는 식당과 식료품점을 보여 줄 때만 쓰고, 동네 추천에는 쓰지 않아요.<br><span id="cnt"></span></p><p class="fine" id="ai" hidden>AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.</p>
 </section>
 <section class="page" id="soon" aria-labelledby="st" hidden><h2 id="st"></h2><p>커뮤니티 기능을 준비하고 있어요.</p></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
@@ -271,9 +271,15 @@ body:not([data-pane=list]) aside{visibility:hidden}
 <input id="q" type="search" placeholder="대학교 찾기 (예: 전남대, Honam)" aria-label="대학교 찾기" autocomplete="off">
 <ul id="cheap" hidden></ul>
 <ul id="list"></ul>
-<details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p>유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국: <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 은행: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만, 월세와 보증금 조건도 동네 중앙값 기준 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
+<details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p data-ko>유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국: <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 은행: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만, 월세와 보증금 조건도 동네 중앙값 기준 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
 </aside>
 <div id="stage"><div id="map"></div><div id="mode" role="group" aria-label="지도에 볼 정보"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><div id="legend" hidden></div><div id="msg" role="status"></div><section id="sheet" aria-label="고른 동네" hidden></section></div>
+<script src="lang/list.js" onerror="void 0"></script>
+<script>
+// 고른 언어의 번역 파일(lang/언어.js)을 먼저 읽음. 없으면 한국어 그대로
+let lang='ko';try{lang=(window.LANGS||[]).find(l=>l[0]===localStorage.lang)?.[0]||'ko'}catch{}
+if(lang!=='ko')document.write(`<script src="lang/${lang}.js"><\/script>`);
+</script>
 <script src="data/dong.js"></script>
 <script src="data/universities.js"></script>
 <script src="data/commute.js" onerror="void 0"></script>
@@ -285,8 +291,22 @@ body:not([data-pane=list]) aside{visibility:hidden}
 <script src="config.js" onerror="void 0"></script>
 <script>
 const U=window.UNIVERSITIES,D=window.DONG,$=s=>document.querySelector(s);
+// 화면 문구는 모두 tr을 거침. 한국어 문장이 열쇠이고, 바뀌는 값은 {0}, {1}. 번역이 없으면 한국어. 새 문구를 넣으면 node lang/tool.js 실행
+const tr=(s,...v)=>{const k=typeof s==='string'?s:s.reduce((a,x,i)=>a+(i?`{${i-1}}`:'')+x,''),o=window.TEXT?.[k]||k;return v.length?o.replace(/\{(\d)\}/g,(_,i)=>v[i]):o};
+if(!window.TEXT)lang='ko';
+document.documentElement.lang=lang;
+document.title=tr('광주 유학생 동네 추천');
+if(lang!=='ko'){
+  const W=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  while(W.nextNode()){const n=W.currentNode,k=n.data.trim();if(k&&!n.parentElement.closest('script,[data-ko]'))n.data=n.data.replace(k,()=>tr(k))}
+  ['aria-label','placeholder'].forEach(a=>document.querySelectorAll(`[${a}]`).forEach(e=>e.setAttribute(a,tr(e.getAttribute(a)))));
+}
+// 금액(만원). 한국어가 아니면 '만' 단위가 없으므로 원으로 풀어 씀
+const won=(...v)=>lang==='ko'?v.map(x=>x.toLocaleString()).join('~')+'만원':v.map(x=>'₩'+Math.round(x*10000).toLocaleString()).join('~');
+const wonS=(v,u)=>lang==='ko'?v+u:Math.round(v*10)+'K';
+const full=u=>lang==='ko'?u.name:`${u.en} (${u.name})`,nick=u=>tr(short(u.name));
 const short=n=>n==='광주과학기술원'?'GIST':n.replace('여자대학교','여대').replace('교육대학교','교대').replace('대학교','대');
-$('#cnt').textContent=U.length;$('#sum').textContent=U.reduce((s,u)=>s+u.students,0).toLocaleString();
+$('#cnt').textContent=tr`유학생이 다니는 광주 본교 대학 ${U.length}곳, 유학생 ${U.reduce((s,u)=>s+u.students,0).toLocaleString()}명 (교육부, 2026.4.1)`;$('#ai').hidden=lang==='ko';
 let picked=null,open=null,tab='univ',view={select(){}};
 // 좁은 화면에서 지도와 목록 바꾸기
 const pane=v=>{document.body.dataset.pane=v;tabs()};
@@ -296,44 +316,44 @@ function list(){
   $('#list').replaceChildren(...hit.map(u=>{
     const li=document.createElement('li'),b=document.createElement('button');
     b.setAttribute('aria-pressed',u===picked);
-    b.innerHTML=`<span><b>${u.name}</b><small>${u.gu} ${u.dong}</small></span><span class="n">${u.students.toLocaleString()}명</span>`;
+    b.innerHTML=`<span><b>${full(u)}</b><small>${u.gu} ${u.dong}</small></span><span class="n">${tr`${u.students.toLocaleString()}명`}</span>`;
     b.onclick=()=>pick(u);li.append(b);return li}));
-  if(!hit.length)$('#list').innerHTML='<li class="none">찾는 대학이 목록에 없습니다.</li>';
+  if(!hit.length)$('#list').innerHTML=`<li class="none">${tr('찾는 대학이 목록에 없습니다.')}</li>`;
 }
 function pick(u){picked=u;$('#uni').value=u.name;list();legend();tab='dong';cheap();view.select(u);pane('map');$('#list [aria-pressed=true]')?.scrollIntoView({block:'nearest'})}
 $('#q').oninput=list;
 // 통학 시간 (data/commute.js가 있을 때만)
-const BANDS=[[30,'#0b7a4b','30분 이내'],[45,'#8fd0ad','45분 이내'],[Infinity,'#ffffff','45분 넘음']];
+const BANDS=[[30,'#0b7a4b',tr('30분 이내')],[45,'#8fd0ad',tr('45분 이내')],[Infinity,'#ffffff',tr('45분 넘음')]];
 const trip=(f,u)=>window.COMMUTE?.[u?.name]?.[f.properties.code];
 let limit=Infinity;
 const WALK='#ffb000',band=t=>t[3]?WALK:t[0]<=limit?BANDS.find(b=>t[0]<=b[0])[1]:'#ffffff';
 function limits(){
   $('#time').hidden=!window.COMMUTE;
-  $('#time div').replaceChildren(...[[30,'30분 이내'],[45,'45분 이내'],[Infinity,'상관없음']].map(([m,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',m===limit);
+  $('#time div').replaceChildren(...[[30,tr('30분 이내')],[45,tr('45분 이내')],[Infinity,tr('상관없음')]].map(([m,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',m===limit);
     b.onclick=()=>{limit=m;limits();cheap();$('#time div').children[[30,45,Infinity].indexOf(m)].focus();legend();view.paint?.()};return b}));
 }
 limits();
 // 외국인 비율(참고): 동네 추천이나 순서에는 쓰지 않음. [등록외국인, 주민등록 인구]
-const PART=[[1,'#f3eefb','1% 미만'],[3,'#d3c2ec','1~3%'],[10,'#a083d3','3~10%'],[Infinity,'#5f3b9e','10% 이상']];
+const PART=[[1,'#f3eefb',tr('1% 미만')],[3,'#d3c2ec','1~3%'],[10,'#a083d3','3~10%'],[Infinity,'#5f3b9e',tr('10% 이상')]];
 // 지도에 볼 정보: rent=월세 원과 가게, time=통학 시간 색과 분, part=외국인 비율 색과 %
-const MODES=[['rent','월세',window.RENT&&window.PLACE],['time','통학 시간',window.COMMUTE],['part','외국인 비율',window.FOREIGN]].filter(m=>m[2]);
+const MODES=[['rent',tr('월세'),window.RENT&&window.PLACE],['time',tr('통학 시간'),window.COMMUTE],['part',tr('외국인 비율'),window.FOREIGN]].filter(m=>m[2]);
 let mode=MODES[0]?.[0]||'rent';
 const part=c=>{const v=window.FOREIGN?.[c];return v&&[v[0]/(v[0]+v[1])*100,v[0]]};
 const mean=(()=>{const s=Object.values(window.FOREIGN||{}).reduce((a,v)=>[a[0]+v[0],a[1]+v[1]],[0,0]);return s[0]/(s[0]+s[1])*100})();
-const partText=c=>{const v=part(c);return v?`외국인 비율 ${v[0].toFixed(1)}% (등록외국인 ${v[1].toLocaleString()}명)`:''};
+const partText=c=>{const v=part(c);return v?tr`외국인 비율 ${v[0].toFixed(1)}% (등록외국인 ${v[1].toLocaleString()}명)`:''};
 // 동 색: 고른 정보에 따라. 월세를 볼 때는 칠하지 않음
 const shade=f=>{if(mode==='rent')return;if(mode==='part'){const v=part(f.properties.code);return v&&PART.find(b=>v[0]<b[0])[1]}const t=trip(f,picked);return t&&band(t)};
 // 동 위에 적을 숫자 [글자, 먼저 보일 순서]. 자리가 모자라면 순서가 앞인 동부터 보임
-const figure=f=>{if(mode==='part'){const v=part(f.properties.code);return v&&[v[0].toFixed(1)+'%',-v[0]]}const t=mode==='time'&&trip(f,picked);return t&&t[0]<=limit&&[t[0]+'분',t[0]]};
+const figure=f=>{if(mode==='part'){const v=part(f.properties.code);return v&&[v[0].toFixed(1)+'%',-v[0]]}const t=mode==='time'&&trip(f,picked);return t&&t[0]<=limit&&[tr`${t[0]}분`,t[0]]};
 // 도보권: 행정복지센터에서 대학까지 걸어서 20분 이내 (값의 네 번째 칸, 아니면 0)
 const walkers=u=>D.features.filter(f=>trip(f,u)?.[3]);
 // 월세 실거래가: 법정동마다 [월세, 보증금, 거래 수, 하위 25%, 상위 25%] (만원)
-const KINDS=[['all','상관없음'],['house','원룸·주택'],['villa','빌라'],['officetel','오피스텔']];
+const KINDS=[['all',tr('상관없음')],['house',tr('원룸·주택')],['villa',tr('빌라')],['officetel',tr('오피스텔')]];
 let house='all';
 const most={fee:Infinity,dep:Infinity}; // 월세, 보증금 한도(만원). 막대 오른쪽 끝은 제한 없음
 const reach=c=>window.COMMUTE?.[picked?.name]?.[c];
 const rents=()=>!window.RENT||!window.PLACE?[]:Object.entries(RENT).filter(([n,r])=>r[house]&&r[house][0]<=most.fee&&r[house][1]<=most.dep&&PLACE[n]&&!(reach(PLACE[n][2])?.[0]>limit)).map(([n,r])=>({n,r:r[house],p:PLACE[n],dong:n.split(' ')[1]})).sort((a,b)=>b.r[2]-a.r[2]);
-const rentText=({n,r})=>`${n}: 월세 ${r[0]}만원, 보증금 ${r[1].toLocaleString()}만원, 실거래 ${r[2].toLocaleString()}건`;
+const rentText=({n,r})=>tr`${n}: 월세 ${won(r[0])}, 보증금 ${won(r[1])}, 실거래 ${r[2].toLocaleString()}건`;
 const clash=(b,L)=>L.some(o=>!(b[0]+b[2]<o[0]||o[0]+o[2]<b[0]||b[1]+b[3]<o[1]||o[1]+o[3]<b[1]));
 const tagW=t=>[...t].reduce((s,c)=>s+(/[가-힣]/.test(c)?12:7),14);
 // 원 크기: 이름+월세 54, 월세만 32, 점 13. 겹치지 않는 가장 큰 것
@@ -343,11 +363,11 @@ const nameOf=o=>o.dong.length>5?o.dong.slice(0,4)+'…':o.dong;
 // 매물 보기: 건수는 가져오지 않고 그 동네 지도로만 연결
 const DABANG={all:'onetwo',house:'onetwo',villa:'house',officetel:'officetel'};
 const dabang=o=>`https://www.dabangapp.com/map/${DABANG[house]}?m_lat=${o.p[0]}&m_lng=${o.p[1]}&m_zoom=15`;
-const tripOf=o=>{const t=reach(o.p[2]);return t?`${short(picked.name)}까지 ${t[1]} 약 ${t[0]}분`+(t[3]?' · 도보권':''):''};
+const tripOf=o=>{const t=reach(o.p[2]);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
 function sheet(){
   const o=open&&rents().find(o=>o.n===open),S=$('#sheet');S.hidden=!o;if(!o){open=null;return}
   const {n,r,p}=o,t=tripOf(o);
-  S.innerHTML=`<h2>${n}</h2><strong>월세 ${r[0]}만원</strong><p>보증금 ${r[1].toLocaleString()}만원 · ${KINDS.find(k=>k[0]===house)[1].replace('상관없음','모든 집 종류')}</p><p>절반은 월세 ${r[3]}~${r[4]}만원</p><p>최근 1년 실거래 신고 ${r[2].toLocaleString()}건의 가운데 값</p>${t?`<p>${t} (${p[3]} 기준)</p>`:''}${part(p[2])?`<p>${partText(p[2])}<br>${p[3]} 기준, 광주 평균 ${mean.toFixed(1)}%</p>`:''}<a class="go cta" href="${dabang(o)}" target="_blank" rel="noopener noreferrer">다방에서 매물 보기</a><p>지금 나온 매물과 건수는 다방 지도에서 확인하세요.</p><button aria-label="닫기">×</button>`;
+  S.innerHTML=`<h2>${n}</h2><strong>${tr`월세 ${won(r[0])}`}</strong><p>${tr`보증금 ${won(r[1])}`} · ${house==='all'?tr('모든 집 종류'):KINDS.find(k=>k[0]===house)[1]}</p><p>${tr`절반은 월세 ${won(r[3],r[4])}`}</p><p>${tr`최근 1년 실거래 신고 ${r[2].toLocaleString()}건의 가운데 값`}</p>${t?`<p>${t} ${tr`(${p[3]} 기준)`}</p>`:''}${part(p[2])?`<p>${partText(p[2])}<br>${tr`${p[3]} 기준, 광주 평균 ${mean.toFixed(1)}%`}</p>`:''}<a class="go cta" href="${dabang(o)}" target="_blank" rel="noopener noreferrer">${tr('다방에서 매물 보기')}</a><p>${tr('지금 나온 매물과 건수는 다방 지도에서 확인하세요.')}</p><button aria-label="${tr('닫기')}">×</button>`;
   S.lastChild.onclick=()=>show(null);
 }
 function show(o,go){open=o?.n||null;$('#msg').textContent='';cheap();if(go){pane('map');view.go?.(o)}view.mark?.()}
@@ -359,7 +379,7 @@ function kinds(){
 // 월세, 보증금 막대: 동네의 중앙값이 고른 금액 이하인 곳만 남김
 let wait=0;
 function slide(id){
-  const i=$(`#${id} input`),v=+i.value,t=v<+i.max?`${v.toLocaleString()}만원 이하`:'상관없음';$('#'+id).hidden=$('#kind').hidden;
+  const i=$(`#${id} input`),v=+i.value,t=v<+i.max?tr`${won(v)} 이하`:tr('상관없음');$('#'+id).hidden=$('#kind').hidden;
   most[id]=v<+i.max?v:Infinity;$(`#${id} output`).textContent=t;i.setAttribute('aria-valuetext',t);i.style.setProperty('--p',(v-i.min)/(i.max-i.min)*100+'%');
   i.oninput=()=>{slide(id);cancelAnimationFrame(wait);wait=requestAnimationFrame(()=>{cheap();view.paint?.()})};
 }
@@ -369,9 +389,9 @@ function cheap(){
   sheet();
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o);
     b.setAttribute('aria-pressed',o.n===open);
-    b.innerHTML=`<b>월세 ${o.r[0]}만원</b><span>보증금 ${o.r[1].toLocaleString()}만원</span><small>${o.n} · 실거래 ${o.r[2].toLocaleString()}건</small>${t?`<small>${t}</small>`:''}`;
+    b.innerHTML=`<b>${tr`월세 ${won(o.r[0])}`}</b><span>${tr`보증금 ${won(o.r[1])}`}</span><small>${o.n} · ${tr`실거래 ${o.r[2].toLocaleString()}건`}</small>${t?`<small>${t}</small>`:''}`;
     b.onclick=()=>show(o,true);li.append(b);return li}));
-  if(!L.length)$('#cheap').innerHTML='<li class="none">조건에 맞는 동네가 없습니다. 통학 시간, 집 종류, 월세, 보증금을 바꿔 보세요.</li>';
+  if(!L.length)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 동네가 없습니다. 통학 시간, 집 종류, 월세, 보증금을 바꿔 보세요.')}</li>`;
   tabs(L.length);
 }
 let found=0;
@@ -381,23 +401,23 @@ $('#filter').onclick=()=>$('#bar').showModal();$('#done').onclick=()=>$('#bar').
 $('#bar').onclick=e=>{if(e.target===e.currentTarget&&e.clientY<e.currentTarget.getBoundingClientRect().top)e.currentTarget.close()};
 function tabs(n=found){
   found=n;const has=!$('#kind').hidden,[m,a,b]=$('#tabs').children,map=document.body.dataset.pane!=='list'&&small.matches;if(!has)tab='univ';
-  a.hidden=!has;a.firstChild.textContent=`동네 ${n}곳`;b.firstChild.textContent=`대학교 ${U.length}곳`;
+  a.hidden=!has;a.firstChild.textContent=tr`동네 ${n}곳`;b.firstChild.textContent=tr`대학교 ${U.length}곳`;
   m.setAttribute('aria-pressed',map);a.setAttribute('aria-pressed',!map&&tab==='dong');b.setAttribute('aria-pressed',!map&&tab==='univ');
   m.onclick=()=>pane('map');a.onclick=()=>{tab='dong';pane('list')};b.onclick=()=>{tab='univ';pane('list')};
   $('#cheap').hidden=tab!=='dong';$('#list').hidden=$('#q').hidden=tab!=='univ';
-  $('#done').textContent=has?`동네 ${n}곳 보기`:'닫기';$('#filter').hidden=$('#bar .find:not([hidden])')===null;
+  $('#done').textContent=has?tr`동네 ${n}곳 보기`:tr('닫기');$('#filter').hidden=$('#bar .find:not([hidden])')===null;
   // 제목 아래에 지금 조건을 적음
-  const c=[picked&&short(picked.name),limit<Infinity&&`${limit}분 이내`,house!=='all'&&KINDS.find(k=>k[0]===house)[1],most.fee<Infinity&&`월세 ${most.fee}만원 이하`,most.dep<Infinity&&`보증금 ${most.dep.toLocaleString()}만원 이하`].filter(Boolean);
-  $('#cond').textContent=document.body.dataset.page==='map'?c.join(' · ')||'광주 전체':'';
+  const c=[picked&&nick(picked),limit<Infinity&&tr(limit+'분 이내'),house!=='all'&&KINDS.find(k=>k[0]===house)[1],most.fee<Infinity&&tr`월세 ${won(most.fee)} 이하`,most.dep<Infinity&&tr`보증금 ${won(most.dep)} 이하`].filter(Boolean);
+  $('#cond').textContent=document.body.dataset.page==='map'?c.join(' · ')||tr('광주 전체'):'';
 }
 kinds();slide('fee');slide('dep');
-const tripText=(f,u)=>{const p=f.properties,t=trip(f,u);return `${p.gu} ${p.name}`+(t?` → ${short(u.name)}: ${t[1]} 약 ${t[0]}분`+(t[2]?` (환승 ${t[2]}번)`:'')+(t[3]?(t[1]==='도보'?'':`, 도보 약 ${t[3]}분`)+' · 도보권':''):'')+(part(p.code)?` · ${partText(p.code)}`:'')};
+const tripText=(f,u)=>{const p=f.properties,t=trip(f,u);return `${p.gu} ${p.name}`+(t?` → ${nick(u)}: `+tr`${tr(t[1])} 약 ${t[0]}분`+(t[2]?' '+tr`(환승 ${t[2]}번)`:'')+(t[3]?(t[1]==='도보'?'':', '+tr`도보 약 ${t[3]}분`)+' · '+tr('도보권'):''):'')+(part(p.code)?` · ${partText(p.code)}`:'')};
 function legend(){
   const L=$('#legend');
-  if(mode==='part'){L.hidden=false;L.innerHTML='<b>동별 외국인 비율</b>'+PART.map(b=>`<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('')+`<small>광주 평균 ${mean.toFixed(1)}%</small><small>유학생만이 아닌 등록외국인 전체 (2026.9)</small><small>참고용이며 추천에는 쓰지 않아요</small>`;return}
+  if(mode==='part'){L.hidden=false;L.innerHTML=`<b>${tr('동별 외국인 비율')}</b>`+PART.map(b=>`<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('')+`<small>${tr`광주 평균 ${mean.toFixed(1)}%`}</small><small>${tr('유학생만이 아닌 등록외국인 전체 (2026.9)')}</small><small>${tr('참고용이며 추천에는 쓰지 않아요')}</small>`;return}
   L.hidden=mode!=='time'||!picked;if(L.hidden)return;
   const T=COMMUTE[picked.name],w=walkers(picked).sort((a,b)=>trip(a,picked)[3]-trip(b,picked)[3]);
-  L.innerHTML=T?`<b>${short(picked.name)}까지 걸리는 시간</b>`+BANDS.filter(b=>limit===Infinity||b[0]<=limit).map(b=>`<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('')+(limit<Infinity?`<span>${Object.values(COMMUTE[picked.name]).filter(t=>t[0]<=limit).length}개 동</span>`:'')+(Object.values(T)[0].length<4?'':`<span><i style="background:${WALK}"></i>도보권 (걸어서 20분 이내)${w.length?'':': 없음'}</span>`+(w.length?`<small>${w.map(f=>f.properties.name+' '+trip(f,picked)[3]+'분').join(', ')}</small>`:'')+'<small>동 행정복지센터에서 출발 기준</small>'):`<b>${short(picked.name)}</b>통학 시간은 아직 계산 전입니다.`;
+  L.innerHTML=T?`<b>${tr`${nick(picked)}까지 걸리는 시간`}</b>`+BANDS.filter(b=>limit===Infinity||b[0]<=limit).map(b=>`<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('')+(limit<Infinity?`<span>${tr`${Object.values(COMMUTE[picked.name]).filter(t=>t[0]<=limit).length}개 동`}</span>`:'')+(Object.values(T)[0].length<4?'':`<span><i style="background:${WALK}"></i>${tr('도보권 (걸어서 20분 이내)')}${w.length?'':': '+tr('없음')}</span>`+(w.length?`<small>${w.map(f=>f.properties.name+' '+tr`${trip(f,picked)[3]}분`).join(', ')}</small>`:'')+`<small>${tr('동 행정복지센터에서 출발 기준')}</small>`):`<b>${nick(picked)}</b>${tr('통학 시간은 아직 계산 전입니다.')}`;
 }
 list();cheap();
 function modes(){
@@ -434,15 +454,15 @@ const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}
 const star=(x,y,r,c,t=0)=>`<path fill="${c}" d="M${[...Array(10)].map((_,i)=>{const a=(i*36-90+t)*Math.PI/180,q=i%2?r*.382:r;return (x+q*Math.cos(a)).toFixed(2)+' '+(y+q*Math.sin(a)).toFixed(2)}).join('L')}z"/>`;
 const box=(c,y=0,h=20,x=0,w=30)=>`<path fill="${c}" d="M${x} ${y}h${w}v${h}h-${w}z"/>`,dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const FLAG={
-  VN:['베트남',box('#da251d')+star(15,10.4,6,'#ff0')],
-  CN:['중국',box('#ee1c25')+star(5,5,3,'#ff0')+[[10,2,23],[12,4,46],[12,7,70],[10,9,21]].map(([x,y,t])=>star(x,y,1.1,'#ff0',t)).join('')],
-  UZ:['우즈베키스탄',box('#0099b5')+box('#ce1126',6.4,7.2)+box('#fff',6.9,6.2)+box('#1eb53a',13.6,6.4)+dot(4.6,3.2,2.3,'#fff')+dot(5.5,3.2,2.3,'#0099b5')+[0,1,2].map(j=>[...Array(j+3)].map((_,i)=>star(15.6-i*1.9,1.3+j*1.9,.75,'#fff')).join('')).join('')],
-  NP:['네팔',box('#fff')+'<path fill="#dc143c" stroke="#003893" stroke-width="1.1" d="M8.6 1.2 21.5 10H13l8.5 8.8H8.6z"/><path fill="#fff" d="M9.8 6.2a2.6 2.6 0 0 0 5.2 0 2.9 2.9 0 0 1-5.2 0z"/>'+dot(12.4,14.6,2,'#fff')],
-  MN:['몽골',box('#c4272f')+box('#015197',0,20,10,10)+'<path fill="#f9cf02" d="M2.6 9.5h1.1v7.5H2.6zM6.3 9.5h1.1v7.5H6.3zM4 9.5h2l-1 1.4zM4 15.6h2L5 17zM5 2.2c1.2 1.3.9 2.3 0 2.6-.9-.3-1.2-1.3 0-2.6z"/>'+dot(5,6.6,1.4,'#f9cf02')+dot(5,13.2,1.1,'#f9cf02')],
-  IN:['인도',box('#f93')+box('#fff',6.67,6.66)+box('#138808',13.33,6.67)+'<circle cx="15" cy="10" r="2.5" fill="none" stroke="#000080" stroke-width=".7"/>'+dot(15,10,.8,'#000080')],
-  RU:['러시아',box('#fff')+box('#0039a6',6.67,6.67)+box('#d52b1e',13.33,6.67)],
-  TH:['태국',box('#a51931')+box('#f4f5f8',3.33,13.34)+box('#2d2a4a',6.67,6.66)],
-  TR:['튀르키예',box('#e30a17')+dot(11,10,5,'#fff')+dot(12.3,10,4,'#e30a17')+star(17.6,10,2.5,'#fff',-90)]
+  VN:[tr('베트남'),box('#da251d')+star(15,10.4,6,'#ff0')],
+  CN:[tr('중국'),box('#ee1c25')+star(5,5,3,'#ff0')+[[10,2,23],[12,4,46],[12,7,70],[10,9,21]].map(([x,y,t])=>star(x,y,1.1,'#ff0',t)).join('')],
+  UZ:[tr('우즈베키스탄'),box('#0099b5')+box('#ce1126',6.4,7.2)+box('#fff',6.9,6.2)+box('#1eb53a',13.6,6.4)+dot(4.6,3.2,2.3,'#fff')+dot(5.5,3.2,2.3,'#0099b5')+[0,1,2].map(j=>[...Array(j+3)].map((_,i)=>star(15.6-i*1.9,1.3+j*1.9,.75,'#fff')).join('')).join('')],
+  NP:[tr('네팔'),box('#fff')+'<path fill="#dc143c" stroke="#003893" stroke-width="1.1" d="M8.6 1.2 21.5 10H13l8.5 8.8H8.6z"/><path fill="#fff" d="M9.8 6.2a2.6 2.6 0 0 0 5.2 0 2.9 2.9 0 0 1-5.2 0z"/>'+dot(12.4,14.6,2,'#fff')],
+  MN:[tr('몽골'),box('#c4272f')+box('#015197',0,20,10,10)+'<path fill="#f9cf02" d="M2.6 9.5h1.1v7.5H2.6zM6.3 9.5h1.1v7.5H6.3zM4 9.5h2l-1 1.4zM4 15.6h2L5 17zM5 2.2c1.2 1.3.9 2.3 0 2.6-.9-.3-1.2-1.3 0-2.6z"/>'+dot(5,6.6,1.4,'#f9cf02')+dot(5,13.2,1.1,'#f9cf02')],
+  IN:[tr('인도'),box('#f93')+box('#fff',6.67,6.66)+box('#138808',13.33,6.67)+'<circle cx="15" cy="10" r="2.5" fill="none" stroke="#000080" stroke-width=".7"/>'+dot(15,10,.8,'#000080')],
+  RU:[tr('러시아'),box('#fff')+box('#0039a6',6.67,6.67)+box('#d52b1e',13.33,6.67)],
+  TH:[tr('태국'),box('#a51931')+box('#f4f5f8',3.33,13.34)+box('#2d2a4a',6.67,6.66)],
+  TR:[tr('튀르키예'),box('#e30a17')+dot(11,10,5,'#fff')+dot(12.3,10,4,'#e30a17')+star(17.6,10,2.5,'#fff',-90)]
 };
 // 지도용 동그란 국기: 동그라미 안에 무늬가 들어오도록 자르는 범위를 따로 정함
 const ROUND={CN:'-2 -2.5 19 19',NP:'1 -3.5 27 27',MN:'0 0 30 20',TR:'4 0 20 20'};
@@ -453,23 +473,23 @@ const flag=id=>FLAG[id]?`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true
 // 가게 이름이나 카카오맵 업종에 나라 이름이 있으면 그 나라 국기
 const NAMED=[['VN',/베트남/],['CN',/중국|중식|중화/],['RU',/러시아/],['NP',/네팔/],['IN',/인도(?!네시아)/],['UZ',/우즈베/],['MN',/몽골/],['TH',/태국/],['TR',/튀르키예/]];
 const named=p=>NAMED.find(([,re])=>re.test(p.place_name+' '+p.category_name))?.[0];
-const FOOD={icon:'food',color:'#c2410c',km:[5,20]},ASIA={name:'아시아 마트',icon:'bag',color:'#7a4a1d',words:['아시아마트'],only:/슈퍼마켓|식품판매/,km:[5,20]};
+const FOOD={icon:'food',color:'#c2410c',km:[5,20]},ASIA={name:tr('아시아 마트'),icon:'bag',color:'#7a4a1d',words:['아시아마트'],only:/슈퍼마켓|식품판매/,km:[5,20]};
 // 나라: 인원이 많은 순 (교육부 2026, 팀 계산). 동네 추천에는 쓰지 않음
 const NATIONS=[
-  {id:'VN',name:'베트남',own:'Việt Nam',shops:[{...FOOD,name:'베트남 식당',words:['베트남음식','베트남식당','베트남쌀국수'],only:/베트남음식/},{...ASIA,words:['아시아마트','베트남식품']}]},
-  {id:'CN',name:'중국',own:'中国',shops:[{...FOOD,name:'중국 식당',words:['마라탕','양꼬치','훠궈'],only:/ 중식/},{...ASIA,name:'중국 식료품',words:['중국식품','중국마트','중국식품점']}]},
-  {id:'UZ',name:'우즈베키스탄',own:'Oʻzbekiston',shops:[{...FOOD,name:'중앙아시아·러시아 식당',words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
-  {id:'NP',name:'네팔',own:'नेपाल',shops:[{...FOOD,name:'네팔·인도 식당',words:['네팔음식','인도음식'],only:/인도음식|네팔/},ASIA]},
-  {id:'MN',name:'몽골',own:'Монгол',shops:[{...FOOD,name:'몽골 식당',words:['몽골음식','몽골식당'],only:/^음식점/},ASIA]},
-  {id:'ETC',name:'다른 나라',own:'Other',shops:[{...FOOD,name:'아시아 식당',words:['아시아음식'],only:/아시아음식/},ASIA]}
+  {id:'VN',name:tr('베트남'),own:'Việt Nam',shops:[{...FOOD,name:tr('베트남 식당'),words:['베트남음식','베트남식당','베트남쌀국수'],only:/베트남음식/},{...ASIA,words:['아시아마트','베트남식품']}]},
+  {id:'CN',name:tr('중국'),own:'中国',shops:[{...FOOD,name:tr('중국 식당'),words:['마라탕','양꼬치','훠궈'],only:/ 중식/},{...ASIA,name:tr('중국 식료품'),words:['중국식품','중국마트','중국식품점']}]},
+  {id:'UZ',name:tr('우즈베키스탄'),own:'Oʻzbekiston',shops:[{...FOOD,name:tr('중앙아시아·러시아 식당'),words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
+  {id:'NP',name:tr('네팔'),own:'नेपाल',shops:[{...FOOD,name:tr('네팔·인도 식당'),words:['네팔음식','인도음식'],only:/인도음식|네팔/},ASIA]},
+  {id:'MN',name:tr('몽골'),own:'Монгол',shops:[{...FOOD,name:tr('몽골 식당'),words:['몽골음식','몽골식당'],only:/^음식점/},ASIA]},
+  {id:'ETC',name:tr('다른 나라'),own:'Other',shops:[{...FOOD,name:tr('아시아 식당'),words:['아시아음식'],only:/아시아음식/},ASIA]}
 ];
 // 전체 보기: 나라별 검색을 한 번에. 여러 나라에 겹치는 가게는 베트남 국기(flagOf)
 const every=(i,o)=>({...o,km:[20],parts:NATIONS.filter(n=>FLAG[n.id]).map(n=>({...n.shops[i],id:n.id}))});
-NATIONS.push({id:'ALL',name:'전체 보기',own:'모든 나라',shops:[every(0,{...FOOD,name:'나라별 식당'}),every(1,{...ASIA,name:'나라별 식료품점'})]});
+NATIONS.push({id:'ALL',name:tr('전체 보기'),own:tr('모든 나라'),shops:[every(0,{...FOOD,name:tr('나라별 식당')}),every(1,{...ASIA,name:tr('나라별 식료품점')})]});
 const flagOf=p=>named(p)||(p.ids.size>1?'VN':FLAG[[...p.ids][0]]?[...p.ids][0]:null);
 // 편의시설: 광주 전체를 자료(data/shop.js)에서 한 번에 보여 줌. 카카오 검색은 45곳까지만 줌
-const COMMON=[['마트','cart','#0b7a4b'],['편의점','store','#7c3aed'],['빨래방','wash','#0e7490'],['약국','pill','#c2256b'],['은행','bank','#8a6100']]
-  .filter(([n])=>window.SHOP?.[n]).map(([name,icon,color])=>({name,icon,color,all:SHOP[name]}));
+const COMMON=[['마트','cart','#0b7a4b',tr('마트')],['편의점','store','#7c3aed',tr('편의점')],['빨래방','wash','#0e7490',tr('빨래방')],['약국','pill','#c2256b',tr('약국')],['은행','bank','#8a6100',tr('은행')]]
+  .filter(([n])=>window.SHOP?.[n]).map(([n,icon,color,name])=>({name,icon,color,all:SHOP[n]}));
 // 그 나라 출신이 운영한다는 근거가 있는 식당 (data/local.js)
 const locals=id=>id==='ALL'?Object.values(window.LOCAL||{}).flat():window.LOCAL?.[id]||[];
 const own=(k,p)=>k?.icon==='food'&&locals(nation?.id).find(o=>o.name===p.place_name);
@@ -483,8 +503,8 @@ let nation=null;try{nation=NATIONS.find(n=>n.id===localStorage.nation)||null}cat
 const shops=()=>[...(nation||NATIONS.at(-1)).shops,...COMMON];
 function start(){
   const S=$('#start'),n=nation||NATIONS.at(-1);
-  $('#nat').innerHTML=`<span class="face">${FLAG[n.id]?pin(n.id):'<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>'}</span><span>${FLAG[n.id]?n.name:'나라 고르기'}</span>`;
-  const f=$('#from span');f.textContent=nation?nation.id==='ALL'?n.own:n.name:'고르기 (선택)';f.className=nation?'set':'';
+  $('#nat').innerHTML=`<span class="face">${FLAG[n.id]?pin(n.id):'<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>'}</span><span>${FLAG[n.id]?n.name:tr('나라 고르기')}</span>`;
+  const f=$('#from span');f.textContent=nation?nation.id==='ALL'?n.own:n.name:tr('고르기 (선택)');f.className=nation?'set':'';
   S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b>${n.own}</b><small>${n.name}</small></span>`;
     b.onclick=()=>{nation=n;try{localStorage.nation=n.id}catch{}S.close();start();view.nation?.()};return b}));
   $('#nat').onclick=$('#from').onclick=()=>S.showModal();
@@ -493,11 +513,11 @@ function start(){
 start();
 // 아래 메뉴 다섯 개. 가운데 추천이 첫 화면이고, 나머지는 커뮤니티 기능이 들어올 자리
 const PAGES=[
-  ['home','홈','<path d="M4 11.5 12 4l8 7.5M6 10v10h12V10"/>'],
-  ['search','검색','<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'],
-  ['','추천','<path d="M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><path d="M9 10.2 12 7.5l3 2.7v3H9z"/>'],
-  ['alarm','알림','<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 21h4"/>'],
-  ['chat','메시지','<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/>']
+  ['home',tr('홈'),'<path d="M4 11.5 12 4l8 7.5M6 10v10h12V10"/>'],
+  ['search',tr('검색'),'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'],
+  ['',tr('추천'),'<path d="M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><path d="M9 10.2 12 7.5l3 2.7v3H9z"/>'],
+  ['alarm',tr('알림'),'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 21h4"/>'],
+  ['chat',tr('메시지'),'<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/>']
 ];
 $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}">${id?i:`<span class="main">${i}</span>`}<span>${name}</span></a>`}).join('');
 // 주소의 # 뒤로 화면을 정함: 없음=추천 시작, map=추천 지도, 나머지=커뮤니티
@@ -510,9 +530,12 @@ function route(){
   ['#bar','#tabs','aside','#stage'].forEach(q=>$(q).inert=page!=='map');
   $('#bar').open&&$('#bar').close();tabs();
 }
-$('#uni').innerHTML='<option value="">고르기</option>'+U.map(u=>`<option>${u.name}</option>`).join('');
+$('#uni').innerHTML=`<option value="">${tr('고르기')}</option>`+U.map(u=>`<option value="${u.name}">${full(u)}</option>`).join('');
 $('#uni').onchange=e=>{e.target.className=e.target.value?'set':'';$('#warn').hidden=true};
 $('#run').onclick=()=>{const u=U.find(u=>u.name===$('#uni').value);if(!u){$('#warn').hidden=false;return $('#uni').focus()}location.hash='map';pick(u)};
+// 언어: lang/list.js에 번역이 하나라도 있을 때만 보임. 나라와는 따로 고름
+if(window.LANGS?.length){$('#tongue').hidden=false;$('#lang').innerHTML=[['ko','한국어'],...LANGS].map(([id,name])=>`<option value="${id}">${name}</option>`).join('');$('#lang').value=lang;$('#lang').className='set';
+  $('#lang').onchange=e=>{try{localStorage.lang=e.target.value}catch{}location.reload()}}
 window.onhashchange=route;route();
 // 좁은 화면에서 안내문이 범례 바로 위에 오게 함
 new ResizeObserver(()=>$('#stage').style.setProperty('--lg',$('#legend').offsetHeight+'px')).observe($('#legend'));
@@ -531,13 +554,13 @@ function basic(msg){
     D.features.forEach(f=>{const e=mk('path',{class:'dong','fill-rule':'evenodd',d:polys(f).map(p=>p.map(r=>'M'+r.map(q=>P(...q).join()).join('L')+'Z').join('')).join('')},svg),c=shade(f);if(c)e.style.fill=c;mk('title',{},e).textContent=tripText(f,picked);e.onclick=()=>$('#msg').textContent=tripText(f,picked)});
     const used=[];
     U.forEach(u=>{
-      const [x,y]=P(u.lng,u.lat),r=W<500?5:7,g=mk('g',{class:'pin'+(u===picked?' on':'')},svg),w=short(u.name).length*12+4;
-      mk('title',{},g).textContent=`${u.name}, 유학생 ${u.students.toLocaleString()}명`;
+      const [x,y]=P(u.lng,u.lat),r=W<500?5:7,g=mk('g',{class:'pin'+(u===picked?' on':'')},svg),w=nick(u).length*(lang==='ko'?12:8)+4;
+      mk('title',{},g).textContent=tr`${full(u)}, 유학생 ${u.students.toLocaleString()}명`;
       const opt=[[r+4,4],[-r-4-w,4],[-w/2,-r-5],[-w/2,r+14],[r+4,16],[r+4,-8],[-r-4-w,16]].map(([a,b])=>[x+a,y+b-11,w,14]);
       const pins=U.filter(v=>v!==u).map(v=>{const[a,b]=P(v.lng,v.lat);return[a-r,b-r,2*r,2*r]});
       const ok=b=>b[0]>0&&b[0]+b[2]<W&&[...used,...pins].every(o=>b[0]+b[2]<o[0]||o[0]+o[2]<b[0]||b[1]+b[3]<o[1]||o[1]+o[3]<b[1]);
       const b=opt.find(ok)||opt[0];used.push(b);
-      mk('circle',{cx:x,cy:y,r},g);mk('text',{x:b[0],y:b[1]+11},g).textContent=short(u.name);
+      mk('circle',{cx:x,cy:y,r},g);mk('text',{x:b[0],y:b[1]+11},g).textContent=nick(u);
       g.onclick=()=>pick(u);
     });
     const pins=U.map(v=>{const[a,b]=P(v.lng,v.lat);return[a-8,b-8,16,16]});
@@ -547,7 +570,7 @@ function basic(msg){
       svg.insertBefore(g,svg.querySelector(d>13?'.pin':'.won,.pin'));
       mk('circle',{cx:x,cy:y,r:d/2},g);
       if(d===54)mk('text',{x,y:y-6,class:'s'},g).textContent=nameOf(o);
-      if(d>13)mk('text',{x,y:y+(d===54?11:5)},g).textContent=o.r[0]+(d===54?'만':'');
+      if(d>13)mk('text',{x,y:y+(d===54?11:5)},g).textContent=wonS(o.r[0],d===54?'만':'');
       mk('title',{},g).textContent=rentText(o);g.onclick=()=>show(o);
     });
     box.replaceChildren(svg);
@@ -562,18 +585,18 @@ function kakaoMap(){
   // 겹치는 원은 줄이고, 확대하면 다시 키움
   let wons=[],tags=[];
   const fit=()=>{const pr=map.getProjection(),at=(y,x)=>pr.containerPointFromCoords(LL(y,x));
-    const used=U.map(u=>{const p=at(u.lat,u.lng),w=tagW(short(u.name))+10;return[p.x-w/2,p.y-13,w,26]});
+    const used=U.map(u=>{const p=at(u.lat,u.lng),w=tagW(nick(u))+10;return[p.x-w/2,p.y-13,w,26]});
     [...wons].sort((a,b)=>(b[0].n===open)-(a[0].n===open)).forEach(([o,e,v])=>{const p=at(o.p[0],o.p[1]),d=fitSize(p.x,p.y,used);v.setZIndex(o.n===open?9:d===13?0:8);e.classList.toggle('num',d===32);e.classList.toggle('dot',d===13)});
     // 동 숫자: 이름과 숫자 → 숫자만 → 숨김. 확대하면 다시 나타남
     if(!tags.length)return;
-    const no=U.filter(u=>u===picked||mode==='time'&&!picked).map(u=>{const p=at(u.lat,u.lng),w=tagW(short(u.name))+10;return[p.x-w/2,p.y-13,w,26]});
+    const no=U.filter(u=>u===picked||mode==='time'&&!picked).map(u=>{const p=at(u.lat,u.lng),w=tagW(nick(u))+10;return[p.x-w/2,p.y-13,w,26]});
     tags.forEach(([f,e,v,t])=>{const p=at(...spotOf(f)),box=(w,h)=>[p.x-w/2,p.y-h/2,w,h],a=box(Math.max(f.properties.name.length*11,t.length*9)+6,34),b=box(t.length*9+4,20),big=!clash(a,no),ok=big||!clash(b,no);
       if(ok)no.push(big?a:b);e.classList.toggle('num',!big);e.classList.toggle('off',!ok)})};
   const paint=()=>{color();[...wons,...tags].forEach(w=>w[2].setMap(null));
     $('#map').classList.toggle('solo',!zone&&(mode==='part'||mode==='time'&&!!picked));
     tags=zone||mode==='rent'?[]:D.features.map(f=>[f,figure(f)]).filter(x=>x[1]).sort((a,b)=>a[1][1]-b[1][1]).map(([f,[t]])=>{const e=document.createElement('button');e.className='tag';e.innerHTML=`<small>${f.properties.name}</small>${t}`;e.title=tripText(f,picked);e.onclick=()=>enter(f);
       const [y,x]=spotOf(f);return[f,e,new K.CustomOverlay({map,position:LL(y,x),content:e,yAnchor:.5,zIndex:5,clickable:true}),t]});
-    wons=(zone||mode==='rent'?rents():[]).filter(o=>!zone||o.p[2]===zone.properties.code).map(o=>{const e=document.createElement('button');e.className='rent';e.innerHTML=`<small>${nameOf(o)}</small><span>${o.r[0]}만</span>`;e.title=rentText(o);e.setAttribute('aria-label',rentText(o));
+    wons=(zone||mode==='rent'?rents():[]).filter(o=>!zone||o.p[2]===zone.properties.code).map(o=>{const e=document.createElement('button');e.className='rent';e.innerHTML=`<small>${nameOf(o)}</small><span>${wonS(o.r[0],'만')}</span>`;e.title=rentText(o);e.setAttribute('aria-label',rentText(o));
       // 원 아래로 비치는 가게를 정확히 누르면 그 가게를 엶
       e.onclick=ev=>{const s=ev.detail&&document.elementsFromPoint(ev.clientX,ev.clientY).map(x=>x.closest('.shop')).find(x=>{const q=x?.getBoundingClientRect();return q&&ev.clientX>=q.left&&ev.clientX<=q.right&&ev.clientY>=q.top&&ev.clientY<=q.bottom});s?s.click():show(o,o.p[2]!==zone?.properties.code)};
       return[o,e,new K.CustomOverlay({map,position:LL(o.p[0],o.p[1]),content:e,yAnchor:.5,zIndex:0,clickable:true})]});view.mark()};
@@ -581,7 +604,7 @@ function kakaoMap(){
   K.event.addListener(map,'idle',fit);
   view.go=o=>enter(D.features.find(f=>f.properties.code===o.p[2]));
   D.features.forEach(f=>polys(f).forEach(p=>{const g=new K.Polygon({map,path:p.map(r=>r.map(([x,y])=>LL(y,x))),strokeWeight:1,strokeColor:'#1546c8',strokeOpacity:.55,fillColor:'#1546c8',fillOpacity:.04});areas.push([g,f]);K.event.addListener(g,'click',()=>{if(f===zone)return;if(open)show(null);enter(f)})}));
-  U.forEach(u=>{const e=document.createElement('button');e.className='mark';e.textContent=short(u.name);e.onclick=()=>pick(u);els.set(u,e);
+  U.forEach(u=>{const e=document.createElement('button');e.className='mark';e.textContent=nick(u);e.onclick=()=>pick(u);els.set(u,e);
     const o=new K.CustomOverlay({map,position:LL(u.lat,u.lng),content:e,yAnchor:.5,zIndex:1,clickable:true});e.over=o;b.extend(LL(u.lat,u.lng))});
   map.setBounds(b);
   view.paint=paint;
@@ -594,7 +617,7 @@ function kakaoMap(){
     const v=new K.LatLngBounds(),S=$('#shops');v.extend(LL(u.lat,u.lng));L.forEach(f=>v.extend(LL(...spotOf(f))));
     map.setBounds(v,Math.max(60,S.offsetTop+S.offsetHeight)+24,48,$('#map').clientWidth>760?48:$('#legend').offsetHeight+48,36);
   }
-  const hint=()=>mode==='rent'?'동을 누르면 크게 확대되고, 그 동의 편의시설이 모두 보여요':mode==='time'&&!picked?'대학교를 누르면 동마다 통학 시간이 나와요':'';
+  const hint=()=>mode==='rent'?tr('동을 누르면 크게 확대되고, 그 동의 편의시설이 모두 보여요'):mode==='time'&&!picked?tr('대학교를 누르면 동마다 통학 시간이 나와요'):'';
   view.mode=()=>{kind=null;search();view.shops();paint()};
   let kind=null,run=0,drawn=[],card=null,pins=[],spots=[],stock=new Map();
   const places=new K.services.Places(),say=t=>$('#msg').textContent=t;
@@ -604,7 +627,7 @@ function kakaoMap(){
   function face(k,p){
     const key=k.icon==='food'||k.icon==='bag',e=document.createElement('button');p.kind=k;p.flag=key?flagOf(p):null;
     e.className='shop'+(key?' key':'')+(own(k,p)?' own':'');e.style.setProperty('--c',k.color);e.innerHTML=`<span class="face">${p.flag?pin(p.flag):ico(k.icon)}</span><span class="name"></span>`;
-    e.lastChild.textContent=e.title=p.place_name;e.setAttribute('aria-label',`${k.name} ${p.place_name}${p.flag?`, ${FLAG[p.flag][0]} 국기`:''}`);e.onclick=()=>info(p);
+    e.lastChild.textContent=e.title=p.place_name;e.setAttribute('aria-label',`${k.name} ${p.place_name}${p.flag?', '+tr`${FLAG[p.flag][0]} 국기`:''}`);e.onclick=()=>info(p);
     return[p,e,new K.CustomOverlay({position:LL(p.y,p.x),content:e,yAnchor:.5,zIndex:6,clickable:true})];
   }
   // 편의시설은 화면 안에 있는 것만 그림
@@ -639,16 +662,16 @@ function kakaoMap(){
   const away=p=>Math.round(Math.hypot((p.y-picked.lat)*111000,(p.x-picked.lng)*90750));
   function info(p){
     closeCard();
-    const kind=p.kind,far=picked?` · ${short(picked.name)}에서 직선 ${away(p).toLocaleString()}m`:'',e=document.createElement('div'),b=document.createElement('b'),t=document.createElement('div'),x=document.createElement('button');
+    const kind=p.kind,far=picked?' · '+tr`${nick(picked)}에서 직선 ${away(p).toLocaleString()}m`:'',e=document.createElement('div'),b=document.createElement('b'),t=document.createElement('div'),x=document.createElement('button');
     e.className='card';b.textContent=p.place_name;t.textContent=(kind.all?kind.name:p.category_name.split(' > ').pop())+far;
-    x.textContent='×';x.setAttribute('aria-label','닫기');x.onclick=closeCard;e.append(b,t,x);
+    x.textContent='×';x.setAttribute('aria-label',tr('닫기'));x.onclick=closeCard;e.append(b,t,x);
     const more=document.createElement('div'),link=(href,text,to=more)=>{const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=text;to.append(a)},o=own(kind,p);
     more.className='more';
-    if(p.flag){b.insertAdjacentHTML('afterbegin',flag(p.flag));if(!o&&!named(p)){const w=document.createElement('p');w.textContent=`카카오맵 정보에 나라 이름이 없어 ${FLAG[p.flag][0]} 국기로 표시했어요.`;e.append(w)}}
-    if(o){const w=document.createElement('p');w.textContent=o.why+' ';link(o.url,`(${o.from})`,w);e.append(w)}
-    if(kind.all)link(`https://map.kakao.com/link/map/${encodeURIComponent(p.place_name.replace(/,/g,' '))},${p.y},${p.x}`,'카카오맵에서 위치 보기');
-    if(/^https?:\/\/place\.map\.kakao\.com\//.test(p.place_url))link(p.place_url.replace(/^http:/,'https:'),'카카오맵');
-    if(kind.icon==='food'){const q=encodeURIComponent;link(`https://www.google.com/maps/search/?api=1&query=${q(`${p.place_name} ${p.road_address_name||p.address_name}`)}`,'구글 지도 리뷰');link(`https://search.naver.com/search.naver?query=${q(`광주 ${p.place_name} 현지인 운영`)}`,'네이버 검색')}
+    if(p.flag){b.insertAdjacentHTML('afterbegin',flag(p.flag));if(!o&&!named(p)){const w=document.createElement('p');w.textContent=tr`카카오맵 정보에 나라 이름이 없어 ${FLAG[p.flag][0]} 국기로 표시했어요.`;e.append(w)}}
+    if(o){const w=document.createElement('p');w.textContent=tr(o.why)+' ';link(o.url,`(${tr(o.from)})`,w);e.append(w)}
+    if(kind.all)link(`https://map.kakao.com/link/map/${encodeURIComponent(p.place_name.replace(/,/g,' '))},${p.y},${p.x}`,tr('카카오맵에서 위치 보기'));
+    if(/^https?:\/\/place\.map\.kakao\.com\//.test(p.place_url))link(p.place_url.replace(/^http:/,'https:'),tr('카카오맵'));
+    if(kind.icon==='food'){const q=encodeURIComponent;link(`https://www.google.com/maps/search/?api=1&query=${q(`${p.place_name} ${p.road_address_name||p.address_name}`)}`,tr('구글 지도 리뷰'));link(`https://search.naver.com/search.naver?query=${q(`광주 ${p.place_name} 현지인 운영`)}`,tr('네이버 검색'))}
     e.append(more);
     card=new K.CustomOverlay({map,position:LL(p.y,p.x),content:e,yAnchor:1,zIndex:20,clickable:true});
   }
@@ -656,22 +679,22 @@ function kakaoMap(){
     if(zone)return fill();
     const id=++run,k=kind,u=picked;clear();$('#map').classList.toggle('busy',!!k&&(!!u||!!k.all));$('#map').classList.remove('dots');
     if(!k)return say(hint());
-    if(k.all){spots=k.all.map(([y,x,place_name])=>({k,p:{place_name,y,x},at:LL(y,x)}));tidy();return say(`광주 전체 ${k.name} ${k.all.length.toLocaleString()}곳 · 동을 누르면 그 동만 보여요`)}
-    if(!u)return say('먼저 대학교를 고르세요.');
-    say('찾는 중…');
+    if(k.all){spots=k.all.map(([y,x,place_name])=>({k,p:{place_name,y,x},at:LL(y,x)}));tidy();return say(tr`광주 전체 ${k.name} ${k.all.length.toLocaleString()}곳 · 동을 누르면 그 동만 보여요`)}
+    if(!u)return say(tr('먼저 대학교를 고르세요.'));
+    say(tr('찾는 중…'));
     const c=LL(u.lat,u.lng);
     const show=(km,found,more,hid)=>{
       const area=new K.Circle({map,center:c,radius:km*1000,strokeWeight:2,strokeColor:k.color,strokeOpacity:.7,fillColor:k.color,fillOpacity:.05});
       drawn.push(area);map.setBounds(area.getBounds());
       found.forEach(p=>{const f=face(k,p);f[2].setMap(map);drawn.push(f[2]);pins.push(f)});
       tidy();
-      const where=`${short(u.name)} 직선 ${km}km 안 ${k.name}`;
+      const where=tr`${nick(u)} 직선 ${km}km 안 ${k.name}`;
       const n=found.filter(p=>own(k,p)).length,by=k.parts?Object.keys(FLAG).map(f=>[FLAG[f][0],found.filter(p=>p.flag===f).length]).filter(x=>x[1]).map(x=>x.join(' ')).join(', '):'';
-      say(!found.length?`${where}: ${hid?'프랜차이즈·지점을 빼면 남는 곳이 없습니다.':'카카오맵에서 검색된 곳이 없습니다.'}`:`${where}: `+(more?`가까운 ${found.length}곳만 표시`:`${found.length}곳`)+(by?` (${by})`:'')+(hid?` · 프랜차이즈·지점 ${hid}곳은 뺐어요`:'')+(n?` · 노란 테두리 ${n}곳은 현지인 운영으로 소개된 식당`:''));
+      say(!found.length?`${where}: ${hid?tr('프랜차이즈·지점을 빼면 남는 곳이 없습니다.'):tr('카카오맵에서 검색된 곳이 없습니다.')}`:`${where}: `+(more?tr`가까운 ${found.length}곳만 표시`:tr`${found.length}곳`)+(by?` (${by})`:'')+(hid?' · '+tr`프랜차이즈·지점 ${hid}곳은 뺐어요`:'')+(n?' · '+tr`노란 테두리 ${n}곳은 현지인 운영으로 소개된 식당`:''));
     };
     const look=i=>find(k,c,k.km[i]*1000,(L,more,hid)=>{
       if(id!==run)return;
-      if(!L)return say('가게를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
+      if(!L)return say(tr('가게를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.'));
       if(!L.length&&k.km[i+1])return look(i+1);
       show(k.km[i],L,more,hid);
     });
@@ -729,7 +752,7 @@ function kakaoMap(){
   function tell(){
     const L=shops().filter(k=>!kind||k===kind),wait=L.some(k=>!stock.has(k)),bad=L.filter(k=>stock.get(k)===null).map(k=>k.name);
     const {gu,name,code}=zone.properties,t=trip(zone,picked),v=part(code);
-    say(`${gu} ${name}${t?` · ${short(picked.name)}까지 ${t[1]} 약 ${t[0]}분${t[3]?' (도보권)':''}`:''}${v?` · 외국인 비율 ${v[0].toFixed(1)}%`:''} · ${kind?kind.name:'가게'} ${spots.length}곳`+(wait?' · 식당 찾는 중…':'')+(bad.length?` · ${bad.join(', ')}: 불러오지 못했어요`:''));
+    say(`${gu} ${name}${t?' · '+tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?` (${tr('도보권')})`:''):''}${v?' · '+tr`외국인 비율 ${v[0].toFixed(1)}%`:''} · ${tr`${kind?kind.name:tr('가게')} ${spots.length}곳`}`+(wait?' · '+tr('식당 찾는 중…'):'')+(bad.length?' · '+tr`${bad.join(', ')}: 불러오지 못했어요`:''));
   }
   view.shops=()=>{
     const L=shops(),B=$('#shops'),at=[...B.children].indexOf(document.activeElement);
@@ -738,7 +761,7 @@ function kakaoMap(){
     const mk=(html,on,go,color)=>{const b=document.createElement('button');b.innerHTML=html;if(color)b.style.setProperty('--c',color);if(on!==null)b.setAttribute('aria-pressed',on);b.onclick=go;return b};
     const num=k=>zone&&stock.get(k)?` <small>${stock.get(k).length}</small>`:'',set=k=>()=>{kind=kind===k?null:k;view.shops();search()};
     const list=L.map(k=>mk(ico(k.icon)+k.name+num(k),k===kind,set(k),k.color));
-    if(zone){const back=mk(picked?`← ${short(picked.name)} 주변`:'← 광주 전체',null,view.leave);back.className='back';list.unshift(back,mk(`모두 <small>${L.reduce((s,k)=>s+(stock.get(k)?.length||0),0)}</small>`,!kind,()=>{kind=null;view.shops();search()},'#1d4ed8'))}
+    if(zone){const back=mk(picked?tr`← ${nick(picked)} 주변`:tr('← 광주 전체'),null,view.leave);back.className='back';list.unshift(back,mk(`${tr('모두')} <small>${L.reduce((s,k)=>s+(stock.get(k)?.length||0),0)}</small>`,!kind,()=>{kind=null;view.shops();search()},'#1d4ed8'))}
     B.replaceChildren(...list);B.children[at]?.focus({preventScroll:true});
     $('#stage').style.setProperty('--under',(B.offsetHeight?B.offsetTop+B.offsetHeight+12:58)+'px');
   };
@@ -749,12 +772,12 @@ function kakaoMap(){
   if(picked)view.select(picked);else{paint();say(hint())}
 }
 const key=(window.KAKAO_JS_KEY||'').trim();
-if(!key)basic('카카오 키가 없어 동 경계 지도로 보여 줍니다.');
+if(!key)basic(tr('카카오 키가 없어 동 경계 지도로 보여 줍니다.'));
 else{
   const s=document.createElement('script');
   s.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&libraries=services`;
   s.onload=()=>kakao.maps.load(kakaoMap);
-  s.onerror=()=>basic('카카오 지도를 불러오지 못했습니다. JavaScript 키와 등록한 웹 주소를 확인하세요.');
+  s.onerror=()=>basic(tr('카카오 지도를 불러오지 못했습니다. JavaScript 키와 등록한 웹 주소를 확인하세요.'));
   document.head.append(s);
 }
 </script>
