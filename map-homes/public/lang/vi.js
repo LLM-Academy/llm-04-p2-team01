@@ -519,5 +519,6 @@ window.TEXT={
  "월세+관리비 {0} 이하, 보증금 {1} 이하, 학교까지 {2}분 이내, 침대 있는 방": "Tiền thuê và phí quản lý tổng cộng dưới {0}, tiền cọc dưới {1}, đến trường trong {2} phút, có giường",
  "월세+관리비 {0} 이하, 보증금 {1} 이하, 학교까지 {2}분 이내, {3} 안에 입주해서 6개월 계약할 방": "Tiền thuê và phí quản lý tổng cộng dưới {0}, tiền cọc dưới {1}, đến trường trong {2} phút, vào ở trong {3}, thuê 6 tháng",
  "월세+관리비 {0} 이하, 보증금 {1} 이하, 학교까지 {2}분 이내, 분리형 주방이 있는 방": "Tiền thuê và phí quản lý tổng cộng dưới {0}, tiền cọc dưới {1}, đến trường trong {2} phút, có bếp riêng",
- "학교까지 30분 이내, 침대 있는 방": "Đến trường trong 30 phút, có giường"
+ "학교까지 30분 이내, 침대 있는 방": "Đến trường trong 30 phút, có giường",
+ "준비 중": "Sắp có"
 };

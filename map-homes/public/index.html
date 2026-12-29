@@ -214,7 +214,8 @@ body[data-pane=list] #cheap .fakes{border-radius:10px}
 #start p{margin:6px 0 16px;color:var(--dim);font-size:14px}
 #start div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #start button{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:none;text-align:left;cursor:pointer}
-#start button:hover{background:var(--up)}
+#start button:enabled:hover{background:var(--up)}
+#start button:disabled{opacity:.5;cursor:not-allowed}
 #start button[aria-pressed=true]{border-color:var(--blue);background:#e8f5fd}
 #start button .flag{flex:none;width:33px;height:22px;border-radius:3px}
 #start button:last-child{grid-column:1/-1}
@@ -289,7 +290,12 @@ const SPEAK={VN:'vi',CN:'zh-Hans',UZ:'uz',NP:'ne',MN:'mn',ETC:'en'};
 const langOf=id=>SPEAK[id]&&[SPEAK[id],'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko';
 // 아직 나라를 고르지 않았으면 브라우저 언어를 따름(번역이 있는 말이 아니면 영어)
 const browser=()=>{const n=navigator.language||'ko';return n.startsWith('ko')?'ko':[n.slice(0,2),'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko'};
+// 화면 번역(LANGS)이 있는 말만 씀. 번역이 아직 없는 나라는 고를 수 없고, 전에 골라 둔 것도 지움. lang/언어.js를 넣으면 저절로 열림
+const usable=l=>!l||l==='ko'||!window.LANGS||LANGS.some(x=>x[0]===l);
+try{if(!usable(SPEAK[localStorage.nation]))localStorage.removeItem('nation')}catch{}
 let lang='ko';try{lang=localStorage.nation?langOf(localStorage.nation):browser()}catch{}
+// 적은 말 l에 답할 언어. 비어 있으면 화면 언어 그대로. 아직 안 되는 말이면 화면 언어로, 한국어 화면에서는 영어로
+const answerIn=l=>usable(l)?l===lang?'':l||'':lang==='ko'?'en':'';
 if(lang!=='ko')document.write(`<script src="lang/${lang}.js"><\/script>`);
 </script>
 <script src="data/dong.js"></script>
@@ -540,7 +546,7 @@ let nation=null;try{nation=NATIONS.find(n=>n.id===localStorage.nation)||null}cat
 const shops=()=>[...(nation||NATIONS.at(-1)).shops,...COMMON];
 function start(){
   const S=$('#start');
-  S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
+  S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.disabled=!usable(n.lang);b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${b.disabled?tr('준비 중'):(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
     b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;ok=1}catch{}S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();later('nation');cheap();window.myBox?.()};return b}));
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
 }
