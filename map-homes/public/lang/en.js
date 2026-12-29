@@ -457,6 +457,7 @@ window.TEXT={
  "{0} 안에": "By end of {0}",
  "{0}: 자료가 없어서 반영하지 못했어요.": "{0}: we have no data for this, so it was not used.",
  "{0} 검색 기록 지우기": "Delete search: {0}",
+ "추가 조건: {0}": "Added: {0}",
  "그 나라 말로 상담되는 매물은 조금 앞에 나와요.": "Rooms with help in your language are shown slightly earlier.",
  "새 검색": "New search",
  "어떤 방을 찾으세요?": "What kind of room do you want?",

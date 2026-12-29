@@ -457,6 +457,7 @@ window.TEXT={
  "{0} 안에": "Trong {0}",
  "{0}: 자료가 없어서 반영하지 못했어요.": "{0}: chưa có dữ liệu nên không áp dụng được.",
  "{0} 검색 기록 지우기": "Xóa tìm kiếm: {0}",
+ "추가 조건: {0}": "Thêm: {0}",
  "그 나라 말로 상담되는 매물은 조금 앞에 나와요.": "Phòng có tư vấn bằng tiếng nước bạn sẽ hiện sớm hơn một chút.",
  "새 검색": "Tìm mới",
  "어떤 방을 찾으세요?": "Bạn muốn tìm phòng như thế nào?",
