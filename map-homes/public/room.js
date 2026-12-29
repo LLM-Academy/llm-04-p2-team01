@@ -124,21 +124,17 @@ let order='fit';
 // 검색 결과의 첫 세 매물: 기준마다 하나씩. 앞에서 뽑힌 집은 빼고 고름. [이름, 비교, 카드에 적을 근거]
 // 1 가격(월세+관리비), 2 거리(대학교를 안 골랐으면 보증금), 3 바로 살기(오늘 입주할 수 있는 집 가운데 있으면 좋은 것, 그다음 가구·가전이 많은 집. 오늘 입주할 집이 없으면 나머지에서 고르고 입주일을 적음). 넓은 순이나 새 건물 순을 말했으면 3은 그것
 const cost=o=>o.rent+o.fee,nowIn=o=>o.from<=today(),LIVE=['bed','desk','closet','fridge','washer','aircon','induction','microwave'],count=(L,o)=>L.filter(id=>yes(id,o)).length;
-// 네 번째 값: 가장 좋은 집과 이만큼만 차이 나면 비슷한 집으로 봄(월세+관리비 5만원, 통학 5분, 보증금 100만원, 가구·가전 1가지). "제일 싼 곳"처럼 순서를 콕 집어 말했으면 차이를 두지 않음
 const AIMS=()=>[
-  ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep,o=>tr`월세+관리비 ${won(cost(o))}`,(o,b)=>cost(o)-cost(b)<=(order==='cheap'?0:5)],
-  picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b),o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''},(o,b)=>order!=='near'&&(tripTo(o)?.[0]??999)-(tripTo(b)?.[0]??999)<=5]
-    :['보증금 우선',(a,b)=>a.dep-b.dep||cost(a)-cost(b),o=>tr`보증금 ${won(o.dep)}`,(o,b)=>o.dep-b.dep<=100],
+  ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep,o=>tr`월세+관리비 ${won(cost(o))}`],
+  picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b),o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
+    :['보증금 우선',(a,b)=>a.dep-b.dep||cost(a)-cost(b),o=>tr`보증금 ${won(o.dep)}`],
   order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
-    :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||count(LIVE,b)-count(LIVE,a)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`,(o,b)=>nowIn(o)===nowIn(b)&&count([...wants],o)===count([...wants],b)&&count(LIVE,b)-count(LIVE,o)<=1]
+    :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||count(LIVE,b)-count(LIVE,a)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`]
 ];
 // 바란 분위기의 후기가 있으면 그런 집 안에서 기준마다 고름(felt). 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준. 맞는 집이 3개가 안 되면 대안으로 채움(instead)
-// avoid: 앞선 검색에서 보여 준 매물 → 몇 번째 검색이었는지(search.js의 seek). 비슷한 집이 여럿이면 아직 안 보여 준 집, 그다음 오래전에 보여 준 집을 고름. 그래야 조건을 바꿨을 때 같은 세 집만 나오지 않음
-let avoid=new Map();
-const fresher=(S,A)=>S.filter(o=>o===S[0]||felt(o)===felt(S[0])&&A[3]?.(o,S[0])).reduce((a,b)=>(avoid.get(b.id)||0)<(avoid.get(a.id)||0)?b:a,S[0]);
 function trio(L){
   if(L.length<FEW&&window.HOMES?.length)return instead(L);
-  const aim=new Map();for(const A of AIMS()){const o=fresher(L.filter(o=>!aim.has(o)).sort((a,b)=>felt(b)-felt(a)||A[1](a,b)||a.id-b.id),A);if(o)aim.set(o,A)}
+  const aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>felt(b)-felt(a)||A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
   return{aim,L:[...aim.keys(),...L.filter(o=>!aim.has(o))]};
 }
 // ---- 맞는 매물이 3개가 안 될 때: 모자라는 만큼 조건을 조금 바꾼 대안으로 채워 늘 3개를 보여 줌(README '대안 매물') ----

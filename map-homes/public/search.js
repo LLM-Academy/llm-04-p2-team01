@@ -74,13 +74,9 @@ let query='',missed=[],byAI=true,told='',turn=0; // told: 결과를 번역해 �
 const want=$('#want');
 // 대학교는 내 정보에서만 정함. 아직 없으면 결과 대신 내 정보로 보냄(검색창에도 그렇게 적혀 있음, hintBox)
 const noUni=()=>!my.uni,toMe=()=>{location.hash='me'};
-// 앞선 검색에서 보여 준 매물. before: 적은 말 → 그때까지 보여 준 매물(같은 말로 다시 찾으면 같은 결과가 나오게)
-const seen=new Map(),before=new Map();
 async function seek(text){
   if(noUni())return toMe();
-  text=text.trim();if(window.sought)picks.L?.slice(0,FEW).forEach(o=>seen.set(o.id,turn+1));
-  if(!before.has(text))before.set(text,new Map(seen));avoid=before.get(text);
-  const id=++turn,eg=examples().find(e=>e.text===text);want.value=query=text;window.wide=false;asked=window.sought=true;missed=[];told='';byAI=true;
+  text=text.trim();const id=++turn,eg=examples().find(e=>e.text===text);want.value=query=text;window.wide=false;asked=window.sought=true;missed=[];told='';byAI=true;
   open=null;baseline();adds.clear();swap={base:'',to:{}};plusNote=plusText='';if($('#more3'))$('#more3').value='';plusTurn++;$('#picks').className='busy';
   if(location.hash!=='#list')location.hash='list';
   if(text){
@@ -338,10 +334,10 @@ function mePage(){
 }
 // ---- 시작 ----
 const hintBox=()=>{const on=document.body.dataset.page==='start';want.readOnly=noUni();want.placeholder=tr(noUni()?'내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.':on?'예: 월세 40만원 이하, 침대 있는 방':'다시 검색하기')};
-window.seekState=()=>({query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:[...adds],plusText,swap,avoid:[...avoid]});
+window.seekState=()=>({query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:[...adds],plusText,swap});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent()}else if(document.body.dataset.page==='map')want.value=query});
 MINE.gender(my.gender);
-if(kept?.seek){const k=kept.seek;query=k.query;missed=k.missed;byAI=k.byAI;told=answerIn(k.told);k.wants.forEach(w=>YES[w]&&wants.add(w));(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));plusText=k.plusText||'';(k.adds||[]).forEach(([id,v])=>ADD[id]||YES[id]||VAL[id]?adds.set(id,v):0);swap=k.swap||swap;avoid=new Map(k.avoid);before.set(query,avoid);window.sought=k.sought;want.value=onMap()||asked?query:''}
+if(kept?.seek){const k=kept.seek;query=k.query;missed=k.missed;byAI=k.byAI;told=answerIn(k.told);k.wants.forEach(w=>YES[w]&&wants.add(w));(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));plusText=k.plusText||'';(k.adds||[]).forEach(([id,v])=>ADD[id]||YES[id]||VAL[id]?adds.set(id,v):0);swap=k.swap||swap;window.sought=k.sought;want.value=onMap()||asked?query:''}
 else baseline();
 myBox();recent();hintBox();refresh();dock();
 if(document.body.dataset.page==='me')mePage();
