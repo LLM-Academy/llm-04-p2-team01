@@ -17,7 +17,8 @@ if (top === self) {
     top.location.href = data.url;
   }, true);
   // 챗봇은 사이트 것 하나만 씀. 여기 채팅 칸은 숨기고, 글 찾기(로그인하면 AI 답변)만 빌려줌
-  window.townReady = () => status !== 'loading';
+  // app.js가 늦게 오면 status가 브라우저의 빈 window.status라서, 끝난 상태인지 확인
+  window.townReady = () => ['ready', 'error'].includes(status);
   // ai: AI 답변도 쓸지. 돌려주는 값: 안내 글(notes)과 찾은 글(posts)
   window.askTown = async (text, ai) => {
     const box = document.createElement('template');
