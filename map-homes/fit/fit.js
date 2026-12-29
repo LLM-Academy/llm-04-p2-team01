@@ -47,17 +47,18 @@ if (top === self) {
   // 챗봇은 사이트 것 하나만 씀. 여기 채팅 칸은 숨기고, 글 찾기(로그인하면 AI 답변)만 빌려줌
   // app.js가 늦게 오면 status가 브라우저의 빈 window.status라서, 끝난 상태인지 확인
   window.townReady = () => ['ready', 'error'].includes(status);
-  // ai: AI 답변도 쓸지. 돌려주는 값: 안내 글(notes)과 찾은 글(posts)
-  window.askTown = async (text, ai) => {
+  // ai: AI 답변도 쓸지. given: 동네 추천이 이미 찾은 글 {answer, posts}. 돌려주는 값: 안내 글(notes)과 찾은 글(posts)
+  window.askTown = async (text, ai, given) => {
     const box = document.createElement('template');
     const member = !!me && !(typeof guest !== 'undefined' && guest);
     if (status === 'error') return null;
-    box.innerHTML = ai && member ? await aiResult(text) : wordResult(text, ai && db ? 'aiLogin' : '');
+    box.innerHTML = given ? await aiResult(text, given) : ai && member ? await aiResult(text) : wordResult(text, ai && db ? 'aiLogin' : '');
     return {
       notes: [...box.content.querySelectorAll('p')].map((p) => p.textContent),
       posts: [...box.content.querySelectorAll('.hit')].map((b) => ({ id: b.dataset.post, by: `${b.querySelector('b').textContent} · ${b.querySelector('small').textContent}`, text: b.querySelector('.hit-text').textContent })),
     };
   };
+  window.loginTown = () => { if (!me || (typeof guest !== 'undefined' && guest)) showDialog('login'); };
   // 찾은 글로 가기: 원래 채팅 칸의 글 버튼을 누른 것과 같게
   window.openTown = (id) => {
     const b = document.createElement('button');

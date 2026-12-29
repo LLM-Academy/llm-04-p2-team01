@@ -83,8 +83,10 @@ const VAL={
   time:[v=>tr`통학 ${v}분 이내`,(o,v)=>!picked||(tripTo(o)?.[0]??999)<=v],
   talk:[v=>tr`${tr(TALK[v][0])} 상담 가능`,(o,v)=>o.talk.includes(v)],
   house:[v=>nameIn(KINDS,v),(o,v)=>kindOf(o)===v],
-  place:[v=>v,(o,v)=>[o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
+  safe:[()=>tr('보안이 좋은 집'),o=>SECURE.some(k=>yes(k,o))], // 공동현관 잠금이나 CCTV 가운데 하나만 있어도 맞음
+  place:[v=>v,(o,v)=>[o.town,o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
 };
+const SECURE=['lock','cctv'];
 const today=()=>{const d=new Date;return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 // 챗봇으로 더한 조건. id → 값(있다/없다 조건은 true)
 const extra=new Map();
@@ -101,7 +103,9 @@ const VOICES={quiet:['조용하다는 후기','시끄럽다는 후기'],night:['
 const feels=new Set(),voices=(o,k)=>(window.VOICE||[]).filter(v=>v.tags[k]&&(v.home===o.id||v.town===o.town));
 // 1: 좋은 후기, -1: 나쁜 후기, 0: 후기가 없거나 반반. 그 집에 살았던 사람의 후기가 있으면 그것만 봄
 const heard=(o,k)=>{const L=voices(o,k),own=L.find(v=>v.home===o.id);return own?own.tags[k]:Math.sign(L.reduce((s,v)=>s+v.tags[k],0))};
-const felt=o=>[...feels].reduce((s,k)=>s+heard(o,k),0);
+// 커뮤니티 글에서 찾은 근거 {posts:[{id, place, fit, why, sample}]}. story.js가 채움
+let tale=null;
+const felt=o=>[...feels].reduce((s,k)=>s+heard(o,k),0)+(tale?taleAt(o):0); // tale: 로그인한 사람이 커뮤니티 글에서 찾은 것(story.js)
 // 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈
 // 통학은 5분이면 만점, 60분이면 0점. 돈은 한도(없으면 80만원)보다 쌀수록 높음. 고른 나라 말로 상담되면 3점을 더함
 function score(o){

@@ -1,4 +1,4 @@
-// 챗봇 두 개(지도, 커뮤니티). 정해 둔 말(room.js)은 여기서 바로 읽고, 지도에서 못 읽은 말은 AI(search.js의 understand)에 물어봄. 맨 아래에 자동 번역
+// 챗봇 두 개(지도, 커뮤니티). 정해 둔 말(room.js)은 여기서 바로 읽고, 지도에서 못 읽은 말은 AI(search.js의 understand)에, 매물 자료에 없는 바람은 커뮤니티 글(story.js)에 물어봄. 맨 아래에 자동 번역
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').normalize('NFC');
 const MONEY='(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d,]*\\d|\\s*(?:개월|개|평|층|분|년|월|일|인|번|min|month|m2|m²|㎡|phut|thang|year|people|nguoi)|(?<=\\d{3})\\s*m\\b)\\s*(만|k\\b|m\\b|nghin|million|trieu)?\\s*(?:원|won)?';
 const toMan=(n,u)=>{n=+n.replace(/,/g,'');return u==='만'?n:u==='k'||u==='nghin'?n/10:u?n*100:n>=10000?n/10000:n};
@@ -162,10 +162,12 @@ function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n)
 // 읽은 조건을 화면에 반영. did: 더한 조건, off: 뺀 조건
 function apply(r){
   const did=[],off=[];
-  if(r.reset){session='';extra.clear();wants.clear();order='fit';limit=Infinity;forms.clear();limits();kinds();slide('fee',Infinity);slide('dep',Infinity);off.push(tr('모든 조건'))}
+  if(r.reset){session='';extra.clear();wants.clear();feels.clear();adds.clear();tale=null;order='fit';limit=Infinity;forms.clear();limits();kinds();slide('fee',Infinity);slide('dep',Infinity);off.push(tr('모든 조건'))}
   if(r.uni&&r.uni!==picked){pick(r.uni);did.push(nick(r.uni))}else if(r.uni)did.push(nick(r.uni));
   if(r.forms){forms.clear();r.forms.forEach(f=>forms.add(f));kinds();forms.size?FORMS.forEach(f=>forms.has(f[0])&&did.push(f[1])):off.push(tr('방 구조'))}
   [['fee','월세'],['dep','보증금']].forEach(([k,n])=>{if(r[k]===undefined)return;slide(k,r[k]);r[k]<Infinity?did.push(k==='fee'?tr`월세 ${won(r[k])} 이하`:tr`보증금 ${won(r[k])} 이하`):off.push(tr(n))});
+  // 통학 시간은 하나만 둠: 새로 말한 것이 앞의 것을 대신함
+  if(r.set.has('time'))limit=Infinity,limits();else if(r.limit!==undefined)extra.delete('time');
   if(r.limit!==undefined){limit=r.limit;limits();limit<Infinity?did.push(tr(limit+'분 이내')):off.push(tr('통학 시간'))}
   if(r.order){order=r.order;did.push(tr(ORDER[order][0]))}
   r.del.forEach(id=>{if(extra.has(id)){off.push(nameOfCond(id,extra.get(id)));extra.delete(id)}});
@@ -277,7 +279,7 @@ function hear(text,shown){
     return bot(tr('대학까지 걸리는 시간을 보려면 먼저 대학교를 골라 주세요.'),row(U.map(u=>chip(nick(u),()=>hear(`${nick(u)} ${text}`)))))}
   say(r.hits);
   const what=apply(r),all=/평균|average|trung binh/.test(t),count=/몇\s*(?:개|곳)|how many|bao nhieu (?:phong|nha)|보여|찾아|추천|매물|show|find|list|\btim\b/.test(t);
-  if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();return reply(r,what,{all,miss})}
+  if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();const m=miss.length&&member();reply(r,what,{all,miss:m?[]:miss});return m?void dream(shown||text,miss):undefined}
   guess(shown||text,miss);
 }
 // 정해 둔 말로 못 읽은 말은 AI에 물어봄. 그래도 조건이 없으면 예시를 보여 줌
@@ -285,8 +287,9 @@ async function guess(text,miss){
   const id=job,d=bot(tr('AI가 읽는 중이에요…')),at=who,g=await window.understand?.(text);
   d.remove();if(id!==job||at!==who)return save(at);
   const what=g?.ai?apply(g):{did:[],off:[]};g?.wants.forEach(w=>{if(!extra.has(w)){wants.add(w);what.did.push(tr`${tr(YES[w][0])} (있으면 좋음)`)}});
-  if(what.did.length||what.off.length){refresh();return reply(g,what,{miss:g.unknown})}
+  if(what.did.length||what.off.length){refresh();const m=g.unknown.length&&member();reply(g,what,{miss:m?[]:g.unknown});return m?void dream(text,g.unknown):undefined}
   const lost=[...new Set([...miss,...(g?.unknown||[])])];
+  if(lost.length&&member())return void dream(text,lost);
   bot(lost.length?tr`${lost.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']));
 }
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음

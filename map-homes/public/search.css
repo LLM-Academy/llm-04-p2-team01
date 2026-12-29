@@ -44,26 +44,12 @@ body[data-page=start] #seek button{right:12px;bottom:12px;width:46px;height:46px
 #recent .one .x{flex:none;width:44px;color:var(--dim);font-size:18px;text-align:center}
 /* 결과 */
 #picks,#near,body[data-pane=list] :is(#picks,#near):empty{display:none}
-/* 추천 매물에 더 바라는 점 */
-#plus{max-width:760px;margin:14px 16px 6px;padding:14px 16px;border-radius:16px;background:var(--tint)}
-body:not([data-pane=list]) #plus{display:none}
-#plus form{display:flex;flex-wrap:wrap;gap:8px}
-#plus label{flex:1 0 100%;font-weight:800}
-#plus input{flex:1;min-width:0;height:44px;padding:0 14px;border:1px solid #8b98a5;border-radius:22px;background:#fff;font-size:16px}
-#plus form button{flex:none;height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--text);color:#fff;font-weight:700;cursor:pointer}
-#plus p{margin:10px 0 0;font-size:14px}
-#plus .sum{font-weight:700}
+/* 결과에서 더한 조건에 맞는지 */
 body[data-pane=list] #cheap li:has(.check){align-content:start}
 #cheap .check b{display:inline;margin-right:4px;font-size:14px}
 .check{padding:10px 16px 14px;border-top:1px solid var(--line);font-size:14px}
 .check p{margin:0 0 4px}
 .check .yes b{color:#0b7a4b}
-.check .no b{color:#b91c1c}
-.check .dim{color:var(--dim)}
-.check .swap{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--tint)}
-.check .swap p{margin-bottom:8px}
-body[data-pane=list] #cheap .check button{display:block;width:auto;min-height:36px;padding:6px 14px;border:1px solid var(--link);border-radius:18px;background:var(--link);color:#fff;font-weight:700;text-align:left}
-body[data-pane=list] #cheap .check button.undo{margin-top:8px;padding:0;min-height:30px;border:0;background:none;color:var(--link)}
 body[data-pane=list] :is(#picks,#near){display:block;padding:14px 16px 4px}
 body[data-pane=list] #near{padding:0 16px 24px}
 #picks.busy~*{display:none!important}
@@ -92,6 +78,9 @@ body[data-pane=list] #cheap li:has(.voice){align-content:start}
 #cheap .voice small{display:inline;color:var(--dim);font-size:13px}
 .voice q{display:block;margin-top:2px}
 .voice .dim{color:var(--dim);font-size:13px}
+body[data-pane=list] #cheap .voice .clue{margin-top:8px;padding:0 0 0 10px;border-left:3px solid #0b7a4b;color:var(--text);font-weight:500}
+body[data-pane=list] #cheap .voice .clue.no{border-left-color:#b91c1c}
+.clue :is(small,span){display:block!important}
 body[data-pane=list] #cheap .voice button{display:block;width:auto;min-height:32px;padding:0;border:0;background:none;color:var(--link);font-weight:700;text-align:left}
 /* 조금만 양보하면 더 좋은 집 */
 .offer{margin:4px 0 20px;padding:14px 16px;border-radius:16px;background:var(--tint)}

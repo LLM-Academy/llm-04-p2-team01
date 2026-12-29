@@ -315,7 +315,7 @@ aside{border:0}
 <form id="ask2"><textarea id="say" rows="1" autocomplete="off" maxlength="300" enterkeyhint="send" aria-label="찾는 것을 적어 주세요"></textarea><button aria-label="보내기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></section>
 <aside>
 <button type="button" id="grip" aria-label="매물 창 크기 바꾸기"></button>
-<div id="roll"><div id="picks"></div><section id="plus" aria-label="더 바라는 점" hidden></section><ul id="cheap"></ul><div id="near"></div></div>
+<div id="roll"><div id="picks"></div><ul id="cheap"></ul><div id="near"></div></div>
 <details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p data-ko>매물: 시험용으로 만든 가짜 데이터(실제 집이 아님) · 유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국·헬스장·스터디카페(독서실 포함): <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 외국인 친화병원: <a href="https://www.studyingwangju.kr/58/pageview.do">스터디인광주</a>(2026.12.28 확인), 전체 안내는 <a href="https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68">광주시</a> · 공원: <a href="https://www.data.go.kr/data/15012890/standard.do">전국도시공원정보표준데이터</a>(2025.2~2026.8, 아직 만들지 않은 공원이 섞여 있을 수 있음) · 도서관: <a href="https://www.data.go.kr/data/15013109/standard.do">전국도서관표준데이터</a>의 공공도서관(2026.7~11) · 은행, 큰 공원의 가장자리: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 나라별 외국인 수: 구는 <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>(2026.9), 광산구의 동은 <a href="https://www.data.go.kr/data/15050551/fileData.do">광산구</a>(2026.7.22) · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 자동 번역: Google Gemini(다른 언어로 챗봇에 적은 말과 커뮤니티 글을 번역하려고 구글에 보냄) · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 동네 실거래 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
 </aside>
 <div id="stage"><div id="map"></div><button type="button" id="tuck" aria-controls="roll"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><div id="msg" role="status"></div><section id="sheet" aria-label="고른 매물" hidden></section></div>
@@ -488,7 +488,7 @@ function cheap(){
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.diff?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
     b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
-    b.onclick=()=>show(o);li.append(b);if(T.was&&!on)window.checkCard?.(li,o,T);return li}));
+    b.onclick=()=>show(o);li.append(b);if(T.best&&!on)window.checkCard?.(li,o,T);return li}));
   if(!L.length&&!all.length&&on)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
   if(!onMap()&&L.length){
@@ -1101,6 +1101,7 @@ function loadMap(){
 }
 route(); // 지도 화면에서 언어를 바꿔 다시 열면 바로 loadMap을 부르므로 맨 끝에서 시작
 </script>
+<script src="story.js"></script>
 <script src="chat.js"></script>
 <script src="search.js"></script>
 </body>
