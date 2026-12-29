@@ -167,8 +167,10 @@
     <form method="dialog" autocomplete="off">
       <h2 id="nickTitle" data-t="nickTitle"></h2>
       <p data-t="nickNote"></p>
+      <p id="guestNote" data-t="guestNote" hidden></p>
       <input class="nick" id="nickInput" maxlength="20" required data-t-label="name">
       <div class="report-end">
+        <button type="button" class="btn-line" id="nickLogin" data-t="login" hidden></button>
         <button type="button" class="btn-line" id="laterName" data-t="later"></button>
         <button type="submit" class="btn-dark" data-t="saveName"></button>
       </div>
