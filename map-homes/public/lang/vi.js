@@ -504,6 +504,7 @@ window.TEXT={
  "커뮤니티 챗봇": "Chatbot cộng đồng",
  "예: 침대 있고 40만원 이하": "Ví dụ: có giường, dưới ₩400K",
  "가까운 병원 어디예요?": "Bệnh viện gần nhất ở đâu?",
+ "커뮤니티에 올라온 글을 찾아 드려요. 궁금한 것을 적어 주세요.": "Tôi tìm bài viết trong cộng đồng. Hãy viết điều bạn muốn biết.",
  "예: 보증금을 못 돌려받으면?": "Ví dụ: Không lấy lại được tiền cọc thì sao?",
  "계약 전에 뭘 확인해요?": "Trước khi ký hợp đồng cần kiểm tra gì?",
  "보증금을 못 돌려받으면 어떻게 해요?": "Nếu không lấy lại được tiền cọc thì làm sao?",

@@ -111,7 +111,7 @@ function cards(L){
 }
 // 챗봇 조건이 바뀌면 목록과 지도를 다시 그림
 const refresh=()=>changed();
-// 예문: 버튼 모양이 아니라 글로만 보임(chat.css의 #chat .chips). 누르면 그대로 물어봄
+// 예문: 지도 챗봇에서는 버튼 모양이 아니라 글로만 보임(chat.css). 누르면 그대로 물어봄
 const samples=(L,go=hear)=>row(L.map(s=>chip(tr(s),()=>go(tr(s)))));
 // 있다/없다 조건을 모두 눌러서 고르는 칸. 검색 화면의 '조건 더 고르기'에서 씀
 function picker(after){
@@ -293,15 +293,15 @@ function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*
 // float: 지도 위에 뜨는 창(닫으면 동그란 버튼), side: 커뮤니티 오른쪽 칸, bar: 휴대폰 커뮤니티의 한 줄, none: 없음
 const BOT={
   map:['지도 챗봇','예: 침대 있고 40만원 이하',['월세+관리비 45만원 이하','학교까지 걸어서 10분','가까운 병원 어디예요?']],
-  town:['커뮤니티 챗봇','예: 보증금을 못 돌려받으면?',['계약 전에 뭘 확인해요?','보증금을 못 돌려받으면 어떻게 해요?']]
+  town:['커뮤니티 챗봇','예: 보증금을 못 돌려받으면?',['계약 전에 뭘 확인해요?','보증금을 못 돌려받으면 어떻게 해요?'],'커뮤니티에 올라온 글을 찾아 드려요. 궁금한 것을 적어 주세요.']
 };
 function seat(){
   const at=here(),spot=at==='map'?'float':at==='community'?small.matches?'bar':'side':'none',w=at==='community'?'town':'map',was=chat.dataset.at;
   document.body.dataset.chat=chat.dataset.at=spot;
   if(w!==who||!was){save();who=w;talk=TALKS[w];for(const k in TALKS)TALKS[k].hidden=k!==w;line.value='';talked=[];put=null;look(false);chat.classList.toggle('on',!!talk.children.length)}
-  const[name,hint,L]=BOT[w];
+  const[name,hint,L,hello]=BOT[w];
   chat.setAttribute('aria-label',tr(name));$('#who b').textContent=$('#log .top b').textContent=tr(name);line.placeholder=tr(hint);
-  $('#hello').replaceChildren(el('b','',tr('이렇게 적어 보세요')),samples(L,listen));
+  $('#hello').replaceChildren(hello?el('p','',tr(hello)):el('b','',tr('이렇게 적어 보세요')),samples(L,listen));
   if(spot!==was)openLog(spot==='side');
 }
 small.addEventListener('change',()=>seat());

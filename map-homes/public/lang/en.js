@@ -504,6 +504,7 @@ window.TEXT={
  "커뮤니티 챗봇": "Community chatbot",
  "예: 침대 있고 40만원 이하": "e.g. with a bed, under ₩400K",
  "가까운 병원 어디예요?": "Where is the nearest hospital?",
+ "커뮤니티에 올라온 글을 찾아 드려요. 궁금한 것을 적어 주세요.": "I find posts in the community. Write what you want to know.",
  "예: 보증금을 못 돌려받으면?": "e.g. What if I can't get my deposit back?",
  "계약 전에 뭘 확인해요?": "What should I check before signing?",
  "보증금을 못 돌려받으면 어떻게 해요?": "What if I can't get my deposit back?",
