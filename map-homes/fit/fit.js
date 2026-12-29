@@ -87,12 +87,22 @@ if (top === self) {
       e.stopImmediatePropagation();
       parent.openHome(+b.dataset.home);
     }, true);
+    // 검색에도 글을 AI로 읽어 반영한다는 것을 안내에 더함(사이트의 my-posts.js)
+    for (const [lang, a, b] of [['ko', '자동 번역과 AI 답변을', '자동 번역, AI 답변, 매물 추천을'], ['ko', '자동 번역을 위해', '자동 번역과 매물 추천을 위해'], ['vi', 'để dịch tự động và tạo câu trả lời', 'để dịch tự động, tạo câu trả lời và gợi ý phòng'], ['vi', 'dịch vụ AI để dịch tự động.', 'dịch vụ AI để dịch tự động và gợi ý phòng.'], ['en', 'for automatic translation and AI answers', 'for automatic translation, AI answers and home suggestions'], ['en', 'for automatic translation.', 'for automatic translation and home suggestions.']])
+      for (const k of ['publicNote', 'nickNote']) if (TEXT[lang]?.[k]) TEXT[lang][k] = TEXT[lang][k].replace(a, b);
+    // 내가 쓴 최근 글을 이 브라우저에 적어 둠. 검색이 읽어 반영함. 로그아웃하거나 글을 지우면 여기서도 지워짐
+    const keepMine = () => {
+      if (status !== 'ready') return;
+      const L = state.posts.filter((p) => p.mine && !p.sample && !p.hidden && !p.review && p.text).sort((a, b) => b.at - a.at).slice(0, 20).map((p) => ({ id: p.id, text: p.text.slice(0, 300) }));
+      try { L.length ? localStorage.setItem('gj-mine', JSON.stringify(L)) : localStorage.removeItem('gj-mine'); } catch {}
+    };
     // 다시 그릴 때마다 사이트의 '내 정보'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
     render = () => {
       // 예시 글과 댓글에 준비해 둔 번역을 붙임(samples.js). Supabase에 번역이 있으면 그것을 씀
       for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) if (x.sample && Object.hasOwn(SAMPLES, x.text)) x.translated = { ...SAMPLES[x.text], ...x.translated };
       draw();
+      keepMine();
       if (!parent.document.hidden) parent.accountChanged?.();
     };
     ICONS.home = '<rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/>';
