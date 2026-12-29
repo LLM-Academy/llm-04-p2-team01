@@ -114,6 +114,21 @@ const ORDER={
   fresh:['새 건물 순',(a,b)=>b.year-a.year]
 };
 let order='fit';
+// 검색 결과의 첫 세 매물: 기준마다 하나씩. 앞에서 뽑힌 집은 빼고 고름. [이름, 비교, 카드에 적을 근거]
+// 1 가격(월세+관리비), 2 거리(대학교를 안 골랐으면 보증금), 3 바로 살기(있으면 좋은 것, 그다음 가구·가전이 많은 집). 넓은 순이나 새 건물 순을 말했으면 3은 그것
+const cost=o=>o.rent+o.fee,LIVE=['bed','desk','closet','fridge','washer','aircon','induction','microwave'],count=(L,o)=>L.filter(id=>yes(id,o)).length;
+const AIMS=()=>[
+  ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep,o=>tr`월세+관리비 ${won(cost(o))}`],
+  picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b),o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
+    :['보증금 우선',(a,b)=>a.dep-b.dep||cost(a)-cost(b),o=>tr`보증금 ${won(o.dep)}`],
+  order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
+    :['바로 살기 우선',(a,b)=>count([...wants],b)-count([...wants],a)||count(LIVE,b)-count(LIVE,a)||cost(a)-cost(b),o=>tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`]
+];
+// 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준
+function trio(L){
+  const aim=new Map();if(L.length>1)for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
+  return{aim,L:[...aim.keys(),...L.filter(o=>!aim.has(o))]};
+}
 // 대학까지. 걷는 시간은 직선거리에 1.3배, 1분 67m로 어림. 20분 넘으면 그 동 행정복지센터 기준 대중교통 시간
 const onFoot=o=>picked?Math.max(1,Math.ceil(Math.hypot((o.y-picked.lat)*111000,(o.x-picked.lng)*90750)*1.3/67)):0;
 const tripTo=o=>{if(!picked)return;const w=onFoot(o),t=window.COMMUTE?.[picked.name]?.[o.code];return w<=20?[w,'도보',0,w]:t&&[t[0],t[1],t[2],0]};
