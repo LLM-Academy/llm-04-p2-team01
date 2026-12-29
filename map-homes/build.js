@@ -14,13 +14,13 @@ if (!fs.existsSync(from + '/index.html')) { console.error('community 폴더가 �
 fs.rmSync(to, { recursive: true, force: true });
 fs.cpSync(from, to, { recursive: true });
 // 복사본에만 fit/을 더해 지도 사이트의 한 화면(#community)으로 맞춤
-for (const f of ['fit.js', 'fit.css']) fs.copyFileSync(`${__dirname}/fit/${f}`, `${to}/${f}`);
+for (const f of ['fit.js', 'samples.js', 'fit.css']) fs.copyFileSync(`${__dirname}/fit/${f}`, `${to}/${f}`);
 const page = fs.readFileSync(to + '/index.html', 'utf8'), css = '<link rel="stylesheet" href="style.css">';
 if (page.split(css).length !== 2) { console.error('community/index.html 모양이 바뀌어 멈춥니다. fit/을 넣을 자리를 확인하세요.'); process.exit(1); }
 const font = fs.readFileSync(__dirname + '/public/index.html', 'utf8').match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)[0];
 // 화면은 app.html, 주소 /community/는 사이트 안 화면으로 넘겨 주기만 함(로그인에서 돌아온 값을 여기서 써 버리지 않게)
 fs.writeFileSync(to + '/index.html', '<!doctype html><meta charset="utf-8"><title>커뮤니티</title><script src="fit.js"></script>\n');
-fs.writeFileSync(to + '/app.html', page.replace(css, `<script src="fit.js"></script>\n  ${font}\n  ${css}\n  <link rel="stylesheet" href="fit.css">`));
+fs.writeFileSync(to + '/app.html', page.replace(css, `<script src="fit.js"></script>\n  <script src="samples.js"></script>\n  ${font}\n  ${css}\n  <link rel="stylesheet" href="fit.css">`));
 console.log('community 넣음');
 
 // 공개 저장소에 없는 자료 3개를 배포할 때만 DATA_URL(Vercel 환경 변수)에서 가져옵니다.

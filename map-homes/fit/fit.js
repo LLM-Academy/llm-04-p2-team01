@@ -74,6 +74,8 @@ if (top === self) {
     // 다시 그릴 때마다 사이트의 '내 정보'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
     render = () => {
+      // 예시 글과 댓글에 준비해 둔 번역을 붙임(samples.js). Supabase에 번역이 있으면 그것을 씀
+      for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) if (x.sample && Object.hasOwn(SAMPLES, x.text)) x.translated = { ...SAMPLES[x.text], ...x.translated };
       draw();
       if (!parent.document.hidden) parent.accountChanged?.();
     };
