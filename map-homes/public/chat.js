@@ -1,4 +1,4 @@
-// 챗봇: 적은 말에서 조건을 찾아 매물을 거름. AI나 서버를 쓰지 않고 정해 둔 말(room.js)만 알아들음
+// 챗봇: 적은 말에서 조건을 찾아 매물을 거름. 정해 둔 말(room.js)만 알아들음. AI는 번역에만 씀(맨 아래 '자동 번역')
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').normalize('NFC');
 const MONEY='(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d,]*\\d|\\s*(?:개월|개|평|층|분|년|월|일|인|번|min|month|m2|㎡|phut|thang|year|people|nguoi))\\s*(만|k\\b|nghin|million|trieu)?\\s*(?:원|won)?';
 const toMan=(n,u)=>{n=+n.replace(/,/g,'');return u==='만'?n:u==='k'||u==='nghin'?n/10:u?n*100:n>=10000?n/10000:n};
@@ -263,9 +263,10 @@ async function openPost(id){location.hash='community';if(small.matches)openLog(f
 // 자료가 없어 못 찾는 말. 못 알아들은 척하지 않고 알려 줌
 const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['공원이나 놀 곳',/공원|산책|카페|술집|놀\s*곳|\bparks?\b|\bcafes?\b|cong vien/],['같은 나라 친구',/(?:베트남|중국|우즈벡\S*|네팔|몽골|외국)\S*\s*(?:친구|사람)\S*\s*많|people from my country|nguoi viet/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/]];
 // 적은 말을 읽고 답함
-function hear(text){
+// shown: 다른 언어로 적어 번역한 말이면 화면에 보여 줄 원문
+function hear(text,shown){
   text=text.trim();if(!text)return;line.value='';job++;
-  const at=here(),t=plain(text),now=(at==='list'||at==='map')&&open&&rents().find(o=>o.n===open),say=hits=>{if(!Array.isArray(hits))hits=0;freeze();mine(text,hits)};
+  const at=here(),t=plain(text),now=(at==='list'||at==='map')&&open&&rents().find(o=>o.n===open),say=hits=>{if(!Array.isArray(hits))hits=0;freeze();shown?said(shown,text):mine(text,hits)};
   // 보여 준 매물을 번호로
   const nth=t.match(/^\s*([1-3])\s*번|^\s*(?:show|open|xem)?\s*(?:number|no\.?|so|#)?\s*([1-3])\s*$/);
   if(nth&&talked[(nth[1]||nth[2])-1]){const o=talked[(nth[1]||nth[2])-1];say();leave(null,o);return answer(o,t.replace(nth[0],' '))}
@@ -278,7 +279,7 @@ function hear(text){
   const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);
   if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}
   if(/동네\s*(?:상관\s*없|아무)/.test(t)&&extra.has('place'))r.del.add('place');
-  if(r.reset&&at==='start'){freeze();done.clear();add(el('div','said tap',text));apply(r);picked=null;$('#uni').value='';return next()}
+  if(r.reset&&at==='start'){freeze();done.clear();shown?said(shown,text):add(el('div','said tap',text));apply(r);picked=null;$('#uni').value='';return next()}
   // 커뮤니티에서는 글부터, 다른 화면에서는 '후기, 게시글'처럼 글을 찾는 말일 때만 글을 찾음. 방을 찾는 말이면 어디서든 매물
   const room=r.reset||[r.fee,r.dep,r.forms,r.limit].some(v=>v!==undefined)||/매물|(?:방|집|동네)\S*\s*(?:찾|추천|보여|구해|구하)|(?:find|show|looking for)\b.*\b(?:rooms?|homes?|places?|areas?)|tim (?:phong|nha|khu)/.test(t);
   const wantsPost=/커뮤니티|게시\s*[글물]|후기|(?<![가-힣])글\S?\s*(?:찾|보여|있)|\bposts?\b|\breviews?\b|community|bai viet|danh gia|cong dong/.test(t);
@@ -309,22 +310,64 @@ function seat(){
   if(spot!==at){spot=at;openLog(to==='home'||to==='side'&&!small.matches)}
 }
 small.addEventListener('change',()=>{spot='';seat()});
+// ---- 자동 번역(api/translate.js, Gemini): 다른 언어로 적은 말은 한국어로 바꿔 읽고, 답은 그 언어로 바꿔 보여 줌. 안 되면 번역 없이 그대로 ----
+// tongue: 답할 언어. 비어 있으면 화면 언어 그대로. 화면 번역이 없는 나라(중국, 우즈베키스탄, 네팔, 몽골)를 골랐으면 처음부터 그 나라 말
+let tongue=nation&&SPEAK[nation.id]!==lang?SPEAK[nation.id]:'',trOff=false,turnOf=Promise.resolve();
+const said2={}; // 이미 번역한 답
+async function ai(body,ms){
+  if(trOff)return;
+  try{const r=await fetch('api/translate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(ms)});if(r.status===503||r.status===404)trOff=true;return r.ok?await r.json():undefined}catch{}
+}
+function said(shown,ko){const d=el('div','said',shown);d.append(el('small','ko',tr`Gemini 번역: ${ko}`));return add(d)}
+// 적은 말을 순서대로 처리. 한글이 있거나 글자가 없으면(번호, 금액) 바로 읽음
+function listen(text){
+  text=text.trim();if(!text)return;line.value='';
+  turnOf=turnOf.then(async()=>{
+    if(/[가-힣]/.test(text)){tongue=lang==='ko'?'':'ko';return hear(text)}
+    if(trOff||!/\p{L}{2}/u.test(text))return hear(text);
+    const a=add(el('div','said',text)),b=add(el('div','turn wait'));b.innerHTML=FACEPIN;b.append(el('div','say',tr('번역하는 중이에요…')));
+    const r=await ai({say:text},13000);a.remove();b.remove();
+    if(!r)return hear(text);
+    if(r.lang==='ko')return hear(text);
+    if(r.lang!=='other')tongue=r.lang===lang?'':r.lang;
+    // 번역한 말에서 조건을 덜 찾으면 원문 그대로 읽음
+    parse(r.ko).hits.length<parse(text).hits.length?hear(text):hear(r.ko,text);
+  }).catch(e=>console.error(e));
+}
+// 새로 나온 챗봇 말과 버튼을 tongue로 바꿈. 이름만 있는 칸과 숫자는 그대로
+let watching=false;
+function watch(){
+  if(watching)return;watching=true;
+  new MutationObserver(M=>{const N=new Set;for(const m of M)for(const n of m.addedNodes){const e=n.nodeType===3?n.parentElement:n,t=e?.closest?.('.turn:not(.wait),.said.tap');if(t&&t.isConnected)N.add(e)}if(tongue&&!trOff&&N.size)speak([...N],tongue)}).observe(talk,{childList:true,subtree:true});
+}
+async function speak(N,to){
+  const T=new Set;
+  for(const n of N){const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);while(w.nextNode())if(/\p{L}{2}/u.test(w.currentNode.data))T.add(w.currentNode)}
+  const L=[...T].filter(n=>n.isConnected),src=new Map(L.map(n=>[n,n.data.trim()])),old=said2[to]||={},need=[...new Set(src.values())].filter(s=>!(s in old)&&s.length<=1500).slice(0,60);
+  for(let sum=0,i=0;i<need.length;i++)if((sum+=need[i].length)>6000)need.length=i;
+  if(need.length){const r=await ai({list:need,to},22000);r?.list.forEach((s,i)=>{if(s)old[need[i]]=s})}
+  let did=false;
+  src.forEach((s,n)=>{if(old[s]&&n.isConnected&&n.data.trim()===s){n.data=n.data.replace(s,()=>old[s]);did=true}});
+  if(did){N.forEach(n=>{const t=n.closest('.turn,.said');if(t)t.lang=to});save()}
+}
 // ---- 새로 고침, 언어 바꾸기, 구글 로그인을 다녀와도 이어지게 이 탭에만 적어 둠 ----
-function save(){try{sessionStorage.chat=JSON.stringify({html:talk.innerHTML,done:[...done],put,pend,talked:talked.map(o=>o.id)})}catch{}}
+function save(){try{sessionStorage.chat=JSON.stringify({html:talk.innerHTML,done:[...done],put,pend,tongue,talked:talked.map(o=>o.id)})}catch{}}
 addEventListener('pagehide',()=>{if(!talk.children.length)return;save();try{sessionStorage.keep||keep('',false)}catch{}});
 try{
   const k=JSON.parse(sessionStorage.chat||'null');
   if(k?.html){
-    talk.innerHTML=k.html;chat.classList.add('on');k.done.forEach(d=>done.add(d));put=k.put;talked=k.talked.map(i=>HOMES.find(o=>o.id===i)).filter(Boolean);
+    talk.innerHTML=k.html;chat.classList.add('on');k.done.forEach(d=>done.add(d));put=k.put;if(k.tongue!==undefined)tongue=k.tongue===lang?'':k.tongue;talked=k.talked.map(i=>HOMES.find(o=>o.id===i)).filter(Boolean);
     talk.querySelectorAll('.chips button').forEach(b=>b.disabled=true);
+    watch();
     // 답을 기다리던 질문은 버튼이 다시 눌리게 새로 물음
     if(k.pend){talk.lastChild.remove();const T=towns();k.pend==='more'&&T.length?more(T):next()}
   }
 }catch(e){console.error(e)}
+watch();
 $('#unis').append(unis(u=>tap(nick(u),()=>uni(u))));
-$('.eg').append(...[['한국어','ko','전남대 다녀요. 월세 40만원까지, 30분 안에 가고 싶어요.'],['Tiếng Việt','vi','Mình học Chonnam, tiền thuê dưới 400.000 won.'],['English','en','Cheap area near Honam University, please.']].map(([n,l,s])=>{const b=el('button');b.type='button';b.append(el('small','',n),el('span','',s));b.lang=l;b.onclick=()=>hear(s);return b}));
-$('#ask2').onsubmit=e=>{e.preventDefault();hear(line.value)};
-line.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();hear(line.value)}};
+$('.eg').append(...[['한국어','ko','전남대 다녀요. 월세 40만원까지, 30분 안에 가고 싶어요.'],['Tiếng Việt','vi','Mình học Chonnam, tiền thuê dưới 400.000 won.'],['English','en','Cheap area near Honam University, please.']].map(([n,l,s])=>{const b=el('button');b.type='button';b.append(el('small','',n),el('span','',s));b.lang=l;b.onclick=()=>listen(s);return b}));
+$('#ask2').onsubmit=e=>{e.preventDefault();listen(line.value)};
+line.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();listen(line.value)}};
 line.onfocus=()=>openLog();
 $('#shut').onclick=()=>openLog(false);$('#who').onclick=()=>openLog(logBox.hidden);
 chat.onkeydown=e=>{if(e.key==='Escape')openLog(false)};
