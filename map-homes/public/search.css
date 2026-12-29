@@ -18,7 +18,7 @@ body[data-page=start] #find>*{width:min(100%,640px);max-width:none;margin-inline
 body[data-page=start] #want{height:104px;padding:16px 68px 16px 20px;border-radius:22px;font-size:17px;line-height:1.5}
 body[data-page=start] #want:placeholder-shown{white-space:pre-wrap}
 body[data-page=start] #seek button{right:12px;bottom:12px;width:46px;height:46px}
-#mine{margin-top:14px;font-size:14px}
+#mine{margin-top:22px;font-size:14px}
 #mine p{margin:0}
 #mine a{color:var(--link)}
 #mine.setup{padding:14px 16px 16px;border-radius:16px;background:var(--tint)}
@@ -28,7 +28,9 @@ body[data-page=start] #seek button{right:12px;bottom:12px;width:46px;height:46px
 .line b{flex:none;font-weight:700}
 .line select,.line span{flex:1;min-width:0;border:0;background:none;color:var(--text);text-align:right;text-align-last:right}
 .line select{height:50px;cursor:pointer}
-#eg,#recent{margin-top:26px}
+#eg{margin-top:18px}
+#eg p{margin:0 0 6px;font-size:14px}
+#recent{margin-top:26px}
 #recent:empty{display:none}
 #eg>b,#recent>b{display:block;margin-bottom:4px;font-size:14px}
 #recent .one{border-top:1px solid var(--line)}
@@ -39,14 +41,15 @@ body[data-page=start] #seek button{right:12px;bottom:12px;width:46px;height:46px
 #recent .one button:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #recent .one .x{flex:none;width:44px;color:var(--dim);font-size:18px;text-align:center}
 /* 결과 */
-#picks{display:none}
-body[data-pane=list] #picks{display:block;padding:14px 16px 4px}
-#picks.busy~#cheap{display:none}
+#picks,#near{display:none}
+body[data-pane=list] :is(#picks,#near){display:block;padding:14px 16px 4px}
+body[data-pane=list] #near{padding:0 16px 24px}
+#picks.busy~*{display:none!important}
 .reading{padding:40px 0;color:var(--dim);text-align:center}
-#picks .head{display:block;font-size:17px;font-weight:800}
-#picks .towns{margin-bottom:4px}
-#picks>.head:not(:first-child){margin-top:18px}
-#picks .chips{margin-top:8px}
+#near .head,#picks .head{display:block;font-size:17px;font-weight:800}
+#near .towns{margin-bottom:4px}
+#near>.head:not(:first-child){margin-top:20px}
+#near .chips,#picks .chips{margin-top:8px}
 #picks>.chips button{padding:6px 12px;min-height:34px}
 #picks .on{border-color:var(--text);background:var(--text);color:#fff}
 #picks .mine{border-color:#cfd9de;background:var(--up)}
@@ -62,7 +65,7 @@ body[data-pane=list] #picks{display:block;padding:14px 16px 4px}
 .towns h3{margin:0 0 2px;font-size:16px;font-weight:800}
 .towns .dim{color:var(--dim)}
 .towns ul{margin:6px 0 10px;padding:0;list-style:none}
-#picks .towns li{border:0}
+#near .towns li{border:0}
 .towns li{position:relative;padding-left:16px}
 .towns li::before{position:absolute;left:1px;content:"+";color:#0b7a4b;font-weight:800}
 .towns li.no::before{content:"–";color:#b91c1c}
@@ -82,6 +85,7 @@ body[data-pane=list] #picks{display:block;padding:14px 16px 4px}
 body[data-pane=list] #cheap .rest button{align-items:center;padding:14px;font-weight:700}
 @media (min-width:761px){
 body[data-pane=list] aside{border:0}
+body[data-pane=list] aside:not(:has(#sheet:not([hidden]))) #cheap{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* 매물 상세는 결과 오른쪽 칸에 */
 body[data-pane=list] aside #sheet{left:auto;width:460px;border-left:1px solid var(--line)}
 body[data-pane=list] aside:has(#sheet:not([hidden])) #roll{margin-right:460px}

@@ -82,7 +82,6 @@ const VAL={
   walk:[v=>tr`대학까지 걸어서 ${v}분 이내`,(o,v)=>!picked||onFoot(o)<=v],
   time:[v=>tr`통학 ${v}분 이내`,(o,v)=>!picked||(tripTo(o)?.[0]??999)<=v],
   talk:[v=>tr`${tr(TALK[v][0])} 상담 가능`,(o,v)=>o.talk.includes(v)],
-  nowomen:[()=>tr('여성 전용 빼기'),o=>!o.has.includes('women')],
   house:[v=>nameIn(KINDS,v),(o,v)=>kindOf(o)===v],
   place:[v=>v,(o,v)=>[o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
 };
@@ -90,7 +89,8 @@ const today=()=>{const d=new Date;return new Date(d-d.getTimezoneOffset()*6e4).t
 // 챗봇으로 더한 조건. id → 값(있다/없다 조건은 true)
 const extra=new Map();
 const nameOfCond=(id,v)=>YES[id]?tr(YES[id][0]):VAL[id][0](v);
-const meets=(o,skip)=>[...extra].every(([id,v])=>id===skip||(YES[id]?yes(id,o):VAL[id][1](o,v)));
+// 남성에게는 여성 전용 매물을 보여 주지 않음(내 정보의 성별)
+const meets=(o,skip)=>!(window.male&&o.has.includes('women'))&&[...extra].every(([id,v])=>id===skip||(YES[id]?yes(id,o):VAL[id][1](o,v)));
 // 있으면 좋은 것(검색에서 AI가 읽음). 매물을 거르지 않고 잘 맞는 순서에만 씀
 const wants=new Set();
 // 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈
