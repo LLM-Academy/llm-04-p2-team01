@@ -301,7 +301,7 @@ function seat(){
   if(w!==who||!was){save();who=w;talk=TALKS[w];for(const k in TALKS)TALKS[k].hidden=k!==w;line.value='';talked=[];put=null;look(false);chat.classList.toggle('on',!!talk.children.length)}
   const[name,hint,L,hello]=BOT[w];
   chat.setAttribute('aria-label',tr(name));$('#who b').textContent=$('#log .top b').textContent=tr(name);line.placeholder=tr(hint);
-  $('#hello').replaceChildren(hello?el('p','',tr(hello)):el('b','',tr('이렇게 적어 보세요')),samples(L,listen));
+  $('#hello').replaceChildren(hello?el('p','',tr(hello)):el('b','',tr('이렇게 적어 보세요')),samples(L,w==='map'?tapped:listen));
   if(spot!==was)openLog(spot==='side');
 }
 small.addEventListener('change',()=>seat());
@@ -330,6 +330,8 @@ function listen(text){
     parse(r.ko).hits.length<parse(text).hits.length?hear(text):hear(r.ko,text);
   }).catch(e=>console.error(e));
 }
+// 지도 챗봇의 첫 예문: 화면 언어로 적혀 있고 room.js가 아는 말이라 번역 없이 바로 읽음
+function tapped(s){look(false);turnOf=turnOf.then(()=>{tongue='';hear(s)}).catch(e=>console.error(e))}
 // 새로 나온 챗봇 말과 버튼을 tongue로 바꿈. 이름만 있는 칸과 숫자는 그대로
 let watching=false;
 function watch(){
