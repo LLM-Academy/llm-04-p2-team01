@@ -86,6 +86,12 @@ function toRow({ text, photo, cat, kind, review }) {
 }
 
 const server = {
+  // 로그인 없이 쓰는 사람에게 이 브라우저에서만 쓰는 익명 계정을 만듭니다. Supabase에서 Anonymous sign-ins를 켜야 합니다.
+  async joinAsGuest() {
+    const { data, error } = await db.auth.signInAnonymously();
+    if (error) throw error;
+    return data.user.id;
+  },
   // 최근 글 300개를 가져옵니다. 글이 더 많아지면 나눠 불러오는 방식으로 바꿉니다.
   async load(me) {
     const [rows, marks, profile] = await Promise.all([
