@@ -470,5 +470,21 @@ window.TEXT={
  "다음 편의시설": "More places",
  "펼쳐보기": "Show all",
  "접기": "Close",
- "편의시설 모두 펼쳐보기": "Show all place types"
+ "편의시설 모두 펼쳐보기": "Show all place types",
+ "커뮤니티 글을 읽는 중이에요…": "Reading community posts…",
+ "커뮤니티에서 관련 글 더 보기": "See related posts in the community",
+ "관련된 커뮤니티 글이 아직 없어서 빼고 찾았어요.": "There are no related community posts yet, so I searched without it.",
+ "로그인하면 커뮤니티 글을 읽고 찾아 드려요.": "Log in and I can search the community posts for you.",
+ "로그인하기": "Log in",
+ "커뮤니티에서 직접 찾기": "Search the community myself",
+ "오늘 쓸 수 있는 AI 추천을 모두 썼어요.": "You have used all your AI suggestions for today.",
+ "지금은 커뮤니티 글을 읽지 못했어요.": "I could not read the community posts right now.",
+ "근거로 쓴 커뮤니티 글도 예시예요.": "The community posts used here are samples too.",
+ "커뮤니티 예시 글": "Sample community post",
+ "커뮤니티 글": "Community post",
+ "커뮤니티 글에서 찾은 동네예요.": "These areas come from community posts.",
+ "관련 글은 있지만, 지금 조건에 맞는 매물이 있는 동네의 글은 아니에요.": "There are related posts, but not about areas with rooms that match your conditions.",
+ "커뮤니티 글 {0}개도 함께 볼게요.": "Community posts I will also use: {0}",
+ "이 바람에 관한 글은 아직 없어요": "No posts about this wish yet",
+ "커뮤니티 글과 조건에 맞는": "best matching the posts and your conditions"
 };

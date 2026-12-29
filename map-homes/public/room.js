@@ -83,7 +83,7 @@ const VAL={
   time:[v=>tr`통학 ${v}분 이내`,(o,v)=>!picked||(tripTo(o)?.[0]??999)<=v],
   talk:[v=>tr`${tr(TALK[v][0])} 상담 가능`,(o,v)=>o.talk.includes(v)],
   house:[v=>nameIn(KINDS,v),(o,v)=>kindOf(o)===v],
-  place:[v=>v,(o,v)=>[o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
+  place:[v=>v,(o,v)=>[o.town,o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
 };
 const today=()=>{const d=new Date;return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 // 챗봇으로 더한 조건. id → 값(있다/없다 조건은 true)

@@ -470,5 +470,21 @@ window.TEXT={
  "다음 편의시설": "Tiện ích tiếp theo",
  "펼쳐보기": "Xem tất cả",
  "접기": "Thu gọn",
- "편의시설 모두 펼쳐보기": "Xem tất cả tiện ích"
+ "편의시설 모두 펼쳐보기": "Xem tất cả tiện ích",
+ "커뮤니티 글을 읽는 중이에요…": "Đang đọc bài viết trong cộng đồng…",
+ "커뮤니티에서 관련 글 더 보기": "Xem thêm bài liên quan trong cộng đồng",
+ "관련된 커뮤니티 글이 아직 없어서 빼고 찾았어요.": "Chưa có bài viết liên quan trong cộng đồng nên mình đã tìm mà không tính điều này.",
+ "로그인하면 커뮤니티 글을 읽고 찾아 드려요.": "Khi đăng nhập, mình sẽ đọc bài viết trong cộng đồng để tìm giúp bạn.",
+ "로그인하기": "Đăng nhập",
+ "커뮤니티에서 직접 찾기": "Tự tìm trong cộng đồng",
+ "오늘 쓸 수 있는 AI 추천을 모두 썼어요.": "Bạn đã dùng hết lượt gợi ý bằng AI hôm nay.",
+ "지금은 커뮤니티 글을 읽지 못했어요.": "Hiện chưa đọc được bài viết trong cộng đồng.",
+ "근거로 쓴 커뮤니티 글도 예시예요.": "Các bài viết cộng đồng dùng ở đây cũng là ví dụ.",
+ "커뮤니티 예시 글": "Bài viết mẫu trong cộng đồng",
+ "커뮤니티 글": "Bài viết trong cộng đồng",
+ "커뮤니티 글에서 찾은 동네예요.": "Đây là các khu vực tìm được từ bài viết trong cộng đồng.",
+ "관련 글은 있지만, 지금 조건에 맞는 매물이 있는 동네의 글은 아니에요.": "Có bài liên quan, nhưng không phải về khu vực có phòng hợp điều kiện hiện tại.",
+ "커뮤니티 글 {0}개도 함께 볼게요.": "Mình sẽ xem thêm {0} bài viết trong cộng đồng.",
+ "이 바람에 관한 글은 아직 없어요": "Chưa có bài viết về mong muốn này",
+ "커뮤니티 글과 조건에 맞는": "phù hợp với bài viết và điều kiện"
 };

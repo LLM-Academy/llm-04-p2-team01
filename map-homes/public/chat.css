@@ -61,6 +61,15 @@ body[data-chat=home] #chat:not(.on) #say{white-space:pre-wrap}
 .towns button{padding:8px 10px;font-size:13px}
 .towns button+button{margin-top:6px}
 .towns ul+button{margin-top:auto}
+.towns .clue{margin-top:0;border-color:#cfe0ec;border-left:3px solid #0b7a4b}
+.towns .clue.no{border-left-color:#b91c1c}
+.towns .clue small{display:block;color:var(--dim)}
+.towns .clue+.clue{margin-top:6px}
+.towns :is(.clue,small.dim)+button:not(.clue){margin-top:auto}
+.towns .clue:has(+button:not(.clue)),.towns small.dim{margin-bottom:10px}
+.rest{margin-top:9px}
+.rest button{min-height:36px;padding:6px 14px;border:1px solid #8db9d8;border-radius:18px;background:#fff;font-size:14px;cursor:pointer}
+.rest button:hover{background:var(--up)}
 .towns .all{margin-bottom:-8px;border-color:transparent;color:var(--link);font-weight:700}
 /* 좁은 칸에서는 동네 카드를 옆으로 넘김 */
 @container (max-width:600px){.towns{grid-column:1/-1;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(78%,270px);margin-inline:-14px;padding-inline:14px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:14px}}
