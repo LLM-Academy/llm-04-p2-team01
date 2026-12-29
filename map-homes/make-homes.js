@@ -61,6 +61,8 @@ homes.filter(h=>h.rooms===2&&h.kind!=='apt').forEach(h=>{
 // 등록외국인 비율이 1% 미만인 행정동의 매물은 수요가 없는 것으로 보고 뺌. 비율은 화면의 '외국인 비율'과 같은 계산(data/foreign.js). 번호(id)는 다시 매기지 않음
 const all=homes.length;
 homes.splice(0,all,...homes.filter(h=>{const[n,k]=FOREIGN[h.code];return n/(k+n)>=.01}));
+// 이 서비스는 외국인이 계약할 수 있는 매물만 올리므로 남은 매물은 모두 '외국인 계약 가능'. 앞의 무작위 값이 바뀌지 않게 끝에서 붙임
+homes.forEach(h=>{if(!h.has.includes('foreign'))h.has.unshift('foreign')});
 fs.writeFileSync(`${__dirname}/public/data/homes.js`,`// 예시 매물 ${homes.length}개. 모두 make-homes.js가 만든 가짜 데이터이며 실제로 계약할 수 있는 집이 아님
 // rent 월세, dep 보증금, fee 관리비(만원). floor 0은 반지하. from 입주 가능일(빈칸은 바로). stay 최소 계약 개월. talk 상담 언어
 // kind: house 단독·다가구, villa 빌라, officetel 오피스텔, apt 아파트(월세는 실거래가가 아니라 동네 가운데 값의 2~3배). bath 욕실 수(없으면 1). rooms가 1이고 has에 kitchen이 있으면 1.5룸

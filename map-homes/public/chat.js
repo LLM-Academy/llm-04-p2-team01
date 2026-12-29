@@ -103,7 +103,7 @@ function cards(L){
 function refresh(){changed();strip()}
 function strip(){
   const on=[...extra].map(([id,v])=>{const b=chip(nameOfCond(id,v)+' ×',()=>{extra.delete(id);refresh()});b.className='on';b.setAttribute('aria-label',tr`${nameOfCond(id,v)} 조건 빼기`);return b});
-  const tips=['외국인 계약 가능한 방','여권으로 계약 가능한 방','3개월 계약','월세+관리비 45만원 이하','학교까지 걸어서 10분','침대 있는 방'].map(s=>chip(tr(s),()=>hear(tr(s))));
+  const tips=['여권으로 계약 가능한 방','3개월 계약','월세+관리비 45만원 이하','학교까지 걸어서 10분','침대 있는 방'].map(s=>chip(tr(s),()=>hear(tr(s))));
   $('#tips').replaceChildren(...on,chip(tr('조건 모두 보기'),menu),...tips);
 }
 function menu(){
@@ -215,7 +215,8 @@ function more(T){
   const yesno=(id,q,L)=>bot(q,row([...L.map(([t,go])=>chip(t,()=>tap(t,()=>{go();done.add(id);refresh()}))),chip(tr('괜찮아요'),()=>{done.add(id);freeze();add(el('div','said tap',tr('괜찮아요')));more(T)}),seeAll()]));
   if(picked&&!done.has('flat')&&!extra.has('flat')&&T.slice(0,3).some(t=>t.trip?.[2]>0)&&T.some(t=>t.trip&&!t.trip[2]))yesno('flat',tr`${T.slice(0,3).flatMap((t,i)=>t.trip?.[2]>0?i+1:[]).join(', ')}번 동네는 갈아타야 해요. 갈아타지 않는 곳만 볼까요?`,[[tr('갈아타지 않는 곳만'),()=>extra.set('flat',true)]]);
   else if(!done.has('form')&&!forms.size)yesno('form',tr('방 구조도 고를까요?'),FORMS.map(([k,t])=>[t,()=>{forms.add(k);kinds()}]));
-  else if(!done.has('foreign')&&!extra.has('foreign')&&!extra.has('passport'))yesno('foreign',tr('외국인 계약이 되는 매물만 볼까요?'),[[tr('외국인 계약 가능'),()=>extra.set('foreign',true)],[tr('여권으로 계약 가능'),()=>extra.set('passport',true)]]);
+  // 매물은 모두 외국인 계약이 되므로 여권만으로 되는지만 물음
+  else if(!done.has('passport')&&!extra.has('passport'))yesno('passport',tr('모두 외국인이 계약할 수 있는 매물이에요. 여권으로 계약되는 곳만 볼까요?'),[[tr('여권으로 계약 가능'),()=>extra.set('passport',true)]]);
   else bot(tr('더 필요한 조건은 아래에 적어 주세요.'),row([seeAll(),chip(tr('처음부터'),()=>hear('초기화'))]));
   pend='more';save();
   // 새 결과의 처음이 보이게
@@ -293,7 +294,7 @@ function hear(text){
   if(!got&&!(at!=='start'&&(all||count))){
     // 조건으로는 못 읽은 말: 커뮤니티 글에 답이 있는지 먼저 찾아봄
     const lost=miss.length?tr`${miss.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:'';
-    return void posts(text,[lost,tr('대신 커뮤니티에서 비슷한 글을 찾았어요.')],()=>at==='start'?next([lost||tr('이 말은 아직 못 알아들었어요.'),tr('아래에서 골라 주셔도 돼요.')]):bot(lost||tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),row(['전남대 근처 월세 40만원 이하','외국인 계약 가능하고 침대 있는 방','보증금 200만원 이하 3개월 계약'].map(s=>chip(tr(s),()=>hear(tr(s)))).concat(chip(tr('조건 모두 보기'),menu)))));
+    return void posts(text,[lost,tr('대신 커뮤니티에서 비슷한 글을 찾았어요.')],()=>at==='start'?next([lost||tr('이 말은 아직 못 알아들었어요.'),tr('아래에서 골라 주셔도 돼요.')]):bot(lost||tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),row(['전남대 근처 월세 40만원 이하','여권으로 계약 가능하고 침대 있는 방','보증금 200만원 이하 3개월 계약'].map(s=>chip(tr(s),()=>hear(tr(s)))).concat(chip(tr('조건 모두 보기'),menu)))));
   }
   refresh();
   if(at==='start')next([tr`${r.hits.length}가지를 알아들었어요.`,miss.length&&tr`${miss.join(', ')}: 아직 자료가 없어서 빼고 찾았어요.`]);else reply(r,what,{all,miss});
@@ -304,7 +305,7 @@ let spot='';
 function seat(){
   const at=here(),to=at==='start'?'home':at==='map'||at==='community'&&small.matches?'bar':'side';
   document.body.dataset.chat=to;
-  line.placeholder=tr(at==='start'?(talk.children.length?'더 물어보세요':'학교, 월세, 통학 시간을 편하게 적어 주세요.'):at==='community'?'글이나 방을 찾아보세요':'예: 외국인 계약 가능하고 침대 있는 방');
+  line.placeholder=tr(at==='start'?(talk.children.length?'더 물어보세요':'학교, 월세, 통학 시간을 편하게 적어 주세요.'):at==='community'?'글이나 방을 찾아보세요':'예: 여권으로 계약 가능하고 침대 있는 방');
   if(spot!==at){spot=at;openLog(to==='home'||to==='side'&&!small.matches)}
 }
 small.addEventListener('change',()=>{spot='';seat()});
