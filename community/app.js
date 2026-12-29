@@ -35,7 +35,7 @@ const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const narrow = matchMedia('(max-width: 1000px)');
 
-// posts, queued, name은 서버에서 가져오고 viewed, lang은 이 브라우저에 저장합니다.
+// posts, queued, name은 서버에서 가져오고 lang은 이 브라우저에 저장합니다.
 let state = { posts: [], queued: [], name: '', ...store.load() };
 let me = null; // 로그인한 계정이나 익명 계정
 let guest = false; // 로그인하지 않고 닉네임만 정한 익명 계정
@@ -277,7 +277,6 @@ function render() {
   $('homeTop').hidden = !home;
   $('back').hidden = !single;
   $('shelf').hidden = shown !== 'bookmarks';
-  $('clearViewed').hidden = shown !== 'bookmarks' || shelf !== 'viewed' || !state.viewed.some(findPost);
   $('viewTitle').hidden = home || single;
   $('viewTitle').textContent = t(shown);
   $('posts').classList.toggle('single', single);
@@ -304,14 +303,13 @@ function render() {
   const inView = {
     home: inTab,
     explore: () => true,
-    bookmarks: (p) => ({ saved: p.saved, liked: p.liked, mine: p.mine, viewed: state.viewed.includes(p.id) })[shelf],
+    bookmarks: (p) => ({ saved: p.saved, liked: p.liked, mine: p.mine })[shelf],
     post: (p) => p === post,
     profile: (p) => p.mine,
   }[shown] || (() => false);
   const list = state.posts.filter((p) => visible(p) && inView(p));
-  if (shown === 'bookmarks' && shelf === 'viewed') list.sort((a, b) => state.viewed.indexOf(a.id) - state.viewed.indexOf(b.id));
-  const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || shown === 'notifications' || (shown === 'bookmarks' && shelf !== 'viewed')) ? 'needLogin' : home && tab === 'following' ? 'emptyFollowing' : {
-    bookmarks: { saved: 'emptySaved', viewed: 'emptyViewed', liked: 'emptyLiked', mine: 'emptyProfile' }[shelf],
+  const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || shown === 'notifications' || shown === 'bookmarks') ? 'needLogin' : home && tab === 'following' ? 'emptyFollowing' : {
+    bookmarks: { saved: 'emptySaved', liked: 'emptyLiked', mine: 'emptyProfile' }[shelf],
     post: 'emptyPost', profile: 'emptyProfile', notifications: 'emptyNotifications', more: 'emptyMore',
   }[shown] || 'emptyList';
   const notices = shown !== 'notifications' ? [] : state.posts.filter((p) => p.mine)
@@ -378,8 +376,6 @@ function route() {
     showQueued((p) => p.id === openId);
     if (commentPost !== openId) $('commentForm').reset();
     commentPost = openId;
-    state.viewed = [openId, ...state.viewed.filter((id) => id !== openId)].slice(0, 100);
-    store.save(state);
   }
   render();
   const back = last.view === 'post' && cameFrom && cameFrom.view === view;
@@ -640,8 +636,6 @@ const ACTIONS = {
       if (p.photo) server.removePhoto(p.photo);
     });
     if (!done) return;
-    state.viewed = state.viewed.filter((v) => v !== p.id);
-    store.save(state);
     if (editing === p.id) resetComposer();
     toast(t('postRemoved'));
     if (view === 'post' && openId === p.id) leavePost();
@@ -691,7 +685,6 @@ function showQueued(match) {
 }
 $('newPosts').addEventListener('click', () => { showQueued(view === 'explore' ? () => true : inTab); render(); });
 $('back').addEventListener('click', leavePost);
-$('clearViewed').addEventListener('click', () => { state.viewed = []; store.save(state); toast(t('viewedCleared')); render(); });
 
 $('cancelReport').addEventListener('click', () => $('report').close());
 $('report').querySelector('form').addEventListener('submit', async (e) => {
@@ -831,8 +824,6 @@ $('signOut').addEventListener('click', async () => {
   const { error } = await db.auth.signOut({ scope: 'local' });
   signingOut = false;
   if (error) return failed(error);
-  state.viewed = [];
-  store.save(state);
   toast(t('signedOutDone'));
   render();
 });
@@ -966,8 +957,7 @@ narrow.addEventListener('change', render);
 // 다른 탭에서 바꾼 내용을 맞춥니다.
 addEventListener('storage', (e) => {
   if (e.key !== store.key) return;
-  const { viewed, lang } = store.load();
-  state.viewed = viewed;
+  const { lang } = store.load();
   if (TEXT[lang]) state.lang = lang;
   applyLanguage();
   render();

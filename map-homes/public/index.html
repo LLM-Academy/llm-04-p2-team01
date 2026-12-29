@@ -561,19 +561,19 @@ function door(){
   if(document.body.dataset.page==='me')$('#title').textContent=PAGES[4][1];
 }
 addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))door()});
-// 저장한 글, 최근 본 글, 좋아요한 글, 내가 쓴 글: 프로필에서 여는 커뮤니티 화면
-const MYLISTS=['saved','viewed','liked','mine'];
+// 저장한 글, 좋아요한 글, 내가 쓴 글: 프로필에서 여는 커뮤니티 화면
+const MYLISTS=['saved','liked','mine'];
 const seeTown=()=>{const h=location.hash.slice(1),s=MYLISTS.includes(h);$('#town')?.contentWindow.showTown?.(s?'saved':h,s?h:'')};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)
 // hidden: 다른 화면에서 챗봇이 글을 찾을 때 숨긴 채로 미리 불러옴
 function town(hidden=false){
   let at='';
-  try{const c=JSON.parse(localStorage['gj-community.v2']||'{}')||{};localStorage['gj-community.v2']=JSON.stringify({...c,lang})}catch{}
+  try{localStorage['gj-community.v2']=JSON.stringify({lang})}catch{}
   try{at=sessionStorage.town||'';sessionStorage.removeItem('town')}catch{}
   const h=location.hash.slice(1);if(!at&&!hidden)at=h==='alerts'?'#notifications':MYLISTS.includes(h)?'#bookmarks':'';
   const f=document.createElement('iframe');f.id='town';f.onload=seeTown;f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
 }
-// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·viewed·liked·mine=프로필에서 여는 글 목록
+// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine=프로필에서 여는 글 목록
 // list, map은 주소로 처음 열면 검색 첫 화면부터, 새로 고치면 보던 화면 그대로
 let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 // 지금 화면에 맞는 메뉴와 제목을 표시

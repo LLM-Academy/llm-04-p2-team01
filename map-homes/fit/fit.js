@@ -42,8 +42,6 @@ if (top === self) {
   window.logout = async () => {
     const { error } = await db.auth.signOut({ scope: 'local' });
     if (error) throw error;
-    state.viewed = [];
-    store.save(state);
     render();
   };
   // 사이트 메뉴에 맞춰 커뮤니티 안의 화면을 바꿈. page: community, alerts(알림), saved(프로필에서 연 글 목록)
@@ -90,6 +88,8 @@ if (top === self) {
     up.id = 'toProfile';
     up.href = '../#me';
     up.target = '_parent';
+    // 주소에 ?가 붙어 있어도 사이트를 새로 불러오지 않게 # 뒤만 바꿈
+    up.onclick = (e) => { e.preventDefault(); parent.location.hash = 'me'; };
     up.innerHTML = `<span>${icon('back')}</span><b data-t="profile">${t('profile')}</b>`;
     $('shelf').before(up);
     // 후기 표의 금액은 사이트의 매물 금액과 같이 K, M으로 씀(값은 만원)

@@ -3,18 +3,18 @@
 const COLORS = ['#8a3b4f', '#2f6b57', '#3d5a94', '#7a5a1e', '#6a4694', '#9a4a2c', '#4a5f6b'];
 const colorOf = (id) => COLORS[[...String(id)].reduce((sum, c) => sum + c.codePointAt(0), 0) % COLORS.length];
 
-// 이 브라우저에만 두는 것: 최근 본 글과 언어
+// 이 브라우저에만 두는 것: 언어
 const store = {
   key: 'gj-community.v2',
   load() {
     try {
-      const { viewed, lang } = JSON.parse(localStorage.getItem(this.key)) || {};
-      return { viewed: Array.isArray(viewed) ? viewed : [], lang };
+      const { lang } = JSON.parse(localStorage.getItem(this.key)) || {};
+      return { lang };
     } catch { /* 읽을 수 없으면 처음 상태로 시작합니다. */ }
-    return { viewed: [], lang: '' };
+    return { lang: '' };
   },
-  save({ viewed, lang }) {
-    try { localStorage.setItem(this.key, JSON.stringify({ viewed, lang })); } catch { /* 저장하지 못해도 화면은 계속 씁니다. */ }
+  save({ lang }) {
+    try { localStorage.setItem(this.key, JSON.stringify({ lang })); } catch { /* 저장하지 못해도 화면은 계속 씁니다. */ }
   },
 };
 

@@ -475,7 +475,6 @@ window.TEXT={
  "설정": "Settings",
  "커뮤니티 글": "Community posts",
  "저장한 글": "Saved posts",
- "최근 본 글": "Recently viewed",
  "좋아요한 글": "Liked posts",
  "내가 쓴 글": "My posts",
  "숨긴 글 {0}개 다시 보기": "Show {0} hidden posts again",
