@@ -34,17 +34,6 @@ h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size
 body[data-pane=list] #stage{display:none}
 @media (min-width:761px){
 body[data-pane=list]{grid-template:"dock head head" 54px "dock bar chat" auto "dock tabs chat" 46px "dock list chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(320px,34vw,460px)}
-body[data-pane=list] #chat{flex-flow:column nowrap;gap:0;padding:0 0 14px;border:0;background:var(--tint)}
-body[data-pane=list] .who{padding:12px 16px;background:var(--link);color:#fff}
-body[data-pane=list] .who i{background:#fff;color:var(--link)}
-body[data-pane=list] .who small{color:#fff}
-body[data-pane=list] #log{position:static;flex:1;min-height:0;width:auto;max-height:none;border:0;border-radius:0;background:none;box-shadow:none}
-body[data-pane=list] #log[hidden]{display:flex!important}
-body[data-pane=list] #log>div:first-child{display:none}
-body[data-pane=list] #talk{flex:1;font-size:15px}
-body[data-pane=list] .b.bot{border:1px solid #cfe0ec;background:#fff}
-body[data-pane=list] #tips{order:1;flex:none;flex-wrap:wrap;width:auto;max-height:122px;margin:8px 14px 12px;overflow:auto}
-body[data-pane=list] #ask2{order:2;flex:none;margin:0 14px}
 }
 /* 시작 화면과 준비 중 화면: 결과를 덮음 */
 .page{grid-row:2/-1;grid-column:2/-1;z-index:45;display:grid;align-content:safe center;justify-content:center;grid-template-columns:min(100%,400px);padding:24px;overflow:auto;background:var(--bg);text-align:center}
@@ -174,38 +163,6 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .goods span{padding:3px 9px;border-radius:12px;background:var(--up);color:var(--text);font-size:13px}
 .fake{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff3d1;color:#6b4a00;font-size:12px;font-weight:700}
 #sheet .fakes{margin-top:12px;padding:8px 10px;border-radius:10px;background:#fff3d1;color:#4d3600;font-size:12px}
-/* 챗봇: 지도 바로 위. 대화는 아래로 펼쳐짐 */
-#chat{grid-area:chat;position:relative;z-index:42;min-width:0;display:flex;flex-wrap:wrap;gap:8px 12px;padding:10px 12px 8px;border-bottom:1px solid var(--line);background:var(--tint)}
-.who{display:flex;align-items:center;gap:10px;line-height:1.3}
-.who i{flex:none;display:grid;place-content:center;width:40px;height:40px;border-radius:50%;background:var(--link);color:#fff}
-.who b{display:block;font-size:17px;font-weight:800}
-.who small{display:block;color:var(--dim);font-size:13px}
-body[data-pane=map] .who small{display:none}
-body[data-pane=map] .who b{font-size:15px}
-#tips{display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:none}
-#tips button,.chips button{flex:none;padding:6px 13px;border:1px solid #8db9d8;border-radius:16px;background:#fff;font-size:13px;white-space:nowrap;cursor:pointer}
-#tips button:hover,.chips button:hover{background:var(--up)}
-#tips .on,.chips [aria-pressed=true]{border-color:#0f1419;background:#0f1419;color:#fff;font-weight:700}
-#ask2{flex:1;display:flex;gap:8px;min-width:0}
-#say{flex:1;min-width:0;height:46px;padding:0 16px;border:2px solid var(--link);border-radius:23px;background:#fff}
-#say::placeholder{color:var(--dim)}
-#ask2 button{display:grid;place-content:center;width:46px;height:46px;border:0;border-radius:50%;background:var(--link);color:#fff;cursor:pointer}
-#log{position:absolute;right:12px;top:calc(100% + 8px);display:flex;flex-direction:column;width:min(400px,calc(100% - 24px));max-height:min(520px,60dvh);border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 4px 18px #0003;overflow:hidden}
-#log>div:first-child{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line)}
-#shut{width:34px;height:34px;border:0;background:none;font-size:20px;cursor:pointer}
-#talk{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px;overflow:auto;font-size:14px}
-.b{flex:none;max-width:92%;padding:9px 13px;border-radius:16px;overflow-wrap:anywhere}
-.b p{margin:0 0 4px}
-.b.me{align-self:flex-end;background:#0f1419;color:#fff}
-.b.bot{align-self:flex-start;background:var(--up)}
-.b .n{font-weight:700}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.chips button{white-space:normal;text-align:left}
-.cards{display:grid;gap:6px;margin-top:6px}
-.cards button{padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;cursor:pointer}
-.cards button:hover{border-color:var(--blue)}
-.cards b,.cards small{display:block}
-.cards small{color:var(--dim)}
 #cheap .fakes{padding:9px 16px;background:#fff3d1;color:#4d3600;font-size:13px}
 /* 매물 탭(휴대폰은 지도 탭도): 상세를 목록 자리에 보여 줌 */
 aside #sheet{inset:0;z-index:2;width:auto;max-width:none;max-height:none;padding:0 18px 18px;border:0;border-radius:0;box-shadow:none}
@@ -307,16 +264,8 @@ body{grid-template:"head" 53px "tabs" auto "chat" auto "list" minmax(0,1fr) "doc
 /* 지도 탭: 위는 지도, 아래는 지도 안 매물 */
 body[data-pane=map]{grid-template:"head" 53px "tabs" auto "chat" auto "stage" minmax(0,1.6fr) "list" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
 body[data-pane=map] aside{border-top:1px solid var(--line)}
-body[data-pane=map] :is(#tips,aside .src){display:none}
-/* 매물 탭: 대화가 목록을 가리지 않게 그 위에 펼침 */
-body[data-pane=list] #log{position:static;width:auto;max-height:25dvh;box-shadow:none}
-body[data-pane=list] #log>div:first-child{padding:0 2px 0 14px;font-size:13px}
+body[data-pane=map] aside .src{display:none}
 .src summary{padding:5px 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body[data-pane=list] #chat{flex-flow:column nowrap}
-body[data-pane=list] #ask2{flex:none}
-body[data-pane=map] .who div{display:none}
-body[data-pane=list] #log{order:3}
-#tips{flex:none}
 #nat{padding:4px}
 #nat>span:last-child{position:absolute;clip-path:inset(50%)}
 body[data-page=map] #filter{display:block}
@@ -340,8 +289,6 @@ aside{border:0}
 .slide input{order:3;width:100%}
 #shops{right:0;flex-wrap:nowrap;overflow-x:auto;padding-right:56px;scrollbar-width:none}
 #sheet{top:auto;bottom:10px;left:10px;width:calc(100% - 20px);max-width:none;max-height:min(64%,460px)}
-#log{left:8px;right:8px;width:auto;max-height:58dvh}
-#say{font-size:16px}
 #legend{left:12px;right:auto;bottom:28px;max-width:calc(100% - 24px);padding:5px 10px;font-size:12px}
 #legend small{display:block}
 #legend span{display:inline-block;margin-right:8px}
@@ -349,10 +296,11 @@ aside{border:0}
 #shops:not([hidden])~#msg{bottom:calc(var(--lg,0px) + 36px)}
 }
 </style>
+<link rel="stylesheet" href="chat.css">
 </head>
 <body data-pane="list">
 <dialog id="start" aria-labelledby="sh"><h2 id="sh">어느 나라에서 왔나요?</h2><p>고른 나라에 맞춰 화면 언어와 식당, 식료품점을 보여 드려요.<br>매물 결과는 바뀌지 않아요.</p><div></div></dialog>
-<header><button id="nat" aria-haspopup="dialog"></button><h1><span id="title">추천</span><small id="cond"></small></h1><button id="filter" aria-label="조건 바꾸기" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></header>
+<header><button id="nat" aria-haspopup="dialog"></button><h1><span id="title">추천</span><small id="cond"></small></h1><button id="hand"></button><button id="filter" aria-label="조건 바꾸기" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></header>
 <nav id="dock" aria-label="메뉴"></nav>
 <section class="page" id="hero" aria-labelledby="hh" hidden>
 <h2 id="hh">나에게 맞는 광주 월세방</h2><p>대학교와 조건을 고르면 맞는 매물을 목록으로 보여 드려요.</p><p><span class="fake">지금 매물은 모두 시험용 예시예요</span></p>
@@ -371,7 +319,12 @@ aside{border:0}
 <button class="cta" id="done"></button>
 </dialog>
 <div id="tabs" role="group" aria-label="보기 고르기"><button><span></span></button><button><span>지도</span></button><button><span></span></button></div>
-<section id="chat" aria-label="매물 찾기 챗봇"><div class="who"><i><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v3M8 17v3l4-3h5a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3zM9 11.5v1M15 11.5v1"/></svg></i><div><b>매물 찾기 챗봇</b><small>원하는 조건을 적으면 매물 목록이 바로 바뀌어요</small></div></div><div id="log" hidden><div><b>대화</b><button id="shut" aria-label="닫기">×</button></div><div id="talk" role="log"></div></div><form id="ask2"><input id="say" autocomplete="off" maxlength="200" enterkeyhint="send" placeholder="예: 외국인 계약 가능하고 침대 있는 방" aria-label="찾는 방을 적어 주세요"><button aria-label="보내기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form><div id="tips"></div></section>
+<section id="chat" aria-label="동네 찾기 챗봇"><button type="button" class="who" id="who" aria-controls="log" aria-expanded="false" aria-label="대화 보기"><i><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v3M8 17v3l4-3h5a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3zM9 11.5v1M15 11.5v1"/></svg></i><span><b>동네 찾기 챗봇</b><small>동네, 매물, 커뮤니티 글을 여기서 다 찾아요</small></span></button>
+<div class="first"><h2>어떤 동네를 찾고 있어요?</h2><p>실거래 월세와 통학 시간으로 골라요</p></div>
+<div id="log" hidden><div><b>대화</b><button id="shut" aria-label="닫기">×</button></div><div class="hello"><p>어떤 방을 찾으세요? 조건을 문장으로 적으면 매물을 걸러 드려요. 매물을 누른 뒤 “관리비 얼마예요?”처럼 물어봐도 돼요.</p><p>지금 매물은 모두 시험용 예시예요.</p></div><div id="talk" role="log"></div></div>
+<form id="ask2"><textarea id="say" rows="1" autocomplete="off" maxlength="300" enterkeyhint="send" aria-label="찾는 것을 적어 주세요"></textarea><button aria-label="보내기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+<div class="first"><b>쓰기 어려우면 학교부터 골라 주세요</b><div id="unis"></div></div><div class="first eg"></div>
+<div id="tips"></div></section>
 <aside>
 <input id="q" type="search" placeholder="대학교 찾기 (예: 전남대, Honam)" aria-label="대학교 찾기" autocomplete="off">
 <ul id="cheap" hidden></ul>
@@ -423,7 +376,7 @@ const onMap=()=>document.body.dataset.pane==='map';
 let ready=false,late={};
 const later=(name,...v)=>{if(ready&&onMap())view[name]?.(...v);else late[name]=v};
 function pane(v){
-  const was=onMap();document.body.dataset.pane=v;if(v==='map'){tab='dong';$('#log').hidden=true}cheap();
+  const was=onMap();document.body.dataset.pane=v;if(v==='map'){tab='dong';window.openLog?.(false)}cheap();
   if(document.body.dataset.page==='map'&&location.hash!=='#'+v)history.pushState(null,'','#'+v);dock();
   if(v==='map'&&!was){$('#cheap [aria-pressed=true]')?.scrollIntoView({block:'nearest'});ready?wake():loadMap()}
 }
@@ -513,7 +466,7 @@ function sheet(){
 }
 function show(o){
   const m=onMap()&&ready;if(m&&o&&!open)view.keep?.();
-  open=o?.n||null;if(o){tab='dong';if(small.matches)$('#log').hidden=true}$('#msg').textContent='';cheap();
+  open=o?.n||null;if(o){tab='dong';if(small.matches)window.openLog?.(false)}$('#msg').textContent='';cheap();
   if(m){if(o)view.go?.(o);view.mark?.()}
 }
 // 조건이 바뀜. 매물 탭에서는 열어 둔 상세를 닫고 새 목록을 처음부터 보여 줌
@@ -682,11 +635,12 @@ $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox=
 // 커뮤니티에서 메뉴를 다시 누르면 커뮤니티 첫 화면으로
 $('#dock').lastChild.onclick=()=>{if(document.body.dataset.page==='community')$('#town').contentWindow.location.hash='home'};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)
-function town(){
+// hidden: 다른 화면에서 챗봇이 글을 찾을 때 숨긴 채로 미리 불러옴
+function town(hidden=false){
   let at='';
   try{const c=JSON.parse(localStorage['gj-community.v2']||'{}')||{};localStorage['gj-community.v2']=JSON.stringify({...c,lang})}catch{}
   try{at=sessionStorage.town||'';sessionStorage.removeItem('town')}catch{}
-  const f=document.createElement('iframe');f.id='town';f.title=tr('커뮤니티');f.src='community/app.html'+at;$('#dock').after(f);
+  const f=document.createElement('iframe');f.id='town';f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
 }
 // 주소의 # 뒤로 화면을 정함: 없음=홈(조건 고르기), list=추천 매물 목록, map=지도, community=커뮤니티
 // 주소로 바로 열거나 새로 고치면 홈부터. 그 뒤에는 조건을 고르지 않아도 추천과 지도 메뉴로 광주 전체를 볼 수 있음
@@ -696,6 +650,7 @@ function dock(){
   const P=document.body.dataset.page,now=P==='map'?(onMap()?'map':'list'):P==='start'?'':P,p=PAGES.find(p=>p[0]===now);
   $('#title').textContent=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  window.seat?.();
 }
 function route(){
   let h=location.hash.slice(1);const L=h==='map'||h==='list';
@@ -706,7 +661,7 @@ function route(){
   $('#hero').hidden=page!=='start';
   if(page==='community'&&!$('#town'))town();if($('#town'))$('#town').hidden=page!=='community';
   // 덮여 있는 지도와 목록은 키보드로도 못 가게 함
-  ['#bar','#tabs','aside','#stage','#chat'].forEach(q=>$(q).inert=page!=='map');
+  ['#bar','#tabs','aside','#stage'].forEach(q=>$(q).inert=page!=='map');
   $('#bar').open&&$('#bar').close();
   // 조건 항목은 한 벌만 두고 화면에 따라 옮김
   const F=['#time','#form','.two'].map(q=>$(q));
@@ -725,8 +680,8 @@ $('#skip').onclick=()=>{limit=Infinity;limits();choose(null);if(!$('#run').disab
 // 나라를 바꿔 화면 언어가 달라지면 새 언어로 다시 엶. 고른 대학과 조건은 그대로 둠
 function reopen(){keep();location.reload()}
 // 고른 것을 적어 둠. 언어를 바꾸거나 구글 로그인을 다녀와도 보던 화면(at)과 조건으로 돌아옴
-function keep(){
-  try{sessionStorage.keep=JSON.stringify({at:location.hash,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,mode,asked,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
+function keep(at=location.hash,seen=asked){
+  try{sessionStorage.keep=JSON.stringify({at,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,mode,asked:seen,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
 }
 // 뒤로 가기로 화면이 그대로 살아 돌아오면 적어 둔 것은 필요 없음
 addEventListener('pageshow',e=>{if(e.persisted)try{sessionStorage.removeItem('keep')}catch{}});
@@ -1074,6 +1029,5 @@ function loadMap(){
 route(); // 지도 화면에서 언어를 바꿔 다시 열면 바로 loadMap을 부르므로 맨 끝에서 시작
 </script>
 <script src="chat.js"></script>
-<script>if(new URLSearchParams(location.search).has('chat'))document.write('<link rel="stylesheet" href="ask.css"><script src="ask.js"><\/script>')</script><!-- 홈을 챗봇으로 바꾸는 시연판. 주소에 ?chat을 붙일 때만 -->
 </body>
 </html>

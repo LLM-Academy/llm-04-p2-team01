@@ -1,0 +1,127 @@
+/* 챗봇은 하나(#chat). 화면마다 자리와 크기만 바뀜. data-chat: home 홈 가운데, side 옆 칸, bar 한 줄(대화는 펼침) */
+#chat{grid-area:chat;position:relative;z-index:46;min-width:0;display:flex;gap:8px 12px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--tint)}
+#chat .first,#hand,body.byhand[data-chat=home] #chat,body[data-chat=home]:not(.byhand) #hero{display:none}
+.who{flex:none;display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;line-height:1.3;text-align:left;cursor:pointer}
+.who i{flex:none;display:grid;place-content:center;width:40px;height:40px;border-radius:50%;background:var(--link);color:#fff}
+.who b{display:block;font-size:17px;font-weight:800}
+.who small{display:block;color:var(--dim);font-size:13px}
+#ask2{flex:1;display:flex;gap:8px;min-width:0}
+#say{flex:1;min-width:0;height:46px;padding:10px 16px;border:2px solid var(--link);border-radius:23px;background:#fff;font:inherit;font-size:16px;line-height:22px;resize:none}
+#say::placeholder{color:var(--dim)}
+#say:placeholder-shown{white-space:nowrap;overflow:hidden}
+body[data-chat=home] #chat:not(.on) #say{white-space:pre-wrap}
+#ask2 button{flex:none;display:grid;place-content:center;width:46px;height:46px;border:0;border-radius:50%;background:var(--link);color:#fff;cursor:pointer}
+#log{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#log[hidden]{display:none}
+#log>div:first-child{flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 16px;border-bottom:1px solid var(--line)}
+#shut{width:36px;height:36px;border:0;background:none;font-size:20px;cursor:pointer}
+.hello{padding:14px 16px;font-size:14px}
+.hello p{margin:0 0 6px}
+#chat.on .hello,body[data-chat=home] .hello{display:none}
+#talk{position:relative;flex:1;min-height:0;padding:14px;overflow:auto;font-size:15px;container-type:inline-size}
+#chat:not(.on) #talk{display:none}
+/* 대화 */
+.said{width:fit-content;max-width:100%;margin:0 0 14px auto;padding:9px 16px;border:1px solid #8b98a5;border-radius:18px;background:#fff;line-height:1.8;overflow-wrap:anywhere}
+.said mark{padding:3px 6px;border-radius:5px;background:#d6eafa;color:inherit;font-weight:700;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.said mark small{margin-left:5px;color:var(--link);font-size:12px}
+.said.tap{padding:8px 16px;border-color:var(--text);background:var(--text);color:#fff;line-height:1.5}
+.turn{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;margin-bottom:16px}
+.turn>svg{width:28px;height:34px}
+.turn>*{grid-column:2}.turn>svg{grid-column:1;grid-row:1}
+.say{width:fit-content;max-width:100%;padding:10px 15px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #cfe0ec;overflow-wrap:anywhere}
+.say p{margin:0;text-wrap:pretty}
+.say p+p,.say p+dl{margin-top:4px}
+.say dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;margin:0}
+.say dt{color:var(--dim)}
+.say dd{margin:0}
+.say .n,.menu .n{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}
+#tips button,.chips button{flex:none;min-height:36px;max-width:100%;padding:6px 14px;border:1px solid #8db9d8;border-radius:18px;background:#fff;font-size:14px;text-align:left;cursor:pointer}
+#tips button:hover,.chips button:hover{background:var(--up)}
+#tips .on,.chips [aria-pressed=true]{border-color:#0f1419;background:#0f1419;color:#fff;font-weight:700}
+.chips button:disabled{border-color:var(--line);color:var(--dim);cursor:default}
+.menu{margin-top:10px}
+.menu>b{display:block;margin-top:10px}
+.cards{display:grid;gap:6px;margin-top:9px}
+.cards button,.towns button{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px;text-align:left;cursor:pointer}
+.cards button:hover,.towns button:hover{border-color:var(--blue)}
+.cards b,.cards small{display:block}
+.cards small{color:var(--dim)}
+.cards .cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--dim)}
+.towns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.towns article{display:flex;flex-direction:column;padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14px;scroll-snap-align:start}
+.towns h3{margin:0 0 2px;font-size:16px;font-weight:800}
+.towns .dim{color:var(--dim)}
+.towns ul{margin:6px 0 10px;padding:0;list-style:none}
+#chat .towns li{border:0}
+.towns li{position:relative;padding-left:16px}
+.towns li::before{position:absolute;left:1px;content:"+";color:#0b7a4b;font-weight:800}
+.towns li.no::before{content:"–";color:#b91c1c}
+.towns button{padding:8px 10px;font-size:13px}
+.towns button+button{margin-top:6px}
+.towns ul+button{margin-top:auto}
+.towns .all{margin-bottom:-8px;border-color:transparent;color:var(--link);font-weight:700}
+/* 좁은 칸에서는 동네 카드를 옆으로 넘김 */
+@container (max-width:600px){.towns{grid-column:1/-1;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(78%,270px);margin-inline:-14px;padding-inline:14px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:14px}}
+#tips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#tips button{white-space:nowrap}
+/* 한 줄 */
+body[data-chat=bar] :is(#tips,.who span){display:none}
+body[data-chat=bar] #log{position:absolute;right:12px;top:calc(100% + 8px);width:min(440px,calc(100% - 24px));max-height:min(560px,64dvh);border:1px solid var(--line);border-radius:16px;background:var(--tint);box-shadow:0 4px 18px #0003}
+/* 옆 칸 */
+body[data-chat=side] #chat{flex-direction:column;gap:0;padding:0 0 14px;border:0}
+body[data-chat=side] .who{width:100%;padding:12px 16px;background:var(--link);color:#fff}
+body[data-chat=side] .who i{background:#fff;color:var(--link)}
+body[data-chat=side] .who small{color:#fff}
+body[data-chat=side] #tips{flex:none;margin:8px 14px 10px}
+body[data-chat=side] #ask2{flex:none;margin:0 14px}
+body[data-page=community] #tips button:not(.on){display:none}
+/* 홈 */
+body[data-chat=home] #hand{grid-column:3;justify-self:end;display:block;padding:6px;border:0;background:none;color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+body[data-chat=home] #chat{grid-row:2/-1;grid-column:2/-1;flex-direction:column;align-items:center;gap:0;padding:0;border:0;background:var(--bg)}
+body[data-chat=home] #chat>*{width:min(100%,680px);padding-inline:20px}
+body[data-chat=home] .who{pointer-events:none}
+body[data-chat=home] :is(#tips,#log>div:first-child){display:none}
+body[data-chat=home] #chat:not(.on){justify-content:safe center;padding-block:20px;overflow:auto}
+body[data-chat=home] #chat:not(.on) :is(#log){display:none}
+body[data-chat=home] #chat:not(.on) .first{display:block}
+.first h2{margin:14px 0 2px;font-size:25px;font-weight:800;line-height:1.35}
+.first p{margin:0 0 12px;color:var(--dim)}
+.first>b{font-size:14px}
+body[data-chat=home] #ask2{flex:none;position:relative}
+body[data-chat=home] #chat:not(.on) #ask2{margin-bottom:16px}
+body[data-chat=home] #chat:not(.on) #say{height:112px;padding:14px 64px 14px 18px;border-color:var(--text);border-radius:22px;font-size:17px;line-height:1.5}
+body[data-chat=home] #chat:not(.on) #ask2 button{position:absolute;right:32px;bottom:12px}
+.eg{margin-top:18px}
+.eg button{display:flex;gap:14px;width:100%;padding:11px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.eg button:hover{background:var(--up)}
+.eg small{flex:none;width:76px;color:var(--dim)}
+body[data-chat=home] #chat.on .who{display:none}
+body[data-chat=home] #chat.on #log{flex:1;width:100%;padding:0}
+body[data-chat=home] #chat.on #talk{padding:20px max(16px,calc((100% - 640px)/2))}
+body[data-chat=home] #chat.on #ask2{padding-block:10px 14px}
+/* 커뮤니티: 글은 왼쪽, 챗봇은 오른쪽 */
+body[data-page=community] :is(#bar,#tabs,aside,#stage){display:none}
+body[data-page=community] #town{grid-area:town}
+@media (min-width:761px){
+body[data-page=community]{grid-template:"dock head head" 54px "dock town chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(320px,34vw,460px)}
+body[data-chat=side] #chat{border-left:1px solid var(--line)}
+body[data-chat=side] .who{cursor:default}
+body[data-chat=side] #log{flex:1}
+body[data-chat=side] #log>div:first-child{display:none}
+body[data-chat=side] #tips{order:1;flex-wrap:wrap;max-height:122px;overflow:auto}
+body[data-chat=side] #ask2{order:2}
+}
+@media (max-width:760px){
+body[data-page=community]{grid-template:"head" 53px "chat" auto "town" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+body[data-chat=home] #chat{grid-area:2/1/-2/2}
+body[data-chat=home] #chat:not(.on)>*{padding-inline:16px}
+body[data-chat=home] #chat:not(.on) #ask2 button{right:28px}
+.eg button{display:block}.eg small{display:block}
+body[data-chat=side] #log{order:3;max-height:34dvh}
+body[data-chat=side] #ask2{margin-top:10px}
+body[data-chat=side] #tips{margin-bottom:0}
+body[data-chat=side] #log>div:first-child{padding:0 2px 0 14px;font-size:13px}
+body[data-chat=side] #chat{border-bottom:1px solid var(--line)}
+body[data-chat=bar] #log{left:8px;right:8px;width:auto;max-height:62dvh}
+}

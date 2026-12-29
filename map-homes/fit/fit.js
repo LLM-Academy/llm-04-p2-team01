@@ -16,6 +16,28 @@ if (top === self) {
     parent.keep?.();
     top.location.href = data.url;
   }, true);
+  // 챗봇은 사이트 것 하나만 씀. 여기 채팅 칸은 숨기고, 글 찾기(로그인하면 AI 답변)만 빌려줌
+  window.townReady = () => status !== 'loading';
+  // ai: AI 답변도 쓸지. 돌려주는 값: 안내 글(notes)과 찾은 글(posts)
+  window.askTown = async (text, ai) => {
+    const box = document.createElement('template');
+    const member = !!me && !(typeof guest !== 'undefined' && guest);
+    if (status === 'error') return null;
+    box.innerHTML = ai && member ? await aiResult(text) : wordResult(text, ai && db ? 'aiLogin' : '');
+    return {
+      notes: [...box.content.querySelectorAll('p')].map((p) => p.textContent),
+      posts: [...box.content.querySelectorAll('.hit')].map((b) => ({ id: b.dataset.post, by: `${b.querySelector('b').textContent} · ${b.querySelector('small').textContent}`, text: b.querySelector('.hit-text').textContent })),
+    };
+  };
+  // 찾은 글로 가기: 원래 채팅 칸의 글 버튼을 누른 것과 같게
+  window.openTown = (id) => {
+    const b = document.createElement('button');
+    b.className = 'hit';
+    b.dataset.post = id;
+    $('chatLog').append(b);
+    b.click();
+    b.remove();
+  };
   // 아래 메뉴의 '홈'과 헷갈리지 않게 커뮤니티 첫 화면의 이름과 아이콘만 바꿈
   document.addEventListener('DOMContentLoaded', () => {
     const name = { ko: '전체 글', vi: 'Bài viết', en: 'All posts' };

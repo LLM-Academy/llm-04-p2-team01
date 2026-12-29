@@ -11,15 +11,14 @@ body .menu a > span { gap: 7px; height: var(--strip); padding: 0 12px; border-ra
 body .menu a[aria-current] > span { box-shadow: inset 0 -3px var(--blue); }
 body .menu i { width: 20px; height: 20px; }
 body .side-post { width: auto; height: 34px; margin: 0; padding: 0 16px; font-size: 14px; }
-body .layout { grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 460px); max-width: none; }
+body .layout { grid-template-columns: minmax(0, 920px); justify-content: center; max-width: none; }
 body .feed { min-height: calc(100dvh - var(--strip)); border-left: 0; }
 body .tabs { position: relative; top: 0; }
 body .view-title { top: var(--strip); }
-body .chat { top: var(--strip); height: calc(100dvh - var(--strip)); }
-body .chat-title { top: 0; }
-@media (min-width: 1001px) {
-  body.chat-closed .layout { grid-template-columns: minmax(0, 920px); justify-content: center; }
-}
+/* 챗봇은 사이트 것 하나만 씀 */
+body .chat, body .chat-open, body .menu [data-key="ask"] { display: none; }
+body .menu [data-key="explore"] { display: flex; }
+body.asking .feed { display: block; }
 @media (min-width: 761px) and (max-width: 1279px) {
   body .menu b { display: inline; }
 }
