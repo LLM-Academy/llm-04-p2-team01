@@ -103,8 +103,8 @@ function score(o){
   return P.reduce((s,[w,v])=>s+w*v,0)/P.reduce((s,[w])=>s+w,0)*100+(speaks(o)?3:0);
 }
 const speaks=o=>!!nation&&nation.id!=='ALL'&&o.talk.includes(({VN:'vi',CN:'zh',UZ:'uz',NP:'ne',MN:'mn'})[nation.id]||'en');
-// 매물 카드에 적을 까닭: 있으면 좋은 것 가운데 있는 것과 없는 것
-const whyHTML=o=>wants.size?`<span class="why">${[...wants].sort((a,b)=>yes(b,o)-yes(a,o)).slice(0,6).map(id=>`<i class="${yes(id,o)?'y':'n'}">${tr(YES[id][0])}</i>`).join('')}</span>`:'';
+// 매물 카드에 적을 까닭: 있으면 좋은 것 가운데 그 집에 있는 것만. 없는 것은 적지 않음
+const whyHTML=o=>{const L=[...wants].filter(id=>yes(id,o)).slice(0,6);return L.length?`<span class="why">${L.map(id=>`<i>${tr(YES[id][0])}</i>`).join('')}</span>`:''};
 // 순서: 기본은 잘 맞는 순
 const ORDER={
   fit:['잘 맞는 순',(a,b)=>score(b)-score(a)],
@@ -149,7 +149,7 @@ const ROWS=[
   ['상담 언어',/언어|상담|language|speak|ngon ngu|tieng/,o=>o.talk.map(l=>tr(TALK[l][0])).join(', ')],
   ['거래 방식',/중개|직거래|집주인|agent|owner|chu nha/,o=>tr(o.by==='owner'?'집주인과 직접 계약':'공인중개사를 통해 계약')],
   ['대학까지',/대학|학교|통학|거리|멀|가까|campus|university|school|commute|how far|truong|bao xa/,o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`:picked?'':tr('대학교를 고르면 나와요')}],
-  ['걸어서 5분 안 편의시설',/가게|편의\s*시설|주변|공원|헬스|도서관|스터디\s*카페|shops?|stores?|nearby|\bparks?\b|\bgyms?\b|librar|cua hang|xung quanh|cong vien|thu vien/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행'],...PLAY.map(k=>[k])].map(([k])=>{const n=nearby(o,k);return n?tr`${tr(k)} ${n}곳`:tr`${tr(k)} 없음(가장 가까운 곳 ${nearest(o,k)}m)`}).join(', '):''],
+  ['걸어서 5분 안 편의시설',/가게|편의\s*시설|주변|공원|헬스|도서관|스터디\s*카페|shops?|stores?|nearby|\bparks?\b|\bgyms?\b|librar|cua hang|xung quanh|cong vien|thu vien/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행'],...PLAY.map(k=>[k])].map(([k])=>[tr(k),nearby(o,k)]).filter(q=>q[1]).map(([k,n])=>tr`${k} ${n}곳`).join(', '):''],
   ['가까운 외국인 친화병원',/병원|의원|의사|진료|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/,o=>clinics(o).slice(0,1).map(h=>`${h.name} (${deptOf(h)}), ${tr`직선 ${far1(gap(o,h.y,h.x))}`}`).join('')],
   ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (40㎡ 이하, 최근 1년 ${r[2]}건)`:''}]
 ];
@@ -162,8 +162,9 @@ function plan(o){
     +(h('loft')?`<rect x="84" y="42" width="${two?86:112}" height="42" rx="3" fill="none" stroke="#1d4ed8" stroke-dasharray="5 4"/><text x="${two?127:140}" y="67" text-anchor="middle">${tr('복층')}</text>`:'')+'<path d="M84 129h30" stroke="#fbf7ef" stroke-width="5"/></svg>';
 }
 const CHECK=Object.keys(YES).filter(k=>YES[k][1]==='유학생'),GOODS=Object.keys(YES).filter(k=>['가구·가전','건물'].includes(YES[k][1])&&!['full','sunny','heat','nobase'].includes(k));
+// 해당하는 것만 적음. 해당하지 않는 것을 흐리게 적어 두면 되는 것으로 헷갈림
+const tags=(n,L,o)=>(L=L.filter(k=>yes(k,o))).length?`<h3>${tr(n)}</h3><p class="goods">${L.map(k=>`<span>${tr(YES[k][0])}</span>`).join('')}</p>`:'';
 const sheetHTML=o=>`<span class="fake">${tr('예시 매물')}</span><h2>${titleOf(o)}</h2><strong>${tr`월세 ${won(o.rent)}`}</strong>${plan(o)}
 <dl>${ROWS.filter(r=>r[0]!=='월세').map(([n,,f])=>[n,f(o)]).filter(r=>r[1]).map(([n,v])=>`<dt>${tr(n)}</dt><dd>${v}</dd>`).join('')}</dl>
-<h3>${tr('유학생이 확인할 것')}</h3><ul class="chk">${CHECK.map(k=>`<li class="${yes(k,o)?'y':'n'}">${tr(YES[k][0])}</li>`).join('')}</ul>
-<h3>${tr('있는 것')}</h3><p class="goods">${GOODS.filter(k=>yes(k,o)).map(k=>`<span>${tr(YES[k][0])}</span>`).join('')}</p>
+${tags('계약 조건',CHECK,o)}${tags('있는 것',GOODS,o)}
 <p class="fakes">${tr('시험용으로 만든 가짜 매물이라 문의하거나 계약할 수 없어요. 걷는 시간과 가게 거리는 직선거리로 어림한 값이에요.')}</p><button aria-label="${tr('닫기')}">×</button>`;
