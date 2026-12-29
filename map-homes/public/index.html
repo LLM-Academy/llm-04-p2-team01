@@ -395,9 +395,9 @@ const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])}
 let visit=null;
 // 지금 검색 결과. diff: 조건에 맞지 않는데 대안이나 바꾼 매물로 보여 준 것과 그 다른 점(조건에 맞지 않아도 열 수 있음)
 let picks={};
-const opened=()=>open&&(open===visit?HOMES:[...rents(),...picks.diff?.keys()||[]]).find(o=>o.n===open);
+const opened=()=>open&&(open===visit?HOMES.filter(o=>!barred(o)):[...rents(),...picks.diff?.keys()||[]]).find(o=>o.n===open);
 function openHome(id){
-  const o=(window.HOMES||[]).find(o=>o.id===id);if(!o)return;
+  const o=(window.HOMES||[]).find(o=>o.id===id);if(!o||barred(o))return;
   asked=true;if(location.hash!=='#list'){history.pushState(null,'','#list');route()}
   visit=o.n;show(o);
 }

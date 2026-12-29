@@ -90,7 +90,9 @@ const today=()=>{const d=new Date;return new Date(d-d.getTimezoneOffset()*6e4).t
 const extra=new Map();
 const nameOfCond=(id,v)=>YES[id]?tr(YES[id][0]):VAL[id][0](v);
 // 남성에게는 여성 전용 매물을 보여 주지 않음(내 정보의 성별)
-const meets=(o,skip)=>!(window.male&&o.has.includes('women'))&&[...extra].every(([id,v])=>id===skip||(YES[id]?yes(id,o):VAL[id][1](o,v)));
+// 내 정보가 남성이면 여성 전용 매물은 어디에서도 보여 주지 않음(추천, 대안, 지도, 챗봇, 커뮤니티 후기의 매물 버튼)
+const barred=o=>!!window.male&&o.has.includes('women');
+const meets=(o,skip)=>!barred(o)&&[...extra].every(([id,v])=>id===skip||(YES[id]?yes(id,o):VAL[id][1](o,v)));
 // 있으면 좋은 것(검색에서 AI가 읽음). 매물을 거르지 않고 잘 맞는 순서에만 씀
 const wants=new Set();
 // 살아 본 사람의 후기(data/review.js의 VOICE)로만 알 수 있는 것: [좋게 말한 후기의 이름, 나쁘게 말한 후기의 이름]. 매물 자료에는 없음
@@ -122,14 +124,15 @@ const ORDER={
 };
 let order='fit';
 // 검색 결과의 첫 세 매물: 기준마다 하나씩. 앞에서 뽑힌 집은 빼고 고름. [이름, 비교, 카드에 적을 근거]
-// 1 가격(월세+관리비), 2 거리(대학교를 안 골랐으면 보증금), 3 바로 살기(오늘 입주할 수 있는 집 가운데 있으면 좋은 것, 그다음 가구·가전이 많은 집. 오늘 입주할 집이 없으면 나머지에서 고르고 입주일을 적음). 넓은 순이나 새 건물 순을 말했으면 3은 그것
+// 1 가격(월세+관리비), 2 거리(대학교를 안 골랐으면 보증금), 3 바로 살기(오늘 입주할 수 있는 집 가운데 있으면 좋은 것이 많고 풀옵션인 집. 풀옵션끼리는 가구·가전 수를 따지지 않고 싼 집. 풀옵션이 없으면 가구·가전이 많은 집. 오늘 입주할 집이 없으면 나머지에서 고르고 입주일을 적음). 넓은 순이나 새 건물 순을 말했으면 3은 그것
 const cost=o=>o.rent+o.fee,nowIn=o=>o.from<=today(),LIVE=['bed','desk','closet','fridge','washer','aircon','induction','microwave'],count=(L,o)=>L.filter(id=>yes(id,o)).length;
+const kit=o=>yes('full',o)?LIVE.length:count(LIVE,o);
 const AIMS=()=>[
   ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep,o=>tr`월세+관리비 ${won(cost(o))}`],
   picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b),o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
     :['보증금 우선',(a,b)=>a.dep-b.dep||cost(a)-cost(b),o=>tr`보증금 ${won(o.dep)}`],
   order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
-    :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||count(LIVE,b)-count(LIVE,a)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`]
+    :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||kit(b)-kit(a)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+(yes('full',o)?tr(YES.full[0]):tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`)]
 ];
 // 바란 분위기의 후기가 있으면 그런 집 안에서 기준마다 고름(felt). 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준. 맞는 집이 3개가 안 되면 대안으로 채움(instead)
 function trio(L){
@@ -165,7 +168,7 @@ function terms(){
 // exact: 조건에 모두 맞는 매물(3개 미만). 돌려주는 값은 trio와 같고 off(매물 → 다른 점), tip(무엇을 바꾸면 되는지), go(그렇게 바꾸기)가 더 있음
 function instead(exact){
   const T=terms(),need=FEW-exact.length,A=AIMS(),miss=new Map();
-  (window.HOMES||[]).forEach(o=>{if(!exact.includes(o)&&!(window.male&&o.has.includes('women')))miss.set(o,T.filter(t=>t.bad(o)))});
+  (window.HOMES||[]).forEach(o=>{if(!exact.includes(o)&&!barred(o))miss.set(o,T.filter(t=>t.bad(o)))});
   const all=[...miss.keys()],weight=o=>miss.get(o).reduce((s,t)=>s+t.w(o),0),only=f=>all.filter(o=>miss.get(o).every(f)),over=(o,g)=>miss.get(o).some(t=>t.g===g);
   // 기준마다 하나씩. first: 기준보다 먼저 볼 비교
   const take=(P,aims,first=()=>0)=>{const m=new Map();for(const a of aims.slice(0,need)){const o=P.filter(o=>!m.has(o)).sort((x,y)=>first(x,y)||a[1](x,y)||x.id-y.id)[0];if(o)m.set(o,a)}return m};

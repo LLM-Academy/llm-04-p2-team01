@@ -105,6 +105,8 @@ function leave(place,o){
   asked=true;if(place&&!extra.has('place'))extra.set('place',put=place);window.sought=true;refresh();save();location.hash='list';if(o)setTimeout(()=>show(o));
 }
 function homeBtn(o,head){const b=el('button'),t=tripTo(o);b.type='button';b.dataset.home=o.id;b.append(el('b','',head),el('small','',`${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}`+(t?` · ${tr(t[1])} ${tr`${t[0]}분`}`:'')));return b}
+// 지난 대화에 남은 매물 버튼 가운데 보여 주면 안 되는 것(barred)을 감춤
+function veil(){for(const k in TALKS)TALKS[k].querySelectorAll('[data-home]').forEach(b=>{const o=(window.HOMES||[]).find(o=>o.id===+b.dataset.home);b.hidden=!!o&&barred(o)})}
 function cards(L){
   talked=L.slice(0,3);if(!talked.length)return;
   const d=el('div','cards');d.append(...talked.map((o,i)=>homeBtn(o,`${i+1}. ${tr`월세 ${won(o.rent)}`} · ${tr`보증금 ${won(o.dep)}`}`)));return d;
@@ -154,7 +156,7 @@ function folkIn(t){
 function folk(id,go,see){
   if(!id)return{lines:[tr('어느 나라 사람이 많은 동네가 궁금하세요?')],chips:row(Object.entries(FROM).map(([k,[n]])=>chip(tr(n),()=>go(k,tr(n)))))};
   const{dong,gu}=NATION[id],n=tr(FROM[id][0]),list=L=>L.map(([d,c])=>tr`${d} ${c.toLocaleString()}명`).join(', '),top=dong.slice(0,3),
-    L=top.map(([d])=>[d,(window.HOMES||[]).filter(o=>o.p[3]===d).length]).filter(d=>d[1]);
+    L=top.map(([d])=>[d,(window.HOMES||[]).filter(o=>o.p[3]===d&&!barred(o)).length]).filter(d=>d[1]);
   return{lines:[tr`${n} 사람이 많은 구: ${list(gu.slice(0,3))}`,tr`광산구 안에서는: ${list(top)}`,tr('동별 자료는 광산구만 공개돼 있어요. 유학생만이 아니라 등록외국인 전체이고, 추천 순서에는 쓰지 않아요.')],chips:L.length?row(L.map(([d])=>chip(tr`${d} 매물 보기`,()=>see(d)))):null}}
 function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n));folkSay(k)},d=>{freeze();leave(d)});bot(...f.lines.map((s,i)=>i===2?el('p','n',s):s),f.chips)}
 // 읽은 조건을 화면에 반영. did: 더한 조건, off: 뺀 조건
@@ -250,7 +252,7 @@ function hear(text,shown){
   if(!town){
     // 보여 준 매물을 번호로
     const nth=t.match(/^\s*([1-3])\s*번|^\s*(?:show|open|xem)?\s*(?:number|no\.?|so|#)?\s*([1-3])\s*$/);
-    if(nth&&talked[(nth[1]||nth[2])-1]){const o=talked[(nth[1]||nth[2])-1];say();leave(null,o);return answer(o,t.replace(nth[0],' '))}
+    if(nth&&talked[(nth[1]||nth[2])-1]&&!barred(talked[(nth[1]||nth[2])-1])){const o=talked[(nth[1]||nth[2])-1];say();leave(null,o);return answer(o,t.replace(nth[0],' '))}
     // 열어 둔 매물에 대한 질문
     const about=/이\s*(?:집|방|매물|곳)|여기|\bthis\b|(?:nha|phong|can) nay/.test(t),quiz=/[?？]\s*$|얼마|언제|몇|되나|돼요?\s*$|있나|있어요?\s*$|bao nhieu|khi nao/.test(t)&&!/찾|보여|추천|있는|가능한|show|find|any|\btim\b/.test(t);
     if(now&&(about||quiz)&&answer(now,t,say))return;
@@ -363,7 +365,7 @@ function save(k=who){
 // 적어 둔 대화를 다시 엶
 function resume(k,id){
   const c=shelf()[k].find(c=>c.id===id);if(!c)return;
-  const t=TALKS[k];t.innerHTML=c.html;now2[k]=id;t.querySelectorAll('.turn.wait').forEach(e=>e.remove());t.querySelectorAll('.chips button').forEach(b=>b.disabled=true);
+  const t=TALKS[k];t.innerHTML=c.html;now2[k]=id;t.querySelectorAll('.turn.wait').forEach(e=>e.remove());t.querySelectorAll('.chips button').forEach(b=>b.disabled=true);veil();
   if(k===who){tongue=answerIn(c.tongue);talked=c.talked.map(i=>HOMES.find(o=>o.id===i)).filter(Boolean);chat.classList.add('on')}
   try{sessionStorage.chats=JSON.stringify(now2)}catch{}
 }

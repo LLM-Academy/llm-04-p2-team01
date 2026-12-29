@@ -6,7 +6,7 @@ let my={};try{const o=JSON.parse(localStorage['gj-me'])||{};for(const k of ['uni
 // my: uni 대학교, gender 성별(f, m, x는 밝히지 않음). 남성이면 여성 전용 매물을 뺌(room.js의 meets)
 const MINE={
   uni:v=>choose(U.find(u=>u.name===v)||null),
-  gender:v=>{window.male=v==='m'}
+  gender:v=>{window.male=v==='m';veil();try{$('#town')?.contentWindow.redraw?.()}catch{}}
 };
 function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);if(k==='uni'&&!v)window.sought=false;refresh();myBox()}
 // 모든 조건을 비우고 내 정보만 넣음
@@ -124,7 +124,7 @@ const fails=o=>[...adds].filter(([id,v])=>!addOK(o,id,v));
 // 안 맞는 매물 대신 보여 줄 매물: 더 바라는 점과 처음 조건에서 어긋나는 것이 가장 적은 집. 비슷하면 그 자리의 기준(가격, 거리, 바로 살기)대로
 function better(o,A,shown){
   const T=terms(),n=fails(o).length,far=h=>fails(h).length+T.filter(t=>t.bad(h)).reduce((s,t)=>s+t.w(h),0);
-  return HOMES.filter(h=>!shown.includes(h)&&!(window.male&&h.has.includes('women'))&&fails(h).length<n).map(h=>[far(h),fails(h).length,h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||plainFit(a[2])-plainFit(b[2])||A[1](a[2],b[2])||a[2].id-b[2].id)[0]?.[2];
+  return HOMES.filter(h=>!shown.includes(h)&&!barred(h)&&fails(h).length<n).map(h=>[far(h),fails(h).length,h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||plainFit(a[2])-plainFit(b[2])||A[1](a[2],b[2])||a[2].id-b[2].id)[0]?.[2];
 }
 // ---- 조건에 맞아도 더 잘 맞는 매물: 세 매물을 견주어 카드에 '더 추천해요'로 적음(README '더 추천하는 까닭') ----
 // 가게까지 걷는 시간(분). 조건은 5분 안이면 모두 맞음
@@ -171,7 +171,7 @@ const GIVE={money:5,fee:3,time:10,dep:200},GAIN={
 function offers(T){
   const all=rents(),C=terms(),out=[];if(T.off||all.length<FEW)return out;
   for(const h of HOMES){
-    if(T.L.includes(h)||window.male&&h.has.includes('women')||fails(h).length)continue;
+    if(T.L.includes(h)||barred(h)||fails(h).length)continue;
     const bad=C.filter(t=>t.bad(h)),t=bad[0];if(bad.length!==1||!t.val)continue;
     const d=t.val(h)-t.cap;if(d>GIVE[t.g])continue;
     for(const g in GAIN){
@@ -287,7 +287,7 @@ const EG=[
 function examples(){
   const was=picked;picked=U.find(u=>u.name===my.uni)||null;
   try{return EG.map(([t0,d0,l0,more,say])=>{
-    const C=more(),L=(window.HOMES||[]).filter(o=>!(window.male&&o.has.includes('women'))&&C.every(([k,v])=>YES[k]?yes(k,o):VAL[k][1](o,v))),G=[];
+    const C=more(),L=(window.HOMES||[]).filter(o=>!barred(o)&&C.every(([k,v])=>YES[k]?yes(k,o):VAL[k][1](o,v))),G=[];
     [0,5,10,15,20,30].forEach((t,i)=>[30,45].filter(l=>l>=l0).forEach((l,j)=>[300,500,1000].filter(d=>d>=d0).forEach((d,k)=>G.push([i+j+k,t0+t,d,l]))));
     const [,t,d,l]=G.sort((a,b)=>a[0]-b[0]).find(([,t,d,l])=>L.filter(o=>o.rent+o.fee<=t&&o.dep<=d&&!(tripTo(o)?.[0]>l)).length>=3)||[0,t0,d0,l0];
     return{text:say(won(t),won(d),l),r:{ai:true,set:new Map([['total',t],...C]),del:new Set,hits:[],dep:d,limit:l,wants:[],unknown:[],skip:[]}};

@@ -78,7 +78,9 @@ if (top === self) {
     // 후기에 짝지은 매물이 있으면(사이트의 data/review.js) 그 매물로 가는 버튼을 붙임
     const HOME = Object.fromEntries(Object.entries(parent.REVIEW || {}).map(([home, r]) => [r.post, home])), post = postHtml;
     const go = { ko: '이 후기의 집 보기 (예시 매물)', vi: 'Xem phòng này (phòng ví dụ)', en: 'See this home (example listing)' };
-    postHtml = (p) => HOME[p.id] ? post(p).replace('</dl></div>', `</dl><button type="button" class="btn-line to-home" data-home="${HOME[p.id]}">${go[state.lang] || go.ko}</button></div>`) : post(p);
+    // 남성이면 여성 전용 매물로 가는 버튼은 붙이지 않음
+    const shown = (id) => { const o = (parent.HOMES || []).find((o) => o.id === +id); return !!o && !(parent.male && o.has.includes('women')); };
+    postHtml = (p) => HOME[p.id] && shown(HOME[p.id]) ? post(p).replace('</dl></div>', `</dl><button type="button" class="btn-line to-home" data-home="${HOME[p.id]}">${go[state.lang] || go.ko}</button></div>`) : post(p);
     document.addEventListener('click', (e) => {
       const b = e.target.closest?.('.to-home');
       if (!b) return;
@@ -94,6 +96,7 @@ if (top === self) {
       if (!parent.document.hidden) parent.accountChanged?.();
     };
     ICONS.home = '<rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/>';
+    window.redraw = () => render(); // 내 정보의 성별이 바뀌면 사이트가 부름
     render();
   });
 }
