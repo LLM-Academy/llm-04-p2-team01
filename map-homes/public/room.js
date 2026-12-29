@@ -102,11 +102,14 @@ const feels=new Set(),voices=(o,k)=>(window.VOICE||[]).filter(v=>v.tags[k]&&(v.h
 // 1: 좋은 후기, -1: 나쁜 후기, 0: 후기가 없거나 반반. 그 집에 살았던 사람의 후기가 있으면 그것만 봄
 const heard=(o,k)=>{const L=voices(o,k),own=L.find(v=>v.home===o.id);return own?own.tags[k]:Math.sign(L.reduce((s,v)=>s+v.tags[k],0))};
 const felt=o=>[...feels].reduce((s,k)=>s+heard(o,k),0);
-// 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈
+// 커뮤니티에 쓴 내 글에 어울리는 정도(0~1). 반영한 글이 없으면 0 (my-posts.js)
+const lift=o=>window.postFit?.(o)||0;
+// 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈. 내 글을 반영했으면 40을 더해 나눔
 // 통학은 5분이면 만점, 60분이면 0점. 돈은 한도(없으면 80만원)보다 쌀수록 높음. 고른 나라 말로 상담되면 3점을 더함
 function score(o){
   const P=[],t=tripTo(o),cost=o.rent+o.fee,cap=extra.get('total')||(most.fee<Infinity?most.fee+10:80),in01=v=>Math.max(0,Math.min(1,v));
   if(wants.size+feels.size)P.push([50,([...wants].filter(id=>yes(id,o)).length+[...feels].filter(k=>heard(o,k)>0).length)/(wants.size+feels.size)]);
+  if(window.postsNow?.())P.push([40,lift(o)]);
   if(t)P.push([30,in01(1-(t[0]-5)/55)]);
   P.push([20,in01((1-cost/cap)*2)]);
   return P.reduce((s,[w,v])=>s+w*v,0)/P.reduce((s,[w])=>s+w,0)*100+(speaks(o)?3:0);
@@ -139,7 +142,7 @@ const AIMS=()=>[
 // 바란 분위기의 후기가 있으면 그런 집 안에서 기준마다 고름(felt). 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준. 맞는 집이 3개가 안 되면 대안으로 채움(instead)
 function trio(L){
   if(L.length<FEW&&window.HOMES?.length)return instead(L);
-  const aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>felt(b)-felt(a)||A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
+  const aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>felt(b)-felt(a)||lift(b)-lift(a)||A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
   return{aim,L:[...aim.keys(),...L.filter(o=>!aim.has(o))]};
 }
 // ---- 맞는 매물이 3개가 안 될 때: 모자라는 만큼 조건을 조금 바꾼 대안으로 채워 늘 3개를 보여 줌(README '대안 매물') ----
@@ -173,7 +176,7 @@ function instead(exact){
   (window.HOMES||[]).forEach(o=>{if(!exact.includes(o)&&!barred(o))miss.set(o,T.filter(t=>t.bad(o)))});
   const all=[...miss.keys()],weight=o=>miss.get(o).reduce((s,t)=>s+t.w(o),0),only=f=>all.filter(o=>miss.get(o).every(f)),over=(o,g)=>miss.get(o).some(t=>t.g===g);
   // 기준마다 하나씩. first: 기준보다 먼저 볼 비교
-  const take=(P,aims,first=()=>0)=>{const m=new Map();for(const a of aims.slice(0,need)){const o=P.filter(o=>!m.has(o)).sort((x,y)=>first(x,y)||a[1](x,y)||x.id-y.id)[0];if(o)m.set(o,a)}return m};
+  const take=(P,aims,first=()=>0)=>{const m=new Map();for(const a of aims.slice(0,need)){const o=P.filter(o=>!m.has(o)).sort((x,y)=>first(x,y)||lift(y)-lift(x)||a[1](x,y)||x.id-y.id)[0];if(o)m.set(o,a)}return m};
   const done=(m,tip='',go)=>{const ok=[tr('조건에 모두 맞음'),A[0][1],()=>''],aim=new Map([...exact.map(o=>[o,ok]),...m]);return{aim,L:[...aim.keys()],tip,go,off:new Map([...m.keys()].map(o=>[o,miss.get(o).map(t=>t.off(o))]))}};
   // 숫자 한도 하나만 올려서 채움: 모자라는 만큼 차는 가장 낮은 한도. 될 수 있으면 바로 입주할 집도 들어가게
   const raise=t=>{

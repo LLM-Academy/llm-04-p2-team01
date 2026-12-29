@@ -147,3 +147,17 @@ body[data-page=start] #find{grid-area:2/1/-2/2;padding:20px 16px 24px}
 .page{grid-area:2/1/-2/2}
 #find{padding:8px 12px}
 }
+/* 커뮤니티에 쓴 내 글로 찾기(my-posts.js) */
+#bypost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:12px;font-size:15px}
+#bypost:empty{display:none}
+#bypost label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+#bypost input{width:18px;height:18px;margin:0;accent-color:var(--link)}
+#bypost button{min-height:32px;padding:0;border:0;background:none;color:var(--link);font-size:15px;font-weight:700;cursor:pointer}
+#bypost ul{flex-basis:100%;max-height:264px;margin:4px 0;padding:0;overflow:auto;border:solid var(--line);border-width:1px 0;list-style:none}
+#bypost li+li{border-top:1px solid var(--line)}
+#bypost li label{align-items:flex-start;padding:10px 0}
+#bypost li input{flex:none;margin-top:2px}
+#bypost li span{display:-webkit-box;overflow:hidden;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#bypost button:disabled{color:var(--dim);cursor:default}
+.bypost{margin:0;color:var(--dim);font-size:14px}
+#cheap .mine{color:var(--link);font-weight:700}

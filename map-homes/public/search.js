@@ -10,7 +10,7 @@ const MINE={
 };
 function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);if(k==='uni'&&!v)window.sought=false;refresh();myBox()}
 // 모든 조건을 비우고 내 정보만 넣음
-function baseline(){extra.clear();wants.clear();feels.clear();forms.clear();order='fit';slide('fee',Infinity);slide('dep',Infinity);limit=Infinity;limits();for(const k in MINE)MINE[k](my[k]);kinds()}
+function baseline(){window.putPosts?.(null);extra.clear();wants.clear();feels.clear();forms.clear();order='fit';slide('fee',Infinity);slide('dep',Infinity);limit=Infinity;limits();for(const k in MINE)MINE[k](my[k]);kinds()}
 // ---- 적은 말 읽기 ----
 // 후기로 찾는 것(room.js의 VOICES)을 말했는지. [알아듣는 말, 이러면 아님]
 const FEEL={
@@ -80,11 +80,15 @@ async function seek(text){
   text=text.trim();const id=++turn,eg=examples().find(e=>e.text===text);want.value=query=text;window.wide=false;asked=window.sought=true;missed=[];told='';byAI=true;session='';checking=false;
   open=null;baseline();adds.clear();swap={base:'',to:{}};plusNote=plusText='';if($('#more3'))$('#more3').value='';plusTurn++;$('#picks').className='busy';
   if(location.hash!=='#list')location.hash='list';
-  if(text){
+  // 커뮤니티에 쓴 내 글이 있으면 함께 읽음(my-posts.js)
+  const mine=window.readPosts?.();let r;
+  if(text||mine){
     // 예문은 조건을 이미 알고 있으므로 AI를 부르지 않고 바로 보여 줌
-    let r=eg?.r;
-    if(!r){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;r=await understand(text);if(id!==turn)return}
+    r=eg?.r;
+    if(text&&!r||mine){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;let p;[r,p]=await Promise.all([r||text&&understand(text),mine]);if(id!==turn)return;window.putPosts?.(p,r?.del)}
     reading=false;
+  }
+  if(text){
     if(r.skip.includes('uni')&&!r.uni)choose(null);
     apply(r);r.wants.forEach(w=>{if(!extra.has(w)&&YES[w])wants.add(w)});
     r.feels?.forEach(k=>feels.add(k));missed=r.lack||r.unknown;byAI=r.ai;told=r.lang==='other'?'':answerIn(r.lang);
@@ -96,7 +100,7 @@ let reading=false;
 // ---- 검색을 통째로 적어 두고 다시 엶. 결과를 다시 그릴 때마다(rec) 지금 상태로 고쳐 적음 ----
 const meKey=()=>`${my.uni||''}/${my.gender||''}`;
 // u: 문장에서 말한 대학교. 내 정보의 대학교를 썼으면 적지 않음(다시 열 때의 내 정보를 따름)
-const snap=()=>({q:query,missed,byAI,told,wants:[...wants],feels:[...feels],adds:[...adds],plusText,plusNote,lang,swap,extra:[...extra],forms:[...forms],order,limit:limit<Infinity?limit:0,most:[most.fee,most.dep],u:(picked?.name||'')===(my.uni||'')?undefined:picked?.name||'',mine:meKey(),homes:(picks.L||[]).slice(0,3).map(o=>o.id)});
+const snap=()=>({q:query,missed,byAI,told,wants:[...wants],feels:[...feels],adds:[...adds],plusText,plusNote,lang,swap,extra:[...extra],forms:[...forms],order,limit:limit<Infinity?limit:0,most:[most.fee,most.dep],u:(picked?.name||'')===(my.uni||'')?undefined:picked?.name||'',mine:meKey(),post:window.postsNow?.(),homes:(picks.L||[]).slice(0,3).map(o=>o.id)});
 function saveSeek(){
   // 챗봇이 잠깐 걸어 둔 동네(put)로 보는 동안은 적지 않음
   if(!session||session!==query||checking||noUni()||put&&extra.get('place')===put)return;
@@ -123,7 +127,7 @@ function dropSeek(){
   dropped=session;turn++;plusTurn++;query=session=told=plusText=plusNote='';missed=[];checking=reading=window.wide=window.sought=false;adds.clear();swap={base:'',to:{}};if($('#more3'))$('#more3').value='';baseline();stale=true;
 }
 function bringSeek(){const s=!window.sought&&dropped&&past().find(s=>s.q===dropped);dropped='';if(s?.homes)openSeek(s)}
-function unpack(k){missed=k.missed;byAI=k.byAI;wants.clear();k.wants.forEach(w=>YES[w]&&wants.add(w));feels.clear();(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));plusText=k.plusText||'';adds.clear();(k.adds||[]).forEach(([id,v])=>ADD[id]||YES[id]||VAL[id]?adds.set(id,v):0);swap=k.swap||{base:'',to:{}}}
+function unpack(k){missed=k.missed;window.putPosts?.(k.post);byAI=k.byAI;wants.clear();k.wants.forEach(w=>YES[w]&&wants.add(w));feels.clear();(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));plusText=PLUS&&k.plusText||'';adds.clear();(PLUS&&k.adds||[]).forEach(([id,v])=>ADD[id]||YES[id]||VAL[id]?adds.set(id,v):0);swap=PLUS&&k.swap||{base:'',to:{}}}
 want.onclick=()=>noUni()&&toMe();
 $('#seek').onsubmit=e=>{e.preventDefault();want.blur();seek(want.value)};
 want.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#seek').requestSubmit()}};
@@ -133,7 +137,8 @@ function fillMore(){$('#more').replaceChildren(picker(draw=>{refresh();draw()}))
 let sayWait=0;
 function rec(){
   const R=$('#picks'),N=$('#near');if(reading){$('#plus').hidden=true;return N.replaceChildren()}
-  const out=[],n=rents().length;
+  const out=[],n=rents().length,post=!onMap()&&window.postNote?.();
+  if(post)out.push(post);
   if(query&&!byAI)out.push(el('p','note',tr('지금은 AI 검색을 쓸 수 없어서 아는 낱말로만 찾았어요.')));
   if(missed.length)out.push(el('p','note',tr`${missed.join(', ')}: 자료가 없어서 반영하지 못했어요.`));
   // 맞는 매물이 3개가 안 되면 무엇을 바꾸면 되는지 적음. 대안 매물은 목록(cheap)에 나옴
@@ -148,7 +153,8 @@ function rec(){
 }
 // ---- 추천한 세 매물에 더 바라는 점: 매물을 거르지 않고 카드마다 맞는지 적음. 안 맞는 카드만 다른 매물로 바꿀 수 있음 ----
 // adds: 조건 이름 → 값. swap: 바꾼 매물(base: 처음 추천한 세 매물, to: 몇 번째 → 매물 번호). 처음 추천이 달라지면 바꾼 것을 지움
-const adds=new Map();let swap={base:'',to:{}},plusNote='',plusText='',plusTurn=0; // plusText: 칸에 적은 말. 새로 적으면 앞의 조건 대신 확인하고, 비우면 모두 지움
+// PLUS: '더 바라는 점' 칸을 보여 줄지. 화면이 답답해 보여 지금은 숨김. true로 바꾸면 다시 나옴
+const PLUS=false,adds=new Map();let swap={base:'',to:{}},plusNote='',plusText='',plusTurn=0; // plusText: 칸에 적은 말. 새로 적으면 앞의 조건 대신 확인하고, 비우면 모두 지움
 // YES, VAL에 없는 조건: [이름, 맞는지]. 보안은 공동현관 잠금이나 CCTV 가운데 하나만 있어도 맞음
 const SECURE=['lock','cctv'],SAFE=/치안|안전|보안|방범|\bsaf(?:e|er|ety)\b|secur|an toan|an ninh/;
 const ADD={safe:[()=>tr('보안이 좋은 집'),o=>SECURE.some(k=>yes(k,o))],rent:[v=>tr`월세 ${won(v)} 이하`,(o,v)=>o.rent<=v],dep:[v=>tr`보증금 ${won(v)} 이하`,(o,v)=>o.dep<=v],...Object.fromEntries(Object.keys(VOICES).map(k=>[k,[()=>tr(VOICES[k][0]),o=>heard(o,k)>0]])),form:[v=>v.map(f=>nameIn(FORMS,f)).join(', '),(o,v)=>v.includes(formOf(o))]};
@@ -289,7 +295,7 @@ async function plus(text){
 }
 // 세 매물 위의 적는 칸. 적던 말이 지워지지 않게 칸은 한 번만 만듦
 function plusBox(){
-  const B=$('#plus');B.hidden=onMap()||!picks.L?.length;if(B.hidden)return;
+  const B=$('#plus');B.hidden=!PLUS||onMap()||!picks.L?.length;if(B.hidden)return;
   if(!B.children.length){
     const f=el('form'),i=el('input'),b=el('button','',tr('확인하기')),lb=el('label','',tr('추천 매물에 더 바라는 점이 있어요?'));i.id=lb.htmlFor='more3';i.maxLength=200;i.autocomplete='off';i.enterKeyHint='send';i.placeholder=tr('예: 치안이 안전했으면 좋겠어요');i.value=plusText;
     f.append(lb,i,b);f.onsubmit=e=>{e.preventDefault();plus(i.value)};const s=el('div','said3');s.setAttribute('role','status');B.append(f,s);
@@ -306,7 +312,7 @@ const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않을래요']];
 const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(([v,n])=>[v,tr(n)])],my.gender,v=>setMine('gender',v||undefined));
 function natOne(){const b=el('button','line'),v=el('span',nation?'set':'',nation?nation.own:tr('고르기'));b.type='button';b.append(el('b','','나라 · Country'),v);if(nation?.lang)v.lang=nation.lang;b.setAttribute('aria-haspopup','dialog');b.onclick=()=>$('#start').showModal();return b}
 function myBox(){
-  drawEg();hintBox();
+  window.postBox?.();drawEg();hintBox();
   if(!$('#me').hidden)mePage();
 }
 // 예문: 조건 두 개짜리 짧은 보기. 누르거나 그대로 적으면 바로 매물 3개가 나옴
@@ -367,14 +373,14 @@ function mePage(){
   const at=M.scrollTop,f=document.activeElement?.id;
   box.append(acc,
     sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender'),natOne()),
-    el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말만 번역과 조건 읽기를 위해 Google Gemini로 보내요.')));
+    el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역과 조건 읽기를 위해 Google Gemini로 보내요.')));
   if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.')));
   M.replaceChildren(box);M.scrollTop=at;if(f)document.getElementById(f)?.focus();
   account();
 }
 // ---- 시작 ----
 const hintBox=()=>{const on=document.body.dataset.page==='start';want.readOnly=noUni();want.placeholder=tr(noUni()?'내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.':on?'예: 월세 40만원 이하, 침대 있는 방':'다시 검색하기')};
-window.seekState=()=>({session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:[...adds],plusText,swap});
+window.seekState=()=>({session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:[...adds],plusText,swap,post:window.postsNow?.()});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent()}else if(document.body.dataset.page==='map')want.value=query});
 MINE.gender(my.gender);
 if(kept?.seek){const k=kept.seek;query=k.query;unpack(k);told=answerIn(k.told);window.sought=k.sought;session=k.session||'';want.value=onMap()||asked?query:''}
