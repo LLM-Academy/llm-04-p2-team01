@@ -246,7 +246,7 @@ const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\b
 // shown: 다른 언어로 적어 번역한 말이면 화면에 보여 줄 원문
 function hear(text,shown){
   text=text.trim();if(!text)return;line.value='';job++;
-  const town=who==='town',t=plain(text),now=!town&&open&&rents().find(o=>o.n===open),say=hits=>{if(told)return;told=1;if(!Array.isArray(hits))hits=0;freeze();shown?said(shown,text):mine(text,hits)};let told=0; // 적은 말은 한 번만 올림
+  const town=who==='town',t=plain(text),now=!town&&opened(),say=hits=>{if(told)return;told=1;if(!Array.isArray(hits))hits=0;freeze();shown?said(shown,text):mine(text,hits)};let told=0; // 적은 말은 한 번만 올림
   if(!town){
     // 보여 준 매물을 번호로
     const nth=t.match(/^\s*([1-3])\s*번|^\s*(?:show|open|xem)?\s*(?:number|no\.?|so|#)?\s*([1-3])\s*$/);

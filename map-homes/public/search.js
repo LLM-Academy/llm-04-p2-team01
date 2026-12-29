@@ -117,7 +117,13 @@ function rec(){
   out.push(el('b','head',tr(L.length||wants.size?'이렇게 읽었어요':'광주 전체에서 찾았어요')),chips);
   if(missed.length)out.push(el('p','note',tr`${missed.join(', ')}: 자료가 없어서 반영하지 못했어요.`));
   const askOne=()=>{const Q=questions()[0];if(!Q)return;const d=el('div','askone');d.append(el('small','',tr('알려 주면 더 정확해져요')),el('b','',Q[2]),row([...Q[3].map(([n,go])=>chip(n,()=>{skipped.add(Q[0]);go();refresh()})),chip(tr(Q[4]?'나중에':'상관없음'),()=>{skipped.add(Q[0]);refresh()})]));if(Q[4])d.append(el('small','dim',tr('답하면 내 정보에 저장되고 다시 묻지 않아요.')));low.push(d)};
-  if(!T.length)out.push(el('p','none',tr('조건에 모두 맞는 매물이 없어요.')),...fixes((t,go)=>go()));
+  // 맞는 매물이 3개가 안 되면 무엇을 바꾸면 되는지 적음. 대안 매물은 목록(cheap)에 나옴
+  const n=rents().length;
+  if(picks.off&&!onMap()){
+    const p=el('p','tip');p.append(el('b','',n?tr`조건에 모두 맞는 매물은 ${n}개뿐이에요.`:tr('조건에 모두 맞는 매물이 없어요.')),' '+picks.tip);out.push(p);
+    if(picks.go)out.push(row([chip(tr('이 조건으로 바꾸기'),gone(picks.go))]));
+  }
+  if(!T.length)out.push(...fixes((t,go)=>go()).slice(picks.off&&!onMap()?1:0));
   else{
     askOne();
     if(!extra.has('place')||T.length>1){const g=el('div','towns');g.append(...T.slice(0,3).map(card));low.push(el('b','head',tr('추천 동네')),el('small','dim',tr`맞는 동네 ${T.length}곳 중 ${tr(ORDER[order][0])}`),g)}

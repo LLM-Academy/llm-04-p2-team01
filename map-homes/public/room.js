@@ -124,10 +124,70 @@ const AIMS=()=>[
   order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
     :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||count(LIVE,b)-count(LIVE,a)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`]
 ];
-// 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준
+// 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준. 맞는 집이 3개가 안 되면 대안으로 채움(instead)
 function trio(L){
-  const aim=new Map();if(L.length>1)for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
+  if(L.length<FEW&&window.HOMES?.length)return instead(L);
+  const aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
   return{aim,L:[...aim.keys(),...L.filter(o=>!aim.has(o))]};
+}
+// ---- 맞는 매물이 3개가 안 될 때: 모자라는 만큼 조건을 조금 바꾼 대안으로 채워 늘 3개를 보여 줌(README '대안 매물') ----
+// 지금 조건 하나하나. bad: 안 맞는지, off: 카드에 적을 다른 점, w: 못 맞췄을 때의 무게. 숫자 조건은 val(매물 값), cap(한도), raise(한도 바꾸기)도 있음
+const HARD=['passport','foreign','report','two','women','pet','stay']; // 사정이 있어서 거는 조건이라 웬만하면 지킴
+// 한도를 이만큼까지만 넘김(보증금 300만원, 돈 절반이나 10만원, 통학 30분). 더 넘기면 권할 만한 대안이 아님
+const SLACK={dep:()=>300,money:c=>Math.max(10,c/2),time:()=>30,fee:()=>10},mild=(t,o)=>t.val(o)<=t.cap+SLACK[t.g](t.cap);
+function terms(){
+  const L=[],num=(g,cap,val,off,raise,ask)=>L.push({g,cap,val,raise,ask,bad:o=>val(o)>cap,off:o=>off(val(o)-cap),w:o=>1+Math.floor((val(o)-cap)/Math.max(cap,10)*2)});
+  const more=(n,set)=>[set,(d,v)=>tr`${lang==='ko'?n:tr(n).toLowerCase()} 한도를 ${won(d)} 올리면(${won(v)}까지)`],late=(set)=>[set,(d,v)=>tr`학교까지 ${d}분 더 걸려도 되면(${v}분까지)`];
+  if(most.dep<Infinity)num('dep',most.dep,o=>o.dep,d=>tr`보증금 ${won(d)} 높음`,...more('보증금',v=>slide('dep',v)));
+  if(most.fee<Infinity)num('money',most.fee,o=>o.rent,d=>tr`월세 ${won(d)} 높음`,...more('월세',v=>slide('fee',v)));
+  if(extra.has('total'))num('money',extra.get('total'),cost,d=>tr`월세+관리비 ${won(d)} 높음`,...more('월세+관리비',v=>extra.set('total',v)));
+  if(extra.has('fee'))num('fee',extra.get('fee'),o=>o.fee,d=>tr`관리비 ${won(d)} 높음`,...more('관리비',v=>extra.set('fee',v)));
+  if(picked){
+    const min=Math.min(limit,extra.get('time')??Infinity);
+    if(min<Infinity)num('time',min,o=>tripTo(o)?.[0]??999,d=>tr`학교까지 ${d}분 더 걸림`,...late(v=>{limit=Infinity;limits();extra.set('time',v)}));
+    if(extra.has('walk'))num('time',extra.get('walk'),onFoot,d=>tr`학교까지 걸어서 ${d}분 더 걸림`,...late(v=>extra.set('walk',v)));
+  }
+  if(forms.size)L.push({g:'form',bad:o=>!forms.has(formOf(o)),off:o=>tr`방 구조가 ${nameIn(FORMS,formOf(o))}`,w:()=>1});
+  for(const[id,v]of extra){
+    if(['total','fee','time','walk'].includes(id))continue;
+    const bad=o=>!(YES[id]?yes(id,o):VAL[id][1](o,v));
+    L.push({g:id,bad,w:()=>HARD.includes(id)?3:id==='move'?2:1,off:o=>id==='move'?`${tr('입주')} ${tr`${o.from}부터`}`:id==='stay'?tr`최소 계약 ${months(o.stay)}`:id==='place'?tr('다른 동네'):tr`${nameOfCond(id,v)} 조건에 안 맞음`});
+  }
+  return L;
+}
+// exact: 조건에 모두 맞는 매물(3개 미만). 돌려주는 값은 trio와 같고 off(매물 → 다른 점), tip(무엇을 바꾸면 되는지), go(그렇게 바꾸기)가 더 있음
+function instead(exact){
+  const T=terms(),need=FEW-exact.length,A=AIMS(),miss=new Map();
+  (window.HOMES||[]).forEach(o=>{if(!exact.includes(o)&&!(window.male&&o.has.includes('women')))miss.set(o,T.filter(t=>t.bad(o)))});
+  const all=[...miss.keys()],weight=o=>miss.get(o).reduce((s,t)=>s+t.w(o),0),only=f=>all.filter(o=>miss.get(o).every(f)),over=(o,g)=>miss.get(o).some(t=>t.g===g);
+  // 기준마다 하나씩. first: 기준보다 먼저 볼 비교
+  const take=(P,aims,first=()=>0)=>{const m=new Map();for(const a of aims.slice(0,need)){const o=P.filter(o=>!m.has(o)).sort((x,y)=>first(x,y)||a[1](x,y)||x.id-y.id)[0];if(o)m.set(o,a)}return m};
+  const done=(m,tip='',go)=>{const ok=[tr('조건에 모두 맞음'),,()=>''],aim=new Map([...exact.map(o=>[o,ok]),...m]);return{aim,L:[...aim.keys()],tip,go,off:new Map([...m.keys()].map(o=>[o,miss.get(o).map(t=>t.off(o))]))}};
+  // 숫자 한도 하나만 올려서 채움: 모자라는 만큼 차는 가장 낮은 한도. 될 수 있으면 바로 입주할 집도 들어가게
+  const raise=t=>{
+    const P=only(x=>x===t).filter(o=>mild(t,o)),D=[...new Set(P.map(t.val))].sort((a,b)=>a-b),at=v=>P.filter(o=>t.val(o)<=v),fit=v=>at(v).length>=need;
+    const v=D.find(v=>fit(v)&&(need<FEW||at(v).some(nowIn)))??D.find(fit);if(v===undefined)return;
+    return done(take(at(v),A),tr`${t.ask(v-t.cap,v)} 맞는 매물이 ${exact.length+at(v).length}개 있어요.`,()=>t.raise(v));
+  };
+  const nums=g=>T.filter(t=>t.g===g),first=L=>{for(const t of L){const r=raise(t);if(r)return r}};
+  // 1 보증금만 올리면 되는 경우
+  let r=first(nums('dep'));if(r)return r;
+  // 2 돈과 통학 시간이 부딪히는 경우: 시간을 지키면 가장 싼 집, 시간을 넘기면 가장 싼 집, 돈을 지키고 바로 살 수 있는 가장 가까운 집
+  const money=nums('money'),time=nums('time');
+  if(money.length&&time.length){
+    const v=Math.min(...time.map(t=>t.cap)),P=only(t=>t.g==='money'||t.g==='time'),m=new Map(),free=()=>P.filter(o=>!m.has(o)),full=o=>yes('full',o),
+      best=(L,f)=>L.sort((a,b)=>f(a,b)||a.id-b.id)[0],cap=(a,b)=>over(a,'money')-over(b,'money');
+    const a=best(free().filter(o=>!over(o,'time')&&miss.get(o).every(t=>mild(t,o))),A[0][1]);if(a)m.set(a,[tr`학교까지 ${v}분 안에서 가격 우선`,,A[0][2]]);
+    const b=best(free().filter(o=>over(o,'time')),(x,y)=>cap(x,y)||miss.get(y).every(t=>mild(t,y))-miss.get(x).every(t=>mild(t,x))||A[0][1](x,y));if(b&&m.size<need)m.set(b,[tr`${v}분 넘어도 되면 가격 우선`,,A[0][2]]);
+    const c=best(free(),(x,y)=>cap(x,y)||nowIn(y)-nowIn(x)||full(y)-full(x)||A[1][1](x,y));if(c&&m.size<need)m.set(c,[tr(nowIn(c)?full(c)?'바로 입주+풀옵션 중 거리 우선':'바로 입주 중 거리 우선':'거리 우선'),,A[1][2]]);
+    if(a&&m.size===need)return done(m,tr('돈이나 통학 시간 가운데 하나를 바꾼 매물을 골랐어요.'));
+  }
+  // 3 다른 숫자 한도 하나, 4 꼭 지킬 것이 아닌 조건 하나만 빼면 되는 경우(많이 남는 것부터)
+  r=first([...money,...time,...nums('fee')]);if(r)return r;
+  const drop=T.filter(t=>!t.val&&!HARD.includes(t.g)).map(t=>only(x=>x===t)).filter(P=>P.length>=need).sort((a,b)=>b.length-a.length)[0];
+  if(drop)return done(take(drop,A),tr('조건 하나만 다른 매물을 골랐어요.'));
+  // 5 그래도 없으면 다른 점이 가장 적은 집부터
+  return done(take(all,A,(a,b)=>weight(a)-weight(b)),tr('조건과 가장 비슷한 매물을 골랐어요.'));
 }
 // 대학까지. 걷는 시간은 직선거리에 1.3배, 1분 67m로 어림. 20분 넘으면 그 동 행정복지센터 기준 대중교통 시간
 const onFoot=o=>picked?Math.max(1,Math.ceil(Math.hypot((o.y-picked.lat)*111000,(o.x-picked.lng)*90750)*1.3/67)):0;

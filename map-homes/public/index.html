@@ -342,7 +342,7 @@ function pane(v){
 }
 // 지도 탭이 열림: 크기를 다시 재고, 밀린 일을 한 뒤 열어 둔 매물로 감
 function wake(){
-  const L=late,o=open&&rents().find(o=>o.n===open);late={};if(o)delete L.fit;view.size?.();
+  const L=late,o=opened();late={};if(o)delete L.fit;view.size?.();
   if(L.select)view.select(picked);
   ['nation','paint','fit','clinic'].forEach(k=>L[k]&&view[k]?.(...L[k]));
   if(o){view.keep?.();view.go?.(o)}
@@ -395,13 +395,16 @@ const namesOf=c=>c.F.slice(0,3).map(f=>f.properties.name).join(', ')+(c.F[3]?' �
 const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
 // 커뮤니티 후기에서 온 매물(visit). 지금 조건에 맞지 않아도 보여 줌
 let visit=null;
+// 대안으로 보여 준 매물(room.js의 instead)의 다른 점. 조건에 맞지 않아도 열 수 있음
+let picks={aim:new Map(),off:new Map()};
+const opened=()=>open&&(open===visit?HOMES:[...rents(),...picks.off?.keys()||[]]).find(o=>o.n===open);
 function openHome(id){
   const o=(window.HOMES||[]).find(o=>o.id===id);if(!o)return;
   asked=true;if(location.hash!=='#list'){history.pushState(null,'','#list');route()}
   visit=o.n;show(o);
 }
 function sheet(){
-  const o=open&&(open===visit?HOMES:rents()).find(o=>o.n===open),S=$('#sheet');S.hidden=!o;if(!o){open=null;return}
+  const o=opened(),S=$('#sheet');S.hidden=!o;if(!o){open=null;return}
   const box=onMap()&&!small.matches?$('#stage'):$('aside');if(S.parentNode!==box)box.append(S);
   S.innerHTML=sheetHTML(o);S.scrollTop=0;
   S.lastChild.onclick=()=>show(null);
@@ -434,15 +437,15 @@ function slide(id,set){
 // 매물 목록
 function cheap(){
   const all=rents(),near=inView(),T=onMap()?{L:near}:trio(near),L=onMap()||window.wide?T.L:T.L.slice(0,FEW); // 검색 결과는 기준마다 하나씩 세 개만 먼저
-  sheet();
-  $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o);
+  if(!onMap())picks=T;sheet();
+  $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.off?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
-    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
+    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
     b.onclick=()=>show(o);li.append(b);return li}));
   if(L.length)$('#cheap').insertAdjacentHTML('afterbegin',`<li class="fakes">${tr('지금 매물은 모두 시험용 예시예요.')}</li>`);else if(!all.length&&onMap())$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
-  if(!onMap()&&all.length){
-    $('#cheap').insertAdjacentHTML('afterbegin',`<li class="area"><b>${tr('추천 매물')}</b> <small>${tr`맞는 매물 ${all.length}개`}${T.aim.size?` · ${tr('기준마다 하나씩 골랐어요')}`:''}</small></li>`);
+  if(!onMap()&&L.length){
+    $('#cheap').insertAdjacentHTML('afterbegin',`<li class="area"><b>${tr('추천 매물')}</b> <small>${tr`맞는 매물 ${all.length}개`}${` · ${T.off?tr`비슷한 매물 ${T.off.size}개를 함께 골랐어요`:tr('기준마다 하나씩 골랐어요')}`}</small></li>`);
     if(L.length<all.length){const li=document.createElement('li'),b=document.createElement('button');li.className='rest';b.textContent=tr`나머지 ${all.length-L.length}개 더 보기`;b.onclick=()=>{window.wide=true;cheap()};li.append(b);$('#cheap').append(li)}
   }
   if(onMap()&&area&&all.length){
@@ -667,7 +670,7 @@ function basic(msg){
       // 이 지도는 움직일 수 없으므로 누른 동의 매물만 목록에 보여 줌
       g.onclick=()=>{const C=c.F.map(f=>f.properties.code);open=null;view.where=()=>area&&namesOf(c);area=new Set(HOMES.filter(o=>C.includes(o.code)).map(o=>o.id));cheap();$('#msg').textContent=cntText(c);top0()};
     });
-    const o=open&&rents().find(o=>o.n===open);
+    const o=opened();
     if(o){const[x,y]=P(o.x,o.y),g=mk('g',{class:'spot'},svg),t=tr`월세 ${won(o.rent)}`,w=tagW(t)+12,X=Math.max(4,Math.min(W-w-4,x-w/2));mk('circle',{cx:x,cy:y,r:6},g);mk('rect',{x:X,y:y-38,width:w,height:26,rx:13},g);mk('text',{x:X+w/2,y:y-20},g).textContent=t}
     box.replaceChildren(svg);
   }
