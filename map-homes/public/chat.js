@@ -113,12 +113,12 @@ function cards(L){
 function refresh(){changed();strip()}
 function strip(){
   const on=[...extra].map(([id,v])=>{const b=chip(nameOfCond(id,v)+' ×',()=>{extra.delete(id);refresh()});b.className='on';b.setAttribute('aria-label',tr`${nameOfCond(id,v)} 조건 빼기`);return b});
-  const tips=['여권으로 계약 가능한 방','3개월 계약','월세+관리비 45만원 이하','학교까지 걸어서 10분','공원과 헬스장 가까운 방','침대 있는 방'].map(s=>chip(tr(s),()=>hear(tr(s))));
+  const tips=['3개월 계약','월세+관리비 45만원 이하','학교까지 걸어서 10분','공원과 헬스장 가까운 방','침대 있는 방'].map(s=>chip(tr(s),()=>hear(tr(s))));
   $('#tips').replaceChildren(...on,chip(tr('조건 모두 보기'),menu),...tips);
 }
 // 있다/없다 조건을 모두 눌러서 고르는 칸. 검색 결과의 '조건 더 고르기'도 씀
 function picker(after){
-  const g={};Object.entries(YES).forEach(([id,c])=>id!=='foreign'&&(g[c[1]]||=[]).push(id));
+  const g={};Object.entries(YES).forEach(([id,c])=>id!=='foreign'&&id!=='passport'&&(g[c[1]]||=[]).push(id));
   const box=el('div','menu'),draw=()=>box.replaceChildren(...Object.entries(g).flatMap(([n,L])=>[el('b','',tr(n)),row(L.map(id=>chip(tr(YES[id][0]),()=>{wants.delete(id);extra.has(id)?extra.delete(id):extra.set(id,true);after(draw)},extra.has(id))))]),el('p','n',tr`맞는 매물 ${rents().length}개`));
   draw();return box;
 }
@@ -288,7 +288,7 @@ async function guess(text,miss){
   const what=g?.ai?apply(g):{did:[],off:[]};g?.wants.forEach(w=>{if(!extra.has(w)){wants.add(w);what.did.push(tr`${tr(YES[w][0])} (있으면 좋음)`)}});
   if(what.did.length||what.off.length){refresh();return reply(g,what,{miss:g.unknown})}
   const lost=[...new Set([...miss,...(g?.unknown||[])])];
-  bot(lost.length?tr`${lost.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),row(['전남대 근처 월세 40만원 이하','여권으로 계약 가능하고 침대 있는 방','보증금 200만원 이하 3개월 계약'].map(s=>chip(tr(s),()=>hear(tr(s)))).concat(chip(tr('조건 모두 보기'),menu))));
+  bot(lost.length?tr`${lost.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),row(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약'].map(s=>chip(tr(s),()=>hear(tr(s)))).concat(chip(tr('조건 모두 보기'),menu))));
 }
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음
 function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}}
