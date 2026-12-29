@@ -185,10 +185,10 @@ body[data-pane=list] #cheap .area :is(b,small){display:inline;margin-right:6px}
 #shops button[aria-pressed=true] small{color:#d4d4d8}
 #shops .rail button:focus-visible{outline-offset:-2px}
 #shops .step{justify-content:center;width:36px;padding:0}
-#shops:is(.fits,.open) .step,#shops.fits:not(.open) .all{display:none}
+#shops:is(.fits,.open) .step,#shops.shut .rail button:not([aria-pressed=true],.back){display:none}
 #shops .step:disabled{color:#a1a1aa;background:#fff;cursor:default}
 #shops.open .all{margin-left:auto}
-#shops.open .all .ico{transform:rotate(180deg)}
+#shops:is(.open,.fits:not(.shut)) .all .ico{transform:rotate(180deg)}
 #shops.open .rail button{height:auto;min-height:36px;white-space:normal;text-align:left;line-height:1.25}
 #shops.open .rail button:not([aria-pressed=true]){border-color:transparent}
 #shops.open .rail small{margin-left:auto}
@@ -1038,12 +1038,14 @@ function kakaoMap(){
     const {gu,name,code}=zone.properties,t=trip(zone,picked),v=part(code);
     say((base?tr('이 매물에서 걸어서 5분쯤'):`${gu} ${name}${t?' · '+tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?` (${tr('도보권')})`:''):''}${v?' · '+tr`외국인 비율 ${v[0].toFixed(1)}%`:''}`)+' · '+tr`${kind?kind.name:tr('가게')} ${spots.length}곳`+(L.some(k=>k.deep&&(base?stock.get(k)?.more:k.more))?' · '+tr('식당이 많아 가까운 곳부터 일부만 표시'):'')+(wait?' · '+tr('식당 찾는 중…'):'')+(bad.length?' · '+tr`${bad.join(', ')}: 불러오지 못했어요`:''));
   }
-  // 편의시설 줄: 화살표나 손가락으로 넘기고, 오른쪽 버튼으로 모두 펼침
+  // 편의시설 줄: 화살표나 손가락으로 넘기고, 오른쪽 버튼으로 모두 펼침. 한 줄에 다 들어가면(.fits) 그 버튼으로 줄을 접었다 폄(.shut). 접어도 고른 것은 남김
   const rail=document.createElement('div'),step=(k,name,d)=>{const b=document.createElement('button');b.className='step';b.innerHTML=ico(k);b.setAttribute('aria-label',name);b.onclick=()=>rail.scrollBy({left:d*rail.clientWidth*.8,behavior:'smooth'});return b};
   const prev=step('left',tr('이전 편의시설'),-1),next=step('right',tr('다음 편의시설'),1),all=document.createElement('button');
-  const slid=()=>{const S=$('#shops');if(S.matches('.open'))return;S.classList.remove('fits');S.classList.toggle('fits',rail.scrollWidth<=S.clientWidth);prev.disabled=rail.scrollLeft<2;next.disabled=rail.scrollLeft+rail.clientWidth>rail.scrollWidth-2};
-  const unfold=on=>{$('#shops').classList.toggle('open',on);all.setAttribute('aria-expanded',on);all.innerHTML=`<span>${on?tr('접기'):tr('펼쳐보기')}</span>${ico('down')}`;all.setAttribute('aria-label',on?tr('접기'):tr('편의시설 모두 펼쳐보기'));slid()};
-  rail.className='rail';rail.onscroll=slid;all.className='all';all.onclick=()=>unfold(!$('#shops').matches('.open'));
+  let fold=false,said=null;
+  const label=(on,full)=>{const k=on+(full||'');if(said===k)return;said=k;all.setAttribute('aria-expanded',on);all.innerHTML=`<span>${on?tr('접기'):full?tr('편의시설 모두 펼쳐보기'):tr('펼쳐보기')}</span>${ico('down')}`;all.setAttribute('aria-label',on?tr('접기'):tr('편의시설 모두 펼쳐보기'))};
+  const slid=()=>{const S=$('#shops');if(S.matches('.open')||!S.clientWidth)return;const x=rail.scrollLeft;S.classList.remove('fits','shut');label(false);const fits=rail.scrollWidth+all.offsetWidth+6<=S.clientWidth;S.classList.toggle('fits',fits);S.classList.toggle('shut',fits&&fold);label(fits&&!fold,fits);if(rail.scrollLeft!==x)rail.scrollLeft=x;prev.disabled=rail.scrollLeft<2;next.disabled=rail.scrollLeft+rail.clientWidth>rail.scrollWidth-2};
+  const unfold=on=>{const S=$('#shops');S.classList.toggle('open',on);if(on){S.classList.remove('fits','shut');label(true)}else{label(false);slid()}};
+  rail.className='rail';rail.onscroll=slid;all.className='all';all.onclick=()=>{const S=$('#shops');if(S.matches('.fits')){fold=!fold;slid()}else unfold(!S.matches('.open'))};
   $('#shops').replaceChildren(prev,rail,next,all);unfold(false);new ResizeObserver(slid).observe($('#shops'));
   $('#shops').onkeydown=e=>{if(e.key==='Escape'&&$('#shops').matches('.open')){unfold(false);all.focus()}};
   $('#map').addEventListener('pointerdown',()=>unfold(false),true);
