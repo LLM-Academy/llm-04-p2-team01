@@ -27,9 +27,12 @@ const GUESS=[
   [/한국\S*\s*(?:생활\S*\s*)?처음|first time (?:in|living in|coming to) korea|new (?:to|in) korea|lan dau (?:den|o|toi|sang|qua|song o) han/,['same'],['full'],'한국 생활이 처음이라고 해서 같은 나라 이웃 후기와 가구가 갖춰진 집을 함께 봤어요.'],
   [/(?:집|방)에서\s*(?:조용히\s*)?(?:공부|논문|온라인\s*수업)|논문\s*(?:을\s*)?(?:쓰|써)|study(?:ing)? at home|(?:write|writing) (?:my |a )?thesis|hoc (?:bai )?o nha|viet luan van/,['quiet'],['desk'],'방에서 공부할 시간이 많을 것 같아서 조용하다는 후기와 책상을 함께 봤어요.']
 ];
+const LATE=/밤|야간|늦|새벽|어두|가로등|골목길|night|\blate\b|dark|evening|street ?light|\bdem\b|khuya|夜|晚/;
 // r.feels, r.hints(짐작한 까닭), r.lack(후기로도 알 수 없는 말)을 더함. r.unknown은 매물 자료에 없는 말 모두(지도 챗봇이 씀)
 function moods(r,t,ai=[]){
   r.feels=new Set(ai.filter(k=>VOICES[k]));r.hints=[];
+  // 안전하다는 말만 있고 밤 이야기가 없으면 밤길 후기는 찾지 않음(AI가 가끔 넓게 읽음)
+  if((SAFE.test(t)||/安全/.test(t))&&!LATE.test(t))r.feels.delete('night');
   for(const k in FEEL){const[on,off]=FEEL[k];if(off?.test(t))r.feels.delete(k);else if(on.test(t))r.feels.add(k)}
   for(const[on,F,W,why]of GUESS)if(on.test(t)){F.forEach(k=>r.feels.add(k));W.forEach(w=>r.wants.includes(w)||r.set.has(w)||r.del.has(w)||r.wants.push(w));r.hints.push(why)}
   r.lack=r.unknown.filter(u=>!Object.values(FEEL).some(([on])=>on.test(plain(u)))&&!MOODY.some(m=>tr(m)===u));
