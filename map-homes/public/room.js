@@ -21,7 +21,7 @@ const AFTER='(?:(?!통학|학교|대학|편의점|빨래방|마트|약국|은행
 const near5=s=>new RegExp(`(?:${s})(?:${AFTER})?`);
 // [이름, 묶음, 알아듣는 말, 맞는지]
 const YES={
-  passport:['여권으로 계약 가능','유학생',/여권(?:만)?(?:으로)?|(?:외국인\s*)?등록증\s*(?:이|은)?\s*(?:없|전|안|나오기)|passport|ho chieu/],
+  passport:['여권으로 계약 가능','유학생',/여권(?:만)?(?:으로)?|(?:외국인\s*)?등록증\s*(?:이|은)?\s*(?:없|전|안|나오기)|(?:no|without|(?:don'?t|do not) have|not have|waiting for|chua co)\s*(?:an?|my|the)?\s*(?:arc\b|alien registration)(?: card)?(?: yet)?|passport|ho chieu/],
   foreign:['외국인 계약 가능','유학생',/외국인|foreigners?|nguoi nuoc ngoai/],
   report:['전입신고·체류지 신고 가능','유학생',/(?:전입|체류지)(?:\s*신고)?(?:·체류지 신고)?|주소\s*(?:신고|등록)|(?:residence|address) regist\w*|register\w* (?:my |the |an )?(?:address|residence)|dang ky (?:dia chi|cu tru|tam tru)/],
   two:['2인 거주 가능','유학생',/룸메\S*|(?:2|두|둘)\s*(?:인|명|이서|이)(?!\s*용)|친구랑|roommates?|(?:two|2) people|hai nguoi|2 nguoi|o ghep/],
