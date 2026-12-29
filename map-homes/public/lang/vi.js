@@ -90,7 +90,7 @@ window.TEXT={
  "중앙아시아·러시아 식당": "Quán ăn Trung Á & Nga",
  "네팔·인도 식당": "Quán ăn Nepal & Ấn Độ",
  "몽골 식당": "Quán ăn Mông Cổ",
- "아시아 식당": "Quán ăn châu Á",
+ "그 밖의 식당": "Quán ăn khác",
  "모든 나라": "Tất cả quốc gia",
  "나라별 식당": "Quán ăn theo quốc gia",
  "나라별 식료품점": "Cửa hàng thực phẩm theo quốc gia",
@@ -520,5 +520,6 @@ window.TEXT={
  "월세+관리비 {0} 이하, 보증금 {1} 이하, 학교까지 {2}분 이내, {3} 안에 입주해서 6개월 계약할 방": "Tiền thuê và phí quản lý tổng cộng dưới {0}, tiền cọc dưới {1}, đến trường trong {2} phút, vào ở trong {3}, thuê 6 tháng",
  "월세+관리비 {0} 이하, 보증금 {1} 이하, 학교까지 {2}분 이내, 분리형 주방이 있는 방": "Tiền thuê và phí quản lý tổng cộng dưới {0}, tiền cọc dưới {1}, đến trường trong {2} phút, có bếp riêng",
  "학교까지 30분 이내, 침대 있는 방": "Đến trường trong 30 phút, có giường",
- "준비 중": "Sắp có"
+ "준비 중": "Sắp có",
+ "식당이 많아 가까운 곳부터 일부만 표시": "Có nhiều quán ăn, chỉ hiện những quán gần nhất"
 };

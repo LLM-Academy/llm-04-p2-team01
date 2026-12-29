@@ -514,6 +514,10 @@ const flag=id=>FLAG[id]?`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true
 const NAMED=[['VN',/베트남/],['CN',/중국|중식|중화/],['RU',/러시아/],['NP',/네팔/],['IN',/인도(?!네시아)/],['UZ',/우즈베/],['MN',/몽골/],['TH',/태국/],['TR',/튀르키예/]];
 const named=p=>NAMED.find(([,re])=>re.test(p.place_name+' '+p.category_name))?.[0];
 const FOOD={icon:'food',km:[5,20]},ASIA={name:tr('아시아 마트'),icon:'bag',words:['아시아마트'],only:/슈퍼마켓|식품판매/,km:[5,20]};
+// Other에서 보여 줄 식당: 위의 나라별 식당에 들어가는 곳(중식 포함)만 빼고 모두. 카페, 술집, 간식은 식당이 아니라 뺌
+// 카카오 검색은 검색어마다 45곳까지라 음식 종류를 나눠 찾음. deep: 매물을 열면 그 매물 둘레를 다시 찾음
+const REST={...FOOD,name:tr('그 밖의 식당'),deep:true,km:[1,5],only:/^음식점 > (?!카페|술집|간식|중식)/,words:['한식','고기','국밥','찌개','해물','국수','족발','일식','양식','분식','치킨','패스트푸드','뷔페','아시아음식'],
+  skip:p=>['VN','CN','RU','NP','IN','UZ','MN'].includes(named(p))||locals('ALL').some(o=>o.name===p.place_name)};
 // 나라: 인원이 많은 순 (교육부 2026, 팀 계산). 동네 추천에는 쓰지 않음
 // own: 고르는 창, 시작 화면, 왼쪽 위에 보이는 그 나라 말 이름. name: 안내문에 쓰는 이름
 const NATIONS=[
@@ -522,7 +526,7 @@ const NATIONS=[
   {id:'UZ',lang:SPEAK.UZ,own:'Oʻzbekiston',shops:[{...FOOD,name:tr('중앙아시아·러시아 식당'),words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
   {id:'NP',lang:SPEAK.NP,own:'नेपाल',shops:[{...FOOD,name:tr('네팔·인도 식당'),words:['네팔음식','인도음식'],only:/인도음식|네팔/},ASIA]},
   {id:'MN',lang:SPEAK.MN,own:'Монгол',shops:[{...FOOD,name:tr('몽골 식당'),words:['몽골음식','몽골식당'],only:/^음식점/},ASIA]},
-  {id:'ETC',lang:SPEAK.ETC,own:'Other',shops:[{...FOOD,name:tr('아시아 식당'),words:['아시아음식'],only:/아시아음식/},ASIA]}
+  {id:'ETC',lang:SPEAK.ETC,own:'Other',shops:[REST,ASIA]}
 ];
 // 전체 보기: 나라별 검색을 한 번에. 여러 나라에 겹치는 가게는 베트남 국기(flagOf)
 const every=(i,o)=>({...o,km:[20],parts:NATIONS.filter(n=>FLAG[n.id]).map(n=>({...n.shops[i],id:n.id}))});
@@ -827,10 +831,10 @@ function kakaoMap(){
     let left=words.size,more=false,bad=false;
     const next=T=>(data,status,page)=>{
       if(status===S.ERROR)bad=true;
-      if(status===S.OK){data.forEach(p=>T.forEach(t=>{if(t.only&&!t.only.test(p.category_name))return;const q=got.get(p.id)||p;(q.ids||=new Set).add(t.id);got.set(p.id,q)}));if(page.hasNextPage)return page.nextPage();more||=page.totalCount>45}
+      if(status===S.OK){data.forEach(p=>T.forEach(t=>{if(t.only&&!t.only.test(p.category_name)||t.skip?.(p))return;const q=got.get(p.id)||p;(q.ids||=new Set).add(t.id);got.set(p.id,q)}));if(page.hasNextPage)return page.nextPage();more||=page.totalCount>=45}
       if(--left)return;
       if(bad)return done(null);
-      const all=[...got.values()],chain=k.icon==='food'?chains(all):()=>false,L=all.filter(p=>!chain(p));
+      const all=[...got.values()],chain=k.icon==='food'&&!k.deep?chains(all):()=>false,L=all.filter(p=>!chain(p));
       done(L.sort((a,b)=>a.distance-b.distance),more,all.length-L.length);
     };
     words.forEach((T,w)=>places.keywordSearch(w,next(T),opt));
@@ -839,9 +843,14 @@ function kakaoMap(){
   // 매물에서 걸어서 5분 범위의 남서쪽과 북동쪽 끝
   const ends=()=>[-1,1].map(s=>LL(base.y+s*NEAR/111000,base.x+s*NEAR/90750));
   // 매물을 열어 두었으면 매물에서 걸어서 5분 안(옆 동 포함), 아니면 동 안
+  let close=[]; // [매물, 그 둘레에서 찾은 식당]
   function restock(){
     base=home();stock=new Map();
     found.forEach((L,k)=>stock.set(k,L&&L.filter(p=>base?(p.spot&&!p.more?reach(base,p.spot):gap(base,+p.y,+p.x))<=NEAR:inside(zone,+p.x,+p.y))));
+    const k=base&&shops().find(k=>k.deep),o=base;if(!k)return;
+    if(close[0]===o)return close[1]===undefined?stock.delete(k):stock.set(k,close[1]);
+    close=[o];stock.delete(k);
+    find(k,LL(o.y,o.x),NEAR,(L,more)=>{if(close[0]!==o)return;if(!L)close=[];else{close[1]=L;L.more=more}if(base!==o)return;stock.set(k,L);view.shops();if(!kind||kind===k)fill()});
   }
   // 동에 들어가기 전에 병원을 누르면 20곳이 다 보이게 축소하고, 끄면 원래대로
   function all20(){
@@ -881,7 +890,7 @@ function kakaoMap(){
     found=new Map();
     shops().forEach(k=>{
       if(k.all)return found.set(k,k.all.map(p=>({place_name:p[2],y:p[0],x:p[1],more:k.wide&&p[3],spot:p})));
-      find(k,LL(y,x),far,L=>{if(id!==run)return;found.set(k,L);restock();view.shops();if(!kind||kind===k)fill()});
+      find(k,LL(y,x),far,(L,more)=>{if(id!==run)return;found.set(k,L);if(k.deep&&L)k.more=more;restock();view.shops();if(!kind||kind===k)fill()});
     });
     restock();
     view.shops();fill();
@@ -897,7 +906,7 @@ function kakaoMap(){
     if(kind?.wide){const o=from(),h=clinics(o)[0];return say(tr`가장 가까운 외국인 친화병원: ${h.name} (${base?tr('이 매물'):zone.properties.name}에서 직선 ${far1(gap(o,h.y,h.x))})`)}
     const L=shops().filter(k=>!kind||k===kind),wait=L.some(k=>!stock.has(k)),bad=L.filter(k=>stock.get(k)===null).map(k=>k.name);
     const {gu,name,code}=zone.properties,t=trip(zone,picked),v=part(code);
-    say((base?tr('이 매물에서 걸어서 5분쯤'):`${gu} ${name}${t?' · '+tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?` (${tr('도보권')})`:''):''}${v?' · '+tr`외국인 비율 ${v[0].toFixed(1)}%`:''}`)+' · '+tr`${kind?kind.name:tr('가게')} ${spots.length}곳`+(wait?' · '+tr('식당 찾는 중…'):'')+(bad.length?' · '+tr`${bad.join(', ')}: 불러오지 못했어요`:''));
+    say((base?tr('이 매물에서 걸어서 5분쯤'):`${gu} ${name}${t?' · '+tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?` (${tr('도보권')})`:''):''}${v?' · '+tr`외국인 비율 ${v[0].toFixed(1)}%`:''}`)+' · '+tr`${kind?kind.name:tr('가게')} ${spots.length}곳`+(L.some(k=>k.deep&&(base?stock.get(k)?.more:k.more))?' · '+tr('식당이 많아 가까운 곳부터 일부만 표시'):'')+(wait?' · '+tr('식당 찾는 중…'):'')+(bad.length?' · '+tr`${bad.join(', ')}: 불러오지 못했어요`:''));
   }
   // 편의시설 줄: 화살표나 손가락으로 넘기고, 오른쪽 버튼으로 모두 펼침
   const rail=document.createElement('div'),step=(k,name,d)=>{const b=document.createElement('button');b.className='step';b.innerHTML=ico(k);b.setAttribute('aria-label',name);b.onclick=()=>rail.scrollBy({left:d*rail.clientWidth*.8,behavior:'smooth'});return b};
