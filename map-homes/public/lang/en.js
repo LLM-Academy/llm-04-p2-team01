@@ -445,7 +445,6 @@ window.TEXT={
  "로그아웃": "Log out",
  "로그인": "Login",
  "한 번만 정하면 검색할 때마다 저절로 들어가요.": "Set it once and it is added to every search.",
- "내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말만 번역과 조건 읽기를 위해 Google Gemini로 보내요.": "My info is saved only in this browser. Only what you type is sent to Google Gemini, to read and translate it.",
  "예: 월세 40만원 이하, 침대 있는 방": "e.g. rent under ₩400K, with a bed",
  "내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.": "Add your university in My info first. Tap to open.",
  "다시 검색하기": "Search again",
@@ -588,5 +587,14 @@ window.TEXT={
  "{0}에 살았던 사람": "Lived in {0}",
  "아쉬운 점: {0}": "Downside: {0}",
  "다르게 말한 후기도 {0}개 있어요.": "Reviews that say otherwise: {0}.",
- "{0}: 이 동네에는 아직 없어요.": "{0}: none for this area yet."
+ "{0}: 이 동네에는 아직 없어요.": "{0}: none for this area yet.",
+ "내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역과 조건 읽기를 위해 Google Gemini로 보내요.": "My info is saved only in this browser. What you type in search and your community posts are sent to Google Gemini, to read and translate them.",
+ "커뮤니티에 쓴 내 글 반영": "Use my community posts",
+ "글 고르기 ({0}개)": "Choose posts ({0})",
+ "고른 글로만 찾기": "Search with these posts only",
+ "내 글 반영: {0}": "From my posts: {0}",
+ "내 글에서 방을 고를 내용을 찾지 못했어요.": "Nothing in my posts helped pick a home.",
+ "밤늦게 다님": "Out late at night",
+ "보안등·가로등 {0}개": "{0} street lights",
+ "CCTV {0}곳": "{0} CCTV spots"
 };

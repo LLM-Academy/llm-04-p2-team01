@@ -445,7 +445,6 @@ window.TEXT={
  "로그아웃": "Đăng xuất",
  "로그인": "Đăng nhập",
  "한 번만 정하면 검색할 때마다 저절로 들어가요.": "Chỉ cần đặt một lần, mỗi lần tìm sẽ tự động áp dụng.",
- "내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말만 번역과 조건 읽기를 위해 Google Gemini로 보내요.": "Thông tin của bạn chỉ được lưu trong trình duyệt này. Chỉ câu bạn viết được gửi đến Google Gemini để đọc và dịch.",
  "예: 월세 40만원 이하, 침대 있는 방": "Ví dụ: tiền thuê dưới ₩400K, có giường",
  "내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.": "Hãy nhập trường trong Hồ sơ trước. Nhấn để mở.",
  "다시 검색하기": "Tìm lại",
@@ -588,5 +587,14 @@ window.TEXT={
  "{0}에 살았던 사람": "Từng sống ở {0}",
  "아쉬운 점: {0}": "Điểm chưa tốt: {0}",
  "다르게 말한 후기도 {0}개 있어요.": "Số đánh giá nói khác: {0}.",
- "{0}: 이 동네에는 아직 없어요.": "{0}: khu vực này chưa có."
+ "{0}: 이 동네에는 아직 없어요.": "{0}: khu vực này chưa có.",
+ "내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역과 조건 읽기를 위해 Google Gemini로 보내요.": "Thông tin của bạn chỉ được lưu trong trình duyệt này. Câu bạn tìm và bài viết của bạn trong cộng đồng được gửi đến Google Gemini để đọc và dịch.",
+ "커뮤니티에 쓴 내 글 반영": "Dùng bài viết của tôi trong cộng đồng",
+ "글 고르기 ({0}개)": "Chọn bài viết ({0})",
+ "고른 글로만 찾기": "Chỉ tìm bằng các bài đã chọn",
+ "내 글 반영: {0}": "Theo bài viết của tôi: {0}",
+ "내 글에서 방을 고를 내용을 찾지 못했어요.": "Bài viết của tôi chưa có thông tin để chọn phòng.",
+ "밤늦게 다님": "Đi lại vào đêm khuya",
+ "보안등·가로등 {0}개": "{0} đèn đường",
+ "CCTV {0}곳": "{0} điểm CCTV"
 };
