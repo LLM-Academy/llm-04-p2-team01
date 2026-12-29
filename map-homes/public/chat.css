@@ -38,7 +38,17 @@ body[data-chat=none] #chat{display:none}
 #past .one [aria-current] b{color:var(--link)}
 #past .one .x{flex:none;width:40px;padding:0;color:var(--dim);font-size:18px;text-align:center}
 .fine{color:var(--dim);font-size:12px}
-#ask2{display:flex;gap:8px;min-width:0}
+#ask2{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+#ask2 #plus{width:36px;margin:0 -4px 0 -6px;background:none;color:var(--dim)}
+#ask2 #plus:hover{background:var(--up);color:var(--text)}
+#ask2 #plus[hidden],#carried[hidden]{display:none}
+#carried{flex:0 0 100%;min-width:0;padding:6px 6px 6px 10px;border:1px solid #cfd9de;border-radius:12px;background:#fff}
+#carried img{flex:none;width:40px;height:40px;border-radius:6px;object-fit:cover}
+#carried b{flex:1;min-width:0;padding:0 6px;overflow:hidden;font-size:14px;text-overflow:ellipsis}
+#carried:has(.fine) b{white-space:nowrap}
+#ask2 .x{width:36px;height:36px;background:none;color:var(--dim);font-size:18px}
+#ask2 #carried .x:hover{background:var(--up);color:var(--text)}
+#carried p{margin:4px 0 0}
 #say{flex:1;min-width:0;height:46px;padding:10px 16px;border:2px solid var(--link);border-radius:23px;background:#fff;font:inherit;font-size:16px;line-height:22px;resize:none}
 #say::placeholder{color:var(--dim)}
 #say:placeholder-shown{white-space:nowrap;overflow:hidden}
@@ -91,6 +101,17 @@ body[data-page=community] #town{grid-area:town}
 body[data-page=community] #chat{grid-area:chat}
 body[data-chat=side] #chat{display:flex;flex-direction:column;border-left:1px solid var(--line)}
 body[data-chat=side] :is(#who,#shut){display:none}
+body[data-chat=side] #chat{position:relative}
+/* 칸 사이를 끌어 크기를 바꾸는 손잡이 */
+#grip{display:none}
+body[data-chat=side] #grip{display:block;position:absolute;z-index:2;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;touch-action:none}
+#grip::before{content:"";position:absolute;left:4px;top:0;bottom:0;width:1px;background:transparent}
+#grip::after{content:"";position:absolute;left:3px;top:50%;width:4px;height:44px;margin-top:-22px;border-radius:2px;background:#aab4bb}
+#grip:is(:hover,:focus-visible,.on)::before{width:2px;background:var(--blue)}
+#grip:is(:hover,:focus-visible,.on)::after{background:var(--blue)}
+#grip:focus-visible{outline:0}
+body.pulling{cursor:col-resize;user-select:none}
+body.pulling iframe{pointer-events:none}
 body[data-chat=side] #log{flex:1}
 body[data-chat=side] #ask2{padding:10px 14px 14px}
 body[data-chat=bar] #chat{position:relative;display:flex;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
@@ -117,7 +138,7 @@ body[data-page=community] #past .one:has([aria-current]){border-color:#cfd9de;ba
 #talkTown .cards button:hover{background:#f7f9f9}
 #talkTown .turn>svg>path{fill:var(--blue)}
 @media (min-width:761px){
-body[data-page=community]{grid-template:"dock town chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(320px,34vw,460px)}
+body[data-page=community]{grid-template:"dock town chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(280px,var(--chatw,clamp(320px,34vw,460px)),max(280px,min(60vw,100vw - 424px)))}
 }
 @media (max-width:389px){
 #log .top{gap:3px;padding-left:12px}

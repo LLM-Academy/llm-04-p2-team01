@@ -131,7 +131,7 @@ const server = {
   addComment: async (id, body) => (await ask(db.from('comments').insert({ post_id: id, body }).select('id')))[0].id,
   removeComment: (id) => ask(db.from('comments').delete().eq('id', id)),
   // AI 답변: { answer, posts: 근거가 된 글 번호 }. 오류의 context.status가 429면 오늘 횟수를 다 쓴 것입니다.
-  answer: (question) => ask(db.functions.invoke('ai', { body: { question }, signal: AbortSignal.timeout(110000) })),
+  answer: (question, file) => ask(db.functions.invoke('ai', { body: { question, file }, signal: AbortSignal.timeout(110000) })),
   // kind: post 또는 comment. 번역은 서버가 글에 저장합니다.
   translate: (kind, id) => ask(db.functions.invoke('ai', { body: { [kind]: id }, signal: AbortSignal.timeout(110000) })),
 };

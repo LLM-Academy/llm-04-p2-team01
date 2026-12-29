@@ -50,6 +50,7 @@ let stale = false; // 저장하는 중이라 미뤄 둔 새로 가져오기가 �
 let view = 'home'; // 여기부터는 새로고침하면 처음으로 돌아가는 화면 상태
 let tab = 'all';
 let shelf = 'saved';
+let noticeTab = 'all';
 let openId = null;
 let cameFrom = null;
 let started = false;
@@ -259,8 +260,24 @@ const commentHtml = (c) => `<li class="comment" data-comment="${c.id}">${avatar(
     ${c.mine ? `<button type="button" data-act="remove-comment" aria-label="${t('deleteComment')}">${icon('x')}</button>` : ''}</div>
   ${translationHtml(c)}${textHtml(c)}</div></li>`;
 
-// 알림: 내 글에 다른 사람이 남긴 댓글
-const noticeHtml = ({ p, c }) => `<a class="notice" href="#post/${p.id}">${avatar(c)}<span>${byline(c)} <small>${esc(ago(c.at))}</small><br>${t('newComment')}
+// 글에 '@내 닉네임'이 있는지 봅니다. '@민수야'는 민수, '@민수정'은 그런 닉네임이 있으면 민수정을 부른 것으로 봅니다.
+function mentionsMe(text, names) {
+  const low = (s) => (s || '').normalize('NFC').toLowerCase();
+  const my = low(state.name);
+  if (!my) return false;
+  const longer = names.map(low).filter((n) => n.length > my.length && n.startsWith(my));
+  const word = /[\p{Script=Latin}\p{N}_]/u; // 라틴 글자 이름은 낱말이 끝나는 곳까지 같아야 합니다. 이메일 주소의 @는 뺍니다.
+  return low(text).split('@').some((rest, i, parts) => i && !/[\p{Script=Latin}\p{N}._-]$/u.test(parts[i - 1])
+    && rest.startsWith(my) && !longer.some((n) => rest.startsWith(n)) && !(word.test(my.at(-1)) && word.test(rest[my.length] || '')));
+}
+// 알림: 다른 사람이 내 글에 남긴 댓글과, 글이나 댓글에서 나를 부른 것(멘션). c는 그 댓글이나 글입니다.
+function findNotices() {
+  const all = [...state.queued, ...state.posts]; // 아직 목록에 펼치지 않은 새 글도 봅니다.
+  const names = all.flatMap((p) => [p, ...p.comments]).map((x) => x.name);
+  return all.filter(visible).flatMap((p) => [p, ...p.comments].filter((c) => !c.mine).map((c) => ({ p, c, mention: mentionsMe(c.text, names) }))
+    .filter((n) => n.mention || (noticeTab === 'all' && p.mine && n.c !== p))).sort((a, b) => b.c.at - a.c.at);
+}
+const noticeHtml = ({ p, c, mention }) => `<a class="notice" href="#post/${p.id}">${avatar(c)}<span>${byline(c)} <small>${esc(ago(c.at))}</small><br>${t(mention ? 'newMention' : 'newComment')}
   <span class="hit-text">${esc(shownTranslation(c)?.body || c.text)}</span></span></a>`;
 
 const inTab = () => tab === 'all'; // 팔로우 기능은 아직 없습니다.
@@ -277,10 +294,11 @@ function render() {
   $('homeTop').hidden = !home;
   $('back').hidden = !single;
   $('shelf').hidden = shown !== 'bookmarks';
+  $('noticeTabs').hidden = shown !== 'notifications';
   $('viewTitle').hidden = home || single;
   $('viewTitle').textContent = t(shown);
   $('posts').classList.toggle('single', single);
-  for (const [key, value] of [['shelf', shelf], ['tab', tab], ['lang', state.lang]]) {
+  for (const [key, value] of [['shelf', shelf], ['notice', noticeTab], ['tab', tab], ['lang', state.lang]]) {
     all(`[data-${key}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[key] === value));
   }
 
@@ -310,10 +328,9 @@ function render() {
   const list = state.posts.filter((p) => visible(p) && inView(p));
   const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || shown === 'notifications' || shown === 'bookmarks') ? 'needLogin' : home && tab === 'following' ? 'emptyFollowing' : {
     bookmarks: { saved: 'emptySaved', liked: 'emptyLiked', mine: 'emptyProfile' }[shelf],
-    post: 'emptyPost', profile: 'emptyProfile', notifications: 'emptyNotifications', more: 'emptyMore',
+    post: 'emptyPost', profile: 'emptyProfile', notifications: noticeTab === 'mention' ? 'emptyMentions' : 'emptyNotifications', more: 'emptyMore',
   }[shown] || 'emptyList';
-  const notices = shown !== 'notifications' ? [] : state.posts.filter((p) => p.mine)
-    .flatMap((p) => p.comments.filter((c) => !c.mine).map((c) => ({ p, c }))).sort((a, b) => b.c.at - a.c.at);
+  const notices = shown !== 'notifications' ? [] : findNotices();
   $('posts').innerHTML = notices.map(noticeHtml).join('') || list.map(postHtml).join('') || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : ''}`;
 
   $('comments').hidden = !post;
@@ -657,6 +674,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-soon]')) return toast(t('soon'));
   if (e.target.closest('[data-retry]')) { status = 'loading'; render(); return refresh(); }
   if (pick('shelf')) { shelf = pick('shelf'); return render(); }
+  if (pick('notice')) { noticeTab = pick('notice'); return render(); }
   if (pick('tab')) { tab = pick('tab'); return render(); }
   if (pick('lang')) return setLanguage(pick('lang'));
 
@@ -867,17 +885,20 @@ const wordResult = (text, why) => {
   return `${why ? `<p>${t(why)}</p>` : ''}<p>${found.length ? t('found', found.length) : t('notFound')}</p>${found.map(hitHtml).join('')}<p class="note">${t('notAi')}</p>`;
 };
 
-async function aiResult(text) {
+// file: 함께 읽을 사진이나 PDF { type, data }. 있으면 낱말로 대신 찾지 않습니다.
+async function aiResult(text, file) {
+  const instead = (note) => (file ? `<p>${t(note)}</p>` : wordResult(text, note));
   try {
-    const { answer, posts } = await server.answer(text);
+    const { answer, posts, unread } = await server.answer(text, file);
+    if (unread) return `<p>${t('fileUnread')}</p>`;
     if (!posts.length) return `<p>${t('aiNone')}</p>`;
     const pick = () => posts.map((id) => [...state.queued, ...state.posts].find((p) => p.id === id && visible(p))).filter(Boolean);
     if (pick().length < posts.length) await refresh(true); // 화면에 아직 없는 새 글
     const found = pick();
-    return found.length ? `<p class="answer">${esc(answer)}</p>${found.map(hitHtml).join('')}<p class="note">${t('byAi')}</p>` : wordResult(text, 'aiFailed');
+    return found.length ? `<p class="answer">${esc(answer)}</p>${found.map(hitHtml).join('')}<p class="note">${t('byAi')}</p>` : instead('aiFailed');
   } catch (error) {
     console.error(error);
-    return wordResult(text, error.context?.status === 429 ? 'aiLimit' : 'aiFailed');
+    return instead(error.context?.status === 429 ? 'aiLimit' : 'aiFailed');
   }
 }
 

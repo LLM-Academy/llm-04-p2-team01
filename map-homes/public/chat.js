@@ -234,9 +234,10 @@ async function inTown(){
   for(let i=0;i<100;i++){const w=$('#town').contentWindow;if(w?.askTown&&w.townReady())return w;await new Promise(r=>setTimeout(r,100))}
 }
 // lead: 앞에 붙일 말. none: 글이 없을 때 대신 할 일
-async function posts(text){
-  const id=++job,d=bot(tr('커뮤니티 글에서 찾는 중이에요…')),mineTalk=who,w=await inTown().catch(()=>{});
-  const A=w&&await w.askTown(text,true).catch(()=>{});
+// file: 함께 읽을 사진이나 PDF
+async function posts(text,file){
+  const id=++job,d=bot(tr(file?'사진·파일을 읽고 글을 찾는 중이에요…':'커뮤니티 글에서 찾는 중이에요…')),mineTalk=who,w=await inTown().catch(()=>{});
+  const A=w&&await w.askTown(text,true,file&&{type:file.type,data:file.data}).catch(()=>{});
   if(id!==job||!d.isConnected){d.remove();return save()} // 그사이 다른 말을 했거나 처음부터 다시 시작함
   const s=d.querySelector('.say');s.replaceChildren(...(A?[...A.notes]:[tr('커뮤니티 글을 불러오지 못했어요. 잠시 뒤 다시 물어봐 주세요.')]).filter(Boolean).map(t=>el('p','',t)));
   if(A?.posts.length){const c=el('div','cards');c.append(...A.posts.map(p=>{const b=el('button');b.type='button';b.dataset.post=p.id;b.append(el('b','',p.by),el('span','cut',p.text));return b}));d.append(c)}
@@ -301,13 +302,31 @@ const BOT={
 function seat(){
   const at=here(),spot=at==='map'?'float':at==='community'?small.matches?'bar':'side':'none',w=at==='community'?'town':'map',was=chat.dataset.at;
   document.body.dataset.chat=chat.dataset.at=spot;
-  if(w!==who||!was){save();who=w;talk=TALKS[w];for(const k in TALKS)TALKS[k].hidden=k!==w;line.value='';talked=[];put=null;look(false);chat.classList.toggle('on',!!talk.children.length)}
+  if(w!==who||!was){save();who=w;talk=TALKS[w];for(const k in TALKS)TALKS[k].hidden=k!==w;line.value='';talked=[];put=null;look(false);chat.classList.toggle('on',!!talk.children.length);carry()}
+  $('#plus').hidden=w!=='town';
   const[name,hello,hint,L]=BOT[w];
   chat.setAttribute('aria-label',tr(name));$('#who b').textContent=$('#log .top b').textContent=tr(name);line.placeholder=tr(hint);
   $('#hello').replaceChildren(el('p','',tr(hello)),...(L.length?[row(L.map(s=>chip(tr(s),()=>listen(tr(s)))))]:[]));
   if(spot!==was)openLog(spot==='side');
 }
 small.addEventListener('change',()=>seat());
+// 게시글 검색 칸 크기. 끌거나 화살표 키로 바꾸고, 두 번 누르면 처음 크기로. 이 브라우저에 적어 둠
+{
+  const grip=$('#grip'),most=()=>Math.min(innerWidth*.6,innerWidth-424),set=(w,keepIt)=>{
+    if(w)w=Math.round(Math.max(Math.min(w,most()),280));
+    w?document.body.style.setProperty('--chatw',w+'px'):document.body.style.removeProperty('--chatw');
+    if(keepIt)try{w?localStorage.chatw=w:localStorage.removeItem('chatw')}catch{}
+  mark()},now=()=>chat.getBoundingClientRect().width;
+  function mark(){grip.setAttribute('aria-valuemin',280);grip.setAttribute('aria-valuemax',Math.round(Math.max(most(),280)));grip.setAttribute('aria-valuenow',Math.round(now()))}
+  grip.onfocus=mark;
+  let from=null;
+  try{if(+localStorage.chatw)document.body.style.setProperty('--chatw',+localStorage.chatw+'px')}catch{}
+  grip.onpointerdown=e=>{if(e.button)return;e.preventDefault();grip.focus({preventScroll:true});grip.setPointerCapture(e.pointerId);from={x:e.clientX,w:now(),did:false};grip.classList.add('on');document.body.classList.add('pulling')};
+  grip.onpointermove=e=>{if(from&&(from.did||Math.abs(e.clientX-from.x)>2)){from.did=true;set(from.w+from.x-e.clientX)}};
+  grip.onlostpointercapture=()=>{if(from?.did)set(now(),true);from=null;grip.classList.remove('on');document.body.classList.remove('pulling')};
+  grip.ondblclick=()=>set(0,true);
+  grip.onkeydown=e=>{const d={ArrowLeft:20,ArrowRight:-20}[e.key];if(d){e.preventDefault();set(now()+d,true)}};
+}
 // ---- 자동 번역(api/translate.js, Gemini): 다른 언어로 적은 말은 한국어로 바꿔 읽고, 답은 그 언어로 바꿔 보여 줌. 안 되면 번역 없이 그대로 ----
 // tongue: 챗봇이 답할 언어. 비어 있으면 화면 언어 그대로. 화면 번역이 없는 나라(중국, 우즈베키스탄, 네팔, 몽골)를 골랐으면 처음부터 그 나라 말
 let tongue=nation&&SPEAK[nation.id]!==lang?SPEAK[nation.id]:'',trOff=false,turnOf=Promise.resolve();
@@ -368,7 +387,7 @@ function resume(k,id){
   if(k===who){tongue=c.tongue===lang?'':c.tongue||'';talked=c.talked.map(i=>HOMES.find(o=>o.id===i)).filter(Boolean);chat.classList.add('on')}
   try{sessionStorage.chats=JSON.stringify(now2)}catch{}
 }
-function fresh(){job++;talk.replaceChildren();now2[who]='';talked=[];tongue=home0();chat.classList.remove('on');look(false);try{sessionStorage.chats=JSON.stringify(now2)}catch{}line.focus()}
+function fresh(){job++;carry();talk.replaceChildren();now2[who]='';talked=[];tongue=home0();chat.classList.remove('on');look(false);try{sessionStorage.chats=JSON.stringify(now2)}catch{}line.focus()}
 const dayOf=at=>{const d=(new Date().setHours(0,0,0,0)-new Date(at).setHours(0,0,0,0))/864e5;return d<1?tr('오늘'):d<2?tr('어제'):d<8?tr('지난 7일'):tr('더 전')};
 // 지난 세션 목록을 열고 닫음
 function look(on){
@@ -393,8 +412,46 @@ addEventListener('pagehide',()=>{save();try{sessionStorage.keep||keep('')}catch{
 const home0=()=>nation&&SPEAK[nation.id]!==lang?SPEAK[nation.id]||'':'';
 watch();
 try{const k=JSON.parse(sessionStorage.chats||'null');for(const w in k||{})if(TALKS[w]&&k[w])resume(w,k[w])}catch(e){console.error(e)}
-$('#ask2').onsubmit=e=>{e.preventDefault();listen(line.value)};
-line.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();listen(line.value)}};
+// ---- 게시글 검색에 사진·PDF 넣기. 로그인한 사람만. 저장하지 않고 질문할 때 한 번 보냄 ----
+let carried=null,carryJob=0; // carried: 넣어 둔 것 {name,type,data,wait}. carryJob: 읽는 중에 빼거나 바꾸면 번호가 바뀌어 늦게 온 것을 버림
+const FILEMAX=4; // PDF 크기 한도(MB)
+function carry(f=null,problem){
+  carried=f;if(!f)carryJob++;const box=$('#carried');box.hidden=!f&&!problem;box.replaceChildren();if(box.hidden)return;
+  const r=el('div','one'),x=el('button','x','×');x.type='button';x.setAttribute('aria-label',tr(f?'넣은 파일 빼기':'닫기'));x.onclick=()=>{carry();line.focus()};
+  if(f?.type==='image/jpeg'){const i=el('img');i.src=`data:image/jpeg;base64,${f.data}`;i.alt='';r.append(i)}
+  r.append(el('b','',f?f.name:problem),x);box.append(r);
+  if(f)box.append(el('p','fine',f.wait?tr('파일을 여는 중이에요…'):tr('AI가 읽도록 외부 AI 회사로 보내요. 이름, 등록번호, 계좌번호는 가리고 넣어 주세요.')));
+}
+const dataOf=b=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=no;r.readAsDataURL(b)});
+// 사진은 글자가 읽힐 만큼만 줄임. 다시 그리므로 찍은 위치 같은 정보도 빠짐
+async function shrunk(file){
+  const i=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1600/Math.max(i.width,i.height)),c=el('canvas'),g=c.getContext('2d');
+  if(Math.max(i.width/i.height,i.height/i.width)>3.2){i.close();throw Error('long')} // 줄이면 글자를 읽을 수 없음
+  c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);i.close();
+  return dataOf(await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85)));
+}
+$('#plus').onclick=()=>{
+  if(signedIn())return $('#pickFile').click();
+  look(false);bot(tr('사진과 파일은 로그인하면 넣을 수 있어요.'),row([chip(tr('로그인'),()=>{location.hash='me'})]));
+};
+$('#pickFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name),id=++carryJob;
+  if(!pdf&&!file.type.startsWith('image/'))return carry(null,tr('사진이나 PDF만 넣을 수 있어요.'));
+  if(pdf&&file.size>FILEMAX*1048576)return carry(null,tr`PDF는 ${FILEMAX}MB까지 넣을 수 있어요.`);
+  carry({name:file.name,wait:true});let long=false;
+  const data=await(pdf?dataOf(file):shrunk(file)).catch(e=>{long=e?.message==='long'});if(id!==carryJob)return;
+  data?carry({name:file.name,type:pdf?'application/pdf':'image/jpeg',data}):carry(null,tr(long?'사진이 너무 길어 글자를 읽을 수 없어요. 필요한 부분만 잘라서 넣어 주세요.':'이 파일은 열 수 없어요. JPG, PNG 사진이나 PDF로 넣어 주세요.'));
+  line.focus();
+};
+function send(){
+  if(!carried)return listen(line.value);
+  if(carried.wait)return;
+  const f=carried,text=line.value.trim()||tr('이 내용과 관련된 글을 찾아 주세요.');line.value='';carry();look(false);
+  turnOf=turnOf.then(()=>{const q=el('div','said',text);q.prepend(el('small','ko',tr`첨부: ${f.name}`));if(who!=='town'){const s=el('section','qa');s.append(q);TALKS.town.append(s);return save('town')}freeze();add(q);posts(text,f)}).catch(e=>console.error(e));
+}
+$('#ask2').onsubmit=e=>{e.preventDefault();send()};
+line.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}};
 line.onfocus=()=>{if(logBox.hidden)openLog()};
 $('#shut').onclick=()=>{openLog(false);$('#who').focus()};$('#who').onclick=()=>{openLog(logBox.hidden);if(!logBox.hidden&&!small.matches)line.focus()};
 $('#old').onclick=()=>look($('#past').hidden);$('#fresh').onclick=fresh;
