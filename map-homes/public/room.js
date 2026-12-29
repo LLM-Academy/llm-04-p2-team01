@@ -162,7 +162,7 @@ function instead(exact){
   const all=[...miss.keys()],weight=o=>miss.get(o).reduce((s,t)=>s+t.w(o),0),only=f=>all.filter(o=>miss.get(o).every(f)),over=(o,g)=>miss.get(o).some(t=>t.g===g);
   // 기준마다 하나씩. first: 기준보다 먼저 볼 비교
   const take=(P,aims,first=()=>0)=>{const m=new Map();for(const a of aims.slice(0,need)){const o=P.filter(o=>!m.has(o)).sort((x,y)=>first(x,y)||a[1](x,y)||x.id-y.id)[0];if(o)m.set(o,a)}return m};
-  const done=(m,tip='',go)=>{const ok=[tr('조건에 모두 맞음'),,()=>''],aim=new Map([...exact.map(o=>[o,ok]),...m]);return{aim,L:[...aim.keys()],tip,go,off:new Map([...m.keys()].map(o=>[o,miss.get(o).map(t=>t.off(o))]))}};
+  const done=(m,tip='',go)=>{const ok=[tr('조건에 모두 맞음'),A[0][1],()=>''],aim=new Map([...exact.map(o=>[o,ok]),...m]);return{aim,L:[...aim.keys()],tip,go,off:new Map([...m.keys()].map(o=>[o,miss.get(o).map(t=>t.off(o))]))}};
   // 숫자 한도 하나만 올려서 채움: 모자라는 만큼 차는 가장 낮은 한도. 될 수 있으면 바로 입주할 집도 들어가게
   const raise=t=>{
     const P=only(x=>x===t).filter(o=>mild(t,o)),D=[...new Set(P.map(t.val))].sort((a,b)=>a-b),at=v=>P.filter(o=>t.val(o)<=v),fit=v=>at(v).length>=need;
@@ -177,9 +177,9 @@ function instead(exact){
   if(money.length&&time.length){
     const v=Math.min(...time.map(t=>t.cap)),P=only(t=>t.g==='money'||t.g==='time'),m=new Map(),free=()=>P.filter(o=>!m.has(o)),full=o=>yes('full',o),
       best=(L,f)=>L.sort((a,b)=>f(a,b)||a.id-b.id)[0],cap=(a,b)=>over(a,'money')-over(b,'money');
-    const a=best(free().filter(o=>!over(o,'time')&&miss.get(o).every(t=>mild(t,o))),A[0][1]);if(a)m.set(a,[tr`학교까지 ${v}분 안에서 가격 우선`,,A[0][2]]);
-    const b=best(free().filter(o=>over(o,'time')),(x,y)=>cap(x,y)||miss.get(y).every(t=>mild(t,y))-miss.get(x).every(t=>mild(t,x))||A[0][1](x,y));if(b&&m.size<need)m.set(b,[tr`${v}분 넘어도 되면 가격 우선`,,A[0][2]]);
-    const c=best(free(),(x,y)=>cap(x,y)||nowIn(y)-nowIn(x)||full(y)-full(x)||A[1][1](x,y));if(c&&m.size<need)m.set(c,[tr(nowIn(c)?full(c)?'바로 입주+풀옵션 중 거리 우선':'바로 입주 중 거리 우선':'거리 우선'),,A[1][2]]);
+    const a=best(free().filter(o=>!over(o,'time')&&miss.get(o).every(t=>mild(t,o))),A[0][1]);if(a)m.set(a,[tr`학교까지 ${v}분 안에서 가격 우선`,...A[0].slice(1)]);
+    const b=best(free().filter(o=>over(o,'time')),(x,y)=>cap(x,y)||miss.get(y).every(t=>mild(t,y))-miss.get(x).every(t=>mild(t,x))||A[0][1](x,y));if(b&&m.size<need)m.set(b,[tr`${v}분 넘어도 되면 가격 우선`,...A[0].slice(1)]);
+    const c=best(free(),(x,y)=>cap(x,y)||nowIn(y)-nowIn(x)||full(y)-full(x)||A[1][1](x,y));if(c&&m.size<need)m.set(c,[tr(nowIn(c)?full(c)?'바로 입주+풀옵션 중 거리 우선':'바로 입주 중 거리 우선':'거리 우선'),...A[1].slice(1)]);
     if(a&&m.size===need)return done(m,tr('돈이나 통학 시간 가운데 하나를 바꾼 매물을 골랐어요.'));
   }
   // 3 다른 숫자 한도 하나, 4 꼭 지킬 것이 아닌 조건 하나만 빼면 되는 경우(많이 남는 것부터)

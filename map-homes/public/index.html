@@ -128,7 +128,6 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .goods span{padding:3px 9px;border-radius:12px;background:var(--up);color:var(--text);font-size:13px}
 .fake{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff3d1;color:#6b4a00;font-size:12px;font-weight:700}
 #sheet .fakes{margin-top:12px;padding:8px 10px;border-radius:10px;background:#fff3d1;color:#4d3600;font-size:12px}
-#cheap .fakes{padding:9px 16px;background:#fff3d1;color:#4d3600;font-size:13px}
 /* 매물 탭(휴대폰은 지도 탭도): 상세를 목록 자리에 보여 줌 */
 aside #sheet{inset:0;z-index:2;width:auto;max-width:none;max-height:none;padding:0 18px 18px;border:0;border-radius:0;box-shadow:none}
 aside #sheet>*{max-width:600px}
@@ -146,12 +145,11 @@ body[data-pane=map] #cheap li .more{margin-top:2px}
 .here::after{content:"";position:absolute;left:50%;top:100%;margin-left:-8px;border:8px solid transparent;border-top-color:#d3202a;border-bottom:0}
 /* 매물 탭의 카드 */
 body[data-pane=list] #cheap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:12px 14px}
-body[data-pane=list] #cheap li:not(.area,.fakes,.none){display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+body[data-pane=list] #cheap li:not(.area,.none){display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 body[data-pane=list] #cheap li button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0}
-body[data-pane=list] #cheap :is(.area,.fakes,.none){grid-column:1/-1;border:0}
+body[data-pane=list] #cheap :is(.area,.none){grid-column:1/-1;border:0}
 body[data-pane=list] #cheap .area{padding:0 2px}
 body[data-pane=list] #cheap .area :is(b,small){display:inline;margin-right:6px}
-body[data-pane=list] #cheap .fakes{border-radius:10px}
 #sheet>button{position:absolute;right:8px;top:8px;width:32px;height:32px;border:0;background:none;font-size:20px;cursor:pointer}
 /* 편의시설 줄: 한 줄로 두고 옆으로 넘김. 펼치면(.open) 같은 버튼이 아래에 표로 나옴. 모양은 shadcn/ui의 버튼(테두리, 8px 모서리)을 따름 */
 #shops{position:absolute;z-index:5;left:12px;right:60px;top:12px;display:flex;gap:6px;height:36px}
@@ -280,7 +278,7 @@ aside{border:0}
 <div id="log" hidden><div class="top"><b></b><button type="button" id="old" aria-pressed="false">지난 대화</button><button type="button" id="fresh">새 대화</button><button type="button" id="shut" aria-label="닫기">×</button></div><div id="hello"></div><div class="talk" id="talkMap" role="log" hidden></div><div class="talk" id="talkTown" role="log" hidden></div><div id="past" hidden></div></div>
 <form id="ask2"><textarea id="say" rows="1" autocomplete="off" maxlength="300" enterkeyhint="send" aria-label="찾는 것을 적어 주세요"></textarea><button aria-label="보내기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></section>
 <aside>
-<div id="roll"><div id="picks"></div><ul id="cheap"></ul><div id="near"></div></div>
+<div id="roll"><div id="picks"></div><section id="plus" aria-label="더 바라는 점" hidden></section><ul id="cheap"></ul><div id="near"></div></div>
 <details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p data-ko>매물: 시험용으로 만든 가짜 데이터(실제 집이 아님) · 유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국·헬스장·스터디카페(독서실 포함): <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 외국인 친화병원: <a href="https://www.studyingwangju.kr/58/pageview.do">스터디인광주</a>(2026.12.28 확인), 전체 안내는 <a href="https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68">광주시</a> · 공원: <a href="https://www.data.go.kr/data/15012890/standard.do">전국도시공원정보표준데이터</a>(2025.2~2026.8, 아직 만들지 않은 공원이 섞여 있을 수 있음) · 도서관: <a href="https://www.data.go.kr/data/15013109/standard.do">전국도서관표준데이터</a>의 공공도서관(2026.7~11) · 은행, 큰 공원의 가장자리: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 나라별 외국인 수: 구는 <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>(2026.9), 광산구의 동은 <a href="https://www.data.go.kr/data/15050551/fileData.do">광산구</a>(2026.7.22) · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 자동 번역: Google Gemini(다른 언어로 챗봇에 적은 말과 커뮤니티 글을 번역하려고 구글에 보냄) · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 동네 실거래 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
 </aside>
 <div id="stage"><div id="map"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><div id="msg" role="status"></div><section id="sheet" aria-label="고른 매물" hidden></section></div>
@@ -395,9 +393,9 @@ const namesOf=c=>c.F.slice(0,3).map(f=>f.properties.name).join(', ')+(c.F[3]?' �
 const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
 // 커뮤니티 후기에서 온 매물(visit). 지금 조건에 맞지 않아도 보여 줌
 let visit=null;
-// 대안으로 보여 준 매물(room.js의 instead)의 다른 점. 조건에 맞지 않아도 열 수 있음
-let picks={aim:new Map(),off:new Map()};
-const opened=()=>open&&(open===visit?HOMES:[...rents(),...picks.off?.keys()||[]]).find(o=>o.n===open);
+// 지금 검색 결과. diff: 조건에 맞지 않는데 대안이나 바꾼 매물로 보여 준 것과 그 다른 점(조건에 맞지 않아도 열 수 있음)
+let picks={};
+const opened=()=>open&&(open===visit?HOMES:[...rents(),...picks.diff?.keys()||[]]).find(o=>o.n===open);
 function openHome(id){
   const o=(window.HOMES||[]).find(o=>o.id===id);if(!o)return;
   asked=true;if(location.hash!=='#list'){history.pushState(null,'','#list');route()}
@@ -436,17 +434,17 @@ function slide(id,set){
 }
 // 매물 목록
 function cheap(){
-  const all=rents(),near=inView(),T=onMap()?{L:near}:trio(near),L=onMap()||window.wide?T.L:T.L.slice(0,FEW); // 검색 결과는 기준마다 하나씩 세 개만 먼저
+  const all=rents(),near=inView(),T=onMap()?{L:near}:trio(near);if(!onMap()){T.diff=new Map(T.off);window.tailor?.(T)}const L=onMap()||window.wide?T.L:T.L.slice(0,FEW); // 검색 결과는 기준마다 하나씩 세 개만 먼저
   if(!onMap())picks=T;sheet();
-  $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.off?.get(o);
+  $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.diff?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
     b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
-    b.onclick=()=>show(o);li.append(b);return li}));
-  if(L.length)$('#cheap').insertAdjacentHTML('afterbegin',`<li class="fakes">${tr('지금 매물은 모두 시험용 예시예요.')}</li>`);else if(!all.length&&onMap())$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
+    b.onclick=()=>show(o);li.append(b);if(T.was)window.checkCard?.(li,o,T);return li}));
+  if(!all.length&&onMap())$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
   if(!onMap()&&L.length){
     $('#cheap').insertAdjacentHTML('afterbegin',`<li class="area"><b>${tr('추천 매물')}</b> <small>${tr`맞는 매물 ${all.length}개`}${` · ${T.off?tr`비슷한 매물 ${T.off.size}개를 함께 골랐어요`:tr('기준마다 하나씩 골랐어요')}`}</small></li>`);
-    if(L.length<all.length){const li=document.createElement('li'),b=document.createElement('button');li.className='rest';b.textContent=tr`나머지 ${all.length-L.length}개 더 보기`;b.onclick=()=>{window.wide=true;cheap()};li.append(b);$('#cheap').append(li)}
+    if(L.length<T.L.length){const li=document.createElement('li'),b=document.createElement('button');li.className='rest';b.textContent=tr`나머지 ${T.L.length-L.length}개 더 보기`;b.onclick=()=>{window.wide=true;cheap()};li.append(b);$('#cheap').append(li)}
   }
   if(onMap()&&area&&all.length){
     const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('small');li.className='area';
