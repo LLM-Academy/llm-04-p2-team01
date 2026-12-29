@@ -585,7 +585,7 @@ function town(hidden=false){
   const f=document.createElement('iframe');f.id='town';f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
 }
 // 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, me=내 정보
-// list, map은 주소로 처음 열면 검색 첫 화면부터, 새로 고치면 보던 화면 그대로
+// list, map은 주소로 처음 열면 검색 첫 화면부터. 새로 고치면 검색을 비움(결과에서는 첫 화면으로, 다른 화면은 그 화면 그대로)
 let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 // 지금 화면에 맞는 메뉴와 제목을 표시
 function dock(){
@@ -614,16 +614,20 @@ function route(){
 // 대학을 정함. 지도에는 지도를 열 때 반영함
 function choose(u){picked=u;stale=true;cheap()}
 // 나라를 바꿔 화면 언어가 달라지면 새 언어로 다시 엶. 고른 대학과 조건은 그대로 둠
-function reopen(){keep();location.reload()}
+function reopen(){keep(location.hash,asked,true);location.reload()}
 // 고른 것을 적어 둠. 언어를 바꾸거나 구글 로그인을 다녀와도 보던 화면(at)과 조건으로 돌아옴
-function keep(at=location.hash,seen=asked){
-  try{sessionStorage.keep=JSON.stringify({seek:window.seekState?.(),at,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,asked:seen,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
+// again: 언어를 바꾸느라 우리가 다시 여는 것. 사람이 새로 고친 것과 구별함
+function keep(at=location.hash,seen=asked,again=false){
+  try{sessionStorage.keep=JSON.stringify({again,seek:window.seekState?.(),at,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,asked:seen,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
 }
 // 뒤로 가기로 화면이 그대로 살아 돌아오면 적어 둔 것은 필요 없음
 addEventListener('pageshow',e=>{if(e.persisted)try{sessionStorage.removeItem('keep')}catch{}});
 let kept=null; // search.js가 이어 씀
 try{
-  const k=kept=JSON.parse(sessionStorage.keep||'null');sessionStorage.removeItem('keep');
+  let k=JSON.parse(sessionStorage.keep||'null');sessionStorage.removeItem('keep');
+  // 사람이 새로 고쳤으면 검색을 비움. 휴대폰이 메모리를 비웠다가 다시 연 것(wasDiscarded)은 새로 고친 것이 아님
+  if(k&&!k.again&&!document.wasDiscarded&&performance.getEntriesByType('navigation')[0]?.type==='reload'){k=null;asked=location.hash==='#map'}
+  kept=k;
   if(k){
     limit=k.limit||Infinity;(k.forms||[]).forEach(f=>forms.add(f));asked=k.asked;limits();kinds();
     ['#fr','#dr'].forEach(q=>{$(q).value=k[q.slice(1)];$(q).dispatchEvent(new Event('input'))});
