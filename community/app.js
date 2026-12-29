@@ -39,7 +39,9 @@ const narrow = matchMedia('(max-width: 1000px)');
 
 // posts, queued, name은 서버에서 가져오고 viewed, lang은 이 브라우저에 저장합니다.
 let state = { posts: [], queued: [], name: '', ...store.load() };
-let me = null; // 로그인한 계정
+let me = null; // 로그인한 계정이나 익명 계정
+let guest = false; // 로그인하지 않고 닉네임만 정한 익명 계정
+let joining = false; // 익명 계정을 만드는 중
 let nameFor = null; // 닉네임을 확인한 계정
 let draftOwner = null; // 쓰던 내용의 주인
 let signingOut = false;
@@ -322,9 +324,9 @@ function render() {
     $('commentList').innerHTML = post.comments.map(commentHtml).join('') || `<li class="empty">${t('noComments')}</li>`;
   }
   $('profileCard').hidden = !profile;
-  $('signIn').hidden = !!me;
+  $('signIn').hidden = !!me && !guest;
   $('changeName').hidden = !me || !$('nameForm').hidden;
-  $('signOut').hidden = !me;
+  $('signOut').hidden = !me || guest; // 익명 계정은 로그아웃하면 다시 쓸 수 없습니다.
   const hiddenCount = state.posts.filter((p) => p.hidden).length;
   $('showHidden').hidden = !hiddenCount;
   $('showHidden').textContent = t('hiddenN', hiddenCount);
@@ -405,11 +407,11 @@ function showDialog(id) {
   if (!$(id).open) $(id).showModal();
 }
 
-// 로그인하고 닉네임까지 정했는지 확인하고, 아니면 필요한 창을 엽니다.
+// 닉네임을 정했는지 확인하고, 아니면 닉네임 창을 엽니다. 로그인은 하지 않아도 됩니다.
 function canWrite() {
   if (!db) toast(t('notConnected'));
-  else if (!me) showDialog('login');
   else if (status !== 'ready') toast(t(status));
+  else if (!me) askName();
   else if (nameFor !== me) {
     toast(t('loading'));
     refresh();
@@ -443,7 +445,7 @@ function changeAccount(id) {
   }
   if (id) draftOwner = id;
   editName(false);
-  all('dialog[open]').forEach((d) => d.close());
+  if (!joining) all('dialog[open]').forEach((d) => d.close());
   render();
 }
 
@@ -670,7 +672,7 @@ const ACTIONS = {
   report(p) { reportId = p.id; $('report').querySelector('form').reset(); $('report').showModal(); },
 };
 
-// 읽기는 누구나, 나머지는 로그인한 뒤에 할 수 있습니다.
+// 읽기는 누구나, 나머지는 닉네임을 정한 뒤에 할 수 있습니다.
 const OPEN_ACTIONS = ['menu', 'original', 'reply'];
 
 document.addEventListener('click', (e) => {
@@ -727,7 +729,7 @@ $('report').querySelector('form').addEventListener('submit', async (e) => {
 
 /* ---------- 댓글 ---------- */
 
-// 로그인하지 않았으면 쓰기 전에 알려 줍니다. 쓴 내용이 로그인하는 동안 사라지지 않게 합니다.
+// 닉네임이 없으면 쓰기 전에 정하게 합니다.
 for (const box of [form, $('commentForm')]) {
   for (const type of ['click', 'beforeinput']) {
     box.addEventListener(type, (e) => {
@@ -783,7 +785,20 @@ $('cancelName').addEventListener('click', () => editName(false));
 function askName() {
   if ($('nickname').open) return;
   $('nickname').querySelector('form').reset();
+  $('guestNote').hidden = $('nickLogin').hidden = !!me;
   showDialog('nickname');
+}
+
+// 로그인하지 않았으면 닉네임을 저장하기 전에 익명 계정을 만듭니다.
+async function join() {
+  joining = true;
+  try {
+    const id = await server.joinAsGuest();
+    guest = true;
+    changeAccount(id);
+  } finally {
+    joining = false;
+  }
 }
 
 // 처음 정할 때(창)와 나중에 바꿀 때(프로필) 함께 씁니다.
@@ -795,12 +810,24 @@ async function saveName(e, input) {
   if (box.inert) return;
   const isNew = !state.name;
   box.inert = true;
-  const done = await send(() => server.saveName(me, name, isNew).then(() => 'done', (error) => {
-    if (error.code === '23505') return 'nameTaken';
-    if (error.code === '23514') return 'nameBad';
-    throw error;
-  }));
+  const done = await send(async () => {
+    try {
+      if (!me) await join();
+      await server.saveName(me, name, isNew);
+      return 'done';
+    } catch (error) {
+      if (error.code === '23505') return 'nameTaken';
+      if (error.code === '23514') return 'nameBad';
+      if (error.code === 'anonymous_provider_disabled') return 'guestOff';
+      throw error;
+    }
+  });
   box.inert = false;
+  if (done === 'guestOff') { // Supabase에서 익명 로그인을 켜지 않았으면 전처럼 로그인하게 합니다.
+    $('nickname').close();
+    toast(t(done));
+    return showDialog('login');
+  }
   if (done === 'nameTaken' || done === 'nameBad') {
     toast(t(done));
     return input.focus();
@@ -813,6 +840,10 @@ async function saveName(e, input) {
 $('nameForm').addEventListener('submit', (e) => saveName(e, $('nameInput')));
 $('nickname').querySelector('form').addEventListener('submit', (e) => saveName(e, $('nickInput')));
 $('laterName').addEventListener('click', () => $('nickname').close());
+$('nickLogin').addEventListener('click', () => {
+  $('nickname').close();
+  showDialog('login');
+});
 
 $('signIn').addEventListener('click', () => showDialog('login'));
 $('google').addEventListener('click', signIn);
@@ -835,7 +866,7 @@ $('switchLang').addEventListener('change', (e) => setLanguage(e.target.value));
 
 /* ---------- 채팅 ---------- */
 
-// 로그인하면 AI가 답하고, 로그인하지 않았거나 AI를 쓸 수 없으면 질문 속 단어로 글을 찾습니다.
+// 로그인하면 AI가 답하고, 로그인하지 않았거나(익명 계정 포함) AI를 쓸 수 없으면 질문 속 단어로 글을 찾습니다.
 const question = $('question');
 const COMMON = /^(어디|무엇|무슨|뭐|뭘|어떻|어떤|언제|누구|누가|왜|있|없|알려|알고|아시는|아시나|아는|주세|주실|좋|싶|하는|하나요|할까|해야|해요|되나|되는|관련|게시글|게시물|질문|추천|찾아|찾고)|^(the|and|for|what|where|how|có|không|mình|tôi|bạn|biết|nào|được|cần|những|cho|người|trong|của|là|và|gì|đâu|ở|ai|분|분이|분은|분들)$/;
 const PARTICLE = /(에서는|에서|으로|에게|까지|부터|이랑|하고|은|는|이|가|을|를|에|의|도|로|와|과|랑)$/;
@@ -895,9 +926,10 @@ $('askForm').addEventListener('submit', async (e) => {
   const text = question.value.trim();
   if (!text || asking) return;
   const log = $('chatLog');
-  log.insertAdjacentHTML('beforeend', `<div class="q">${esc(text)}</div><div class="a">${me ? `<p>${t('aiWait')}</p>` : wordResult(text, db && 'aiLogin')}</div>`);
+  const useAi = !!me && !guest;
+  log.insertAdjacentHTML('beforeend', `<div class="q">${esc(text)}</div><div class="a">${useAi ? `<p>${t('aiWait')}</p>` : wordResult(text, db && 'aiLogin')}</div>`);
   const box = log.lastElementChild;
-  asking = !!me;
+  asking = useAi;
   const job = askJob += 1;
   question.value = '';
   sizeQuestion();
@@ -986,6 +1018,7 @@ if (db) {
   // 이 안에서 서버를 바로 부르면 멈출 수 있어 잠깐 뒤에 부릅니다.
   db.auth.onAuthStateChange((event, session) => {
     const id = session?.user.id || null;
+    guest = !!session?.user.is_anonymous;
     if (event !== 'INITIAL_SESSION' && id === me) return;
     changeAccount(id);
     setTimeout(async () => {
