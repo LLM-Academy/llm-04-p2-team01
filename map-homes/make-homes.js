@@ -63,6 +63,12 @@ const all=homes.length;
 homes.splice(0,all,...homes.filter(h=>{const[n,k]=FOREIGN[h.code];return n/(k+n)>=.01}));
 // 이 서비스는 외국인이 계약할 수 있는 매물만 올리므로 남은 매물은 모두 '외국인 계약 가능'. 앞의 무작위 값이 바뀌지 않게 끝에서 붙임
 homes.forEach(h=>{if(!h.has.includes('foreign'))h.has.unshift('foreign')});
+// 커뮤니티 예시 후기와 짝지은 매물은 후기에 적힌 집과 같게 고침(review-links.js). 고친 뒤 node make-reviews.js로 확인
+require('./review-links.js').forEach(([post,id,{add=[],del=[],...set}])=>{
+  const h=homes.find(h=>h.id===id);if(!h)throw Error(`매물 ${id}이 없음(후기 ${post})`);
+  Object.assign(h,set);h.has=h.has.filter(k=>!del.includes(k)).concat(add);
+  const dong=D.features.find(f=>inside(f,h.x,h.y));if(dong?.properties.code!==h.code)throw Error(`매물 ${id}을 옮긴 곳이 다른 동임`);
+});
 fs.writeFileSync(`${__dirname}/public/data/homes.js`,`// 예시 매물 ${homes.length}개. 모두 make-homes.js가 만든 가짜 데이터이며 실제로 계약할 수 있는 집이 아님
 // rent 월세, dep 보증금, fee 관리비(만원). floor 0은 반지하. from 입주 가능일(빈칸은 바로). stay 최소 계약 개월. talk 상담 언어
 // kind: house 단독·다가구, villa 빌라, officetel 오피스텔, apt 아파트(월세는 실거래가가 아니라 동네 가운데 값의 2~3배). bath 욕실 수(없으면 1). rooms가 1이고 has에 kitchen이 있으면 1.5룸

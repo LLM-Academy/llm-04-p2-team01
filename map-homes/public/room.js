@@ -164,7 +164,10 @@ function plan(o){
 const CHECK=Object.keys(YES).filter(k=>YES[k][1]==='유학생'),GOODS=Object.keys(YES).filter(k=>['가구·가전','건물'].includes(YES[k][1])&&!['full','sunny','heat','nobase'].includes(k));
 // 해당하는 것만 적음. 해당하지 않는 것을 흐리게 적어 두면 되는 것으로 헷갈림
 const tags=(n,L,o)=>(L=L.filter(k=>yes(k,o))).length?`<h3>${tr(n)}</h3><p class="goods">${L.map(k=>`<span>${tr(YES[k][0])}</span>`).join('')}</p>`:'';
-const sheetHTML=o=>`<span class="fake">${tr('예시 매물')}</span><h2>${titleOf(o)}</h2><strong>${tr`월세 ${won(o.rent)}`}</strong>${plan(o)}
+// 이 집에 살았던 사람의 후기(data/review.js, 매물처럼 예시). 누르면 커뮤니티의 그 글로 감
+const reviewHTML=o=>{const r=window.REVIEW?.[o.id];if(!r)return'';const e=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),[t,good,bad]=(r[lang]||r.ko).map(e);
+  return `<section class="lived"><h3>${tr('이 집에 살았던 사람의 후기')} <span class="fake">${tr('예시')}</span></h3><p class="told">${t}</p><dl><dt>${tr('좋은 점')}</dt><dd>${good}</dd><dt>${tr('아쉬운 점')}</dt><dd>${bad}</dd></dl><p>${e(r.name)} · ${tr`${r.year}년 거주`}</p><button type="button" data-post="${r.post}">${tr('커뮤니티에서 후기 보기')} ›</button></section>`};
+const sheetHTML=o=>`<span class="fake">${tr('예시 매물')}</span><h2>${titleOf(o)}</h2><strong>${tr`월세 ${won(o.rent)}`}</strong>${plan(o)}${reviewHTML(o)}
 <dl>${ROWS.filter(r=>r[0]!=='월세').map(([n,,f])=>[n,f(o)]).filter(r=>r[1]).map(([n,v])=>`<dt>${tr(n)}</dt><dd>${v}</dd>`).join('')}</dl>
 ${tags('계약 조건',CHECK,o)}${tags('있는 것',GOODS,o)}
 <p class="fakes">${tr('시험용으로 만든 가짜 매물이라 문의하거나 계약할 수 없어요. 걷는 시간과 가게 거리는 직선거리로 어림한 값이에요.')}</p><button aria-label="${tr('닫기')}">×</button>`;

@@ -37,3 +37,5 @@ body.asking .feed { display: block; }
   body .side-post { position: fixed; right: 16px; bottom: 16px; width: 54px; height: 54px; padding: 0; }
   body .toast { bottom: 24px; }
 }
+/* 후기에서 짝지은 매물로 가는 버튼 */
+body .to-home { margin-top: 10px; }
