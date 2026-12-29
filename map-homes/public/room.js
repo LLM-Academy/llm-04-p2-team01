@@ -115,14 +115,14 @@ const ORDER={
 };
 let order='fit';
 // 검색 결과의 첫 세 매물: 기준마다 하나씩. 앞에서 뽑힌 집은 빼고 고름. [이름, 비교, 카드에 적을 근거]
-// 1 가격(월세+관리비), 2 거리(대학교를 안 골랐으면 보증금), 3 바로 살기(있으면 좋은 것, 그다음 가구·가전이 많은 집). 넓은 순이나 새 건물 순을 말했으면 3은 그것
-const cost=o=>o.rent+o.fee,LIVE=['bed','desk','closet','fridge','washer','aircon','induction','microwave'],count=(L,o)=>L.filter(id=>yes(id,o)).length;
+// 1 가격(월세+관리비), 2 거리(대학교를 안 골랐으면 보증금), 3 바로 살기(오늘 입주할 수 있는 집 가운데 있으면 좋은 것, 그다음 가구·가전이 많은 집. 오늘 입주할 집이 없으면 나머지에서 고르고 입주일을 적음). 넓은 순이나 새 건물 순을 말했으면 3은 그것
+const cost=o=>o.rent+o.fee,nowIn=o=>o.from<=today(),LIVE=['bed','desk','closet','fridge','washer','aircon','induction','microwave'],count=(L,o)=>L.filter(id=>yes(id,o)).length;
 const AIMS=()=>[
   ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep,o=>tr`월세+관리비 ${won(cost(o))}`],
   picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b),o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
     :['보증금 우선',(a,b)=>a.dep-b.dep||cost(a)-cost(b),o=>tr`보증금 ${won(o.dep)}`],
   order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
-    :['바로 살기 우선',(a,b)=>count([...wants],b)-count([...wants],a)||count(LIVE,b)-count(LIVE,a)||cost(a)-cost(b),o=>tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`]
+    :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||count(LIVE,b)-count(LIVE,a)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`]
 ];
 // 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준
 function trio(L){
