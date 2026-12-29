@@ -80,6 +80,8 @@ function clean(o, q) {
   r.forms = pick('forms', ['1', '1.5', '2', '3']); r.no = pick('no', IDS); r.skip = pick('skip', ['uni', 'money', 'time']);
   r.must = pick('must', IDS).filter((x) => !r.no.includes(x)); r.want = pick('want', IDS).filter((x) => !r.no.includes(x) && !r.must.includes(x));
   r.unknown = (Array.isArray(o.unknown) ? o.unknown : []).filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim().slice(0, 40)).slice(0, 4);
+  // '관리비 포함 45만원'은 한도이지 공과금이 모두 포함된 집을 찾는 말이 아님
+  if (r.total && !/공과금|수도|전기|가스|utilit|\bbills?\b|điện|水电|kommunal|बिजुली|цахилгаан/i.test(q)) for (const k of ['must', 'want']) r[k] = r[k].filter((x) => x !== 'bills');
   // 여권만 있으면 다른 집은 계약할 수 없으므로 언제나 꼭 필요한 조건
   if (r.want.includes('passport')) { r.want = r.want.filter((x) => x !== 'passport'); r.must.push('passport'); }
   // 학교 이야기가 없는데 걷는 시간을 지어낸 것은 버림
