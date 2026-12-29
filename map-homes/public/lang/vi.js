@@ -90,7 +90,7 @@ window.TEXT={
  "광주 전체": "Toàn Gwangju",
  "동별 외국인 비율": "Tỷ lệ người nước ngoài theo phường",
  "유학생만이 아닌 등록외국인 전체 (2026.9)": "Tất cả người nước ngoài đã đăng ký, không chỉ du học sinh (2026.9)",
- "참고용이며 추천에는 쓰지 않아요": "Chỉ mang tính tham khảo, không dùng để gợi ý",
+ "외국인 비율이 1% 미만인 동은 매물과 추천에서 빠져요":"Khu có dưới 1% người nước ngoài không có trong danh sách phòng và gợi ý",
  "도보권 (걸어서 20분 이내)": "Đi bộ được (trong vòng 20 phút)",
  "없음": "Không có",
  "동 행정복지센터에서 출발 기준": "Xuất phát từ trung tâm hành chính phường",

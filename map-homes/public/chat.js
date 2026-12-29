@@ -6,7 +6,7 @@ const OVER=/이상|부터|초과|넘는|over|at least|more than|or more|tren|tro
 const MONTH=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 // 대학 이름: 긴 이름부터
 const UNI=U.flatMap(u=>{const e=plain(u.en),w=e.replace(/ (?:national )?university.*$/,'');return[u.name,short(u.name),e,...(w!==e&&w!=='gwangju'?[w]:[]),...({광주과학기술원:['지스트','광주과기원'],전남대학교:['전대'],광주교육대학교:['교대']}[u.name]||[])].map(n=>[plain(n),u])}).sort((a,b)=>b[0].length-a[0].length);
-const PLACES=[...new Set([...D.features.flatMap(f=>[f.properties.name,f.properties.gu]),...(window.HOMES||[]).map(h=>h.town.split(' ')[1])])].sort((a,b)=>b.length-a.length);
+const PLACES=[...new Set([...D.features.flatMap(f=>[f.properties.name,f.properties.gu]),...[...Object.keys(window.RENT||{}),...(window.HOMES||[]).map(h=>h.town)].map(t=>t.split(' ')[1])])].sort((a,b)=>b.length-a.length);
 const GU={'dong-gu':'동구','seo-gu':'서구','nam-gu':'남구','buk-gu':'북구','gwangsan-gu':'광산구',상무지구:'치평동'};
 // 말 → {set: 더할 조건, del: 뺄 조건, uni, fee, dep, limit, order, reset}
 function parse(text){

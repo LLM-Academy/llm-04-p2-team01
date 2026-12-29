@@ -2,8 +2,8 @@
 // 실제 매물, 실제 건물, 실제 중개사무소가 아님. 월세와 보증금은 그 동네 실거래가(data/rent.js) 범위 안에서 무작위로 고르고,
 // 투룸은 팀 자료의 40~59㎡ 실거래가 범위(맨 아래 설명). 아파트는 실거래가 자료가 없어 그 동네 40㎡ 이하 월세 가운데 값의 2~3배로 정함. 위치는 사람이 사는 곳에 놓이도록 공공자료의 가게(data/shop.js) 둘레 30~120m로 흩뜨림. 나머지 값은 모두 무작위
 const fs=require('fs'),win={};
-for(const f of ['dong','universities','rent','place','shop'])new Function('window',fs.readFileSync(`${__dirname}/public/data/${f}.js`,'utf8'))(win);
-const {DONG:D,UNIVERSITIES:U,RENT,PLACE,SHOP}=win;
+for(const f of ['dong','universities','rent','place','shop','foreign'])new Function('window',fs.readFileSync(`${__dirname}/public/data/${f}.js`,'utf8'))(win);
+const {DONG:D,UNIVERSITIES:U,RENT,PLACE,SHOP,FOREIGN}=win;
 let seed=20261228;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const pick=L=>L[Math.floor(rnd()*L.length)],int=(a,b)=>a+Math.floor(rnd()*(b-a+1)),yes=p=>rnd()<p;
 const far=(a,b)=>Math.hypot((a[0]-b[0])*111000,(a[1]-b[1])*90750);
@@ -58,8 +58,11 @@ homes.filter(h=>h.rooms===2&&h.kind!=='apt').forEach(h=>{
   const near=DEAL[`${h.town} ${h.kind}`],L=(near?.length>=5?near:DEAL[h.kind]).sort((a,b)=>a-b),at=p=>L[Math.round((L.length-1)*p)];
   h.area=+(int(40,58)+rnd()).toFixed(1);h.rent=Math.round(at(.25)+(at(.75)-at(.25))*rnd());
 });
+// 등록외국인 비율이 1% 미만인 행정동의 매물은 수요가 없는 것으로 보고 뺌. 비율은 화면의 '외국인 비율'과 같은 계산(data/foreign.js). 번호(id)는 다시 매기지 않음
+const all=homes.length;
+homes.splice(0,all,...homes.filter(h=>{const[n,k]=FOREIGN[h.code];return n/(k+n)>=.01}));
 fs.writeFileSync(`${__dirname}/public/data/homes.js`,`// 예시 매물 ${homes.length}개. 모두 make-homes.js가 만든 가짜 데이터이며 실제로 계약할 수 있는 집이 아님
 // rent 월세, dep 보증금, fee 관리비(만원). floor 0은 반지하. from 입주 가능일(빈칸은 바로). stay 최소 계약 개월. talk 상담 언어
 // kind: house 단독·다가구, villa 빌라, officetel 오피스텔, apt 아파트(월세는 실거래가가 아니라 동네 가운데 값의 2~3배). bath 욕실 수(없으면 1). rooms가 1이고 has에 kitchen이 있으면 1.5룸
 window.HOMES=[\n${homes.map(h=>JSON.stringify(h)).join(',\n')}\n];\n`);
-console.log(homes.length);
+console.log(`${homes.length}개 (비율 1% 미만인 동 ${all-homes.length}개 뺌)`);

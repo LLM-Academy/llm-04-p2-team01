@@ -90,7 +90,7 @@ window.TEXT={
  "광주 전체": "All Gwangju",
  "동별 외국인 비율": "Foreign residents % by neighborhood",
  "유학생만이 아닌 등록외국인 전체 (2026.9)": "Total registered foreign residents, not just students (2026.9)",
- "참고용이며 추천에는 쓰지 않아요": "For reference only; not used for recommendations",
+ "외국인 비율이 1% 미만인 동은 매물과 추천에서 빠져요":"Areas under 1% foreign residents are left out of homes and picks",
  "도보권 (걸어서 20분 이내)": "Walking distance (within 20 min on foot)",
  "없음": "None",
  "동 행정복지센터에서 출발 기준": "Measured from the neighborhood community center",
