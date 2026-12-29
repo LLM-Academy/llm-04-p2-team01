@@ -302,21 +302,19 @@ function myBox(){
   drawEg();hintBox();
   if(!$('#me').hidden)mePage();
 }
-// 예문: 매물을 잘 좁히는 네 가지(매달 내는 돈, 보증금, 통학 시간, 그 밖의 조건 하나)를 모두 적은 보기. 누르거나 그대로 적으면 바로 매물 3개가 나옴
-// [월세+관리비, 보증금, 통학, 더할 조건, 문장]. 고른 대학과 성별에 맞는 매물이 3개가 안 되면 금액이나 시간을 조금씩 늘려 적음
-const monthEnd=n=>{const d=new Date,e=new Date(d.getFullYear(),d.getMonth()+n+1,0);return new Date(e-e.getTimezoneOffset()*6e4).toISOString().slice(0,10)},monthName=n=>new Date(new Date().getFullYear(),new Date().getMonth()+n,1).toLocaleDateString(lang,{month:'long'}).replace('Tháng','tháng');
+// 예문: 조건 두 개짜리 짧은 보기. 누르거나 그대로 적으면 바로 매물 3개가 나옴
+// [숫자 조건, 처음 값, 더할 조건, 문장]. 고른 대학과 성별에 맞는 매물이 3개가 안 되면 숫자를 조금씩 늘려 적음
 const EG=[
-  [45,300,30,()=>[['bed',true]],(a,b,c)=>tr`월세+관리비 ${a} 이하, 보증금 ${b} 이하, 학교까지 ${c}분 이내, 침대 있는 방`],
-  [50,500,30,()=>[['stay',6],['move',monthEnd(2)]],(a,b,c)=>tr`월세+관리비 ${a} 이하, 보증금 ${b} 이하, 학교까지 ${c}분 이내, ${monthName(2)} 안에 입주해서 6개월 계약할 방`],
-  [50,500,30,()=>[['kitchen',true]],(a,b,c)=>tr`월세+관리비 ${a} 이하, 보증금 ${b} 이하, 학교까지 ${c}분 이내, 분리형 주방이 있는 방`]
-];
+  ['fee',40,()=>['bed',true],v=>tr`월세 ${won(v)} 이하, 침대 있는 방`],
+  ['limit',30,()=>['move',today()],v=>tr`학교까지 ${v}분 이내, 바로 입주할 수 있는 방`],
+  ['dep',300,()=>['kitchen',true],v=>tr`보증금 ${won(v)} 이하, 분리형 주방`]
+],WIDER={fee:[0,5,10,15,20,30],limit:[0,15],dep:[0,200,700]};
 function examples(){
   const was=picked;picked=U.find(u=>u.name===my.uni)||null;
-  try{return EG.map(([t0,d0,l0,more,say])=>{
-    const C=more(),L=(window.HOMES||[]).filter(o=>!barred(o)&&C.every(([k,v])=>YES[k]?yes(k,o):VAL[k][1](o,v))),G=[];
-    [0,5,10,15,20,30].forEach((t,i)=>[30,45].filter(l=>l>=l0).forEach((l,j)=>[300,500,1000].filter(d=>d>=d0).forEach((d,k)=>G.push([i+j+k,t0+t,d,l]))));
-    const [,t,d,l]=G.sort((a,b)=>a[0]-b[0]).find(([,t,d,l])=>L.filter(o=>o.rent+o.fee<=t&&o.dep<=d&&!(tripTo(o)?.[0]>l)).length>=3)||[0,t0,d0,l0];
-    return{text:say(won(t),won(d),l),r:{ai:true,set:new Map([['total',t],...C]),del:new Set,hits:[],dep:d,limit:l,wants:[],unknown:[],skip:[]}};
+  try{return EG.map(([k,v0,more,say])=>{
+    const[id,x]=more(),L=(window.HOMES||[]).filter(o=>!barred(o)&&(YES[id]?yes(id,o):VAL[id][1](o,x))),val=o=>k==='fee'?o.rent:k==='dep'?o.dep:tripTo(o)?.[0]??0;
+    const v=v0+(WIDER[k].find(d=>L.filter(o=>val(o)<=v0+d).length>=3)??0);
+    return{text:say(v),r:{ai:true,set:new Map([[id,x]]),del:new Set,hits:[],[k]:v,wants:[],unknown:[],skip:[]}};
   })}finally{picked=was}
 }
 function drawEg(){$('#eg').replaceChildren(el('b','',tr('이렇게 적어 보세요')),...(noUni()?[]:[el('p','dim',tr('누르면 맞는 매물 3개를 바로 보여 드려요.'))]),...examples().map(e=>chip(e.text,()=>seek(e.text))))}
