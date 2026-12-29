@@ -18,13 +18,14 @@ const RULE = `You turn one search message, in any language, into filters for a r
 - lang: the language of the message.
 - uni: the university, only if named. 전대=전남대학교, 조대=조선대학교, GIST=광주과학기술원, Chonnam=전남대학교, Chosun=조선대학교.
 - place: a Gwangju district or neighbourhood, in Korean (용봉동, 북구, 상무지구=치평동). Only if named, and not a university.
-- rent: most monthly rent. total: most rent plus maintenance fee together. dep: most deposit. rentMin, depMin: least. All are full amounts in Korean won: 40만원 = 400000, 400.000 won = 400000, "보증금 300에 40" = dep 3000000, rent 400000. A bare number like "40 이하" for rent means 만원 (400000). If a budget is in another currency put it in unknown.
+- rent: most monthly rent. total: most rent plus maintenance fee (관리비) together. fee: most maintenance fee on its own ("관리비 5만원 이하" = 50000, "no maintenance fee" = 0), never a rent or total. dep: most deposit. rentMin, depMin: least. All are full amounts in Korean won: 40만원 = 400000, 400.000 won = 400000, "보증금 300에 40" = dep 3000000, rent 400000. A bare number like "40 이하" for rent means 만원 (400000). If a budget is in another currency put it in unknown.
 - stay: contract length in months (one semester = 6). move: last acceptable move-in date, YYYY-MM-DD (the last day of the month if only a month is given, today if "now").
 - walk: most minutes on foot to school. Only if they give a time on foot, or say near school or walking distance without a time (= 20). ride: most minutes to school by any means. flat: true if they want no transfers.
 - area: least floor area in square metres (1평 = 3.3). floor: lowest acceptable floor. age: building at most this many years old ("new building" = 5).
 - forms: 1 = studio with the kitchen inside the room (원룸), 1.5 = one room with a separate kitchen, 2 = two rooms, 3 = three rooms. "studio" = 1 and 1.5. house: apt or officetel, only if a Korean 아파트 or 오피스텔 is asked for (an English "apartment" alone just means a home).
 - talk: a language they want to speak with the landlord or agent, only if they ask for it.
 - must: things they ask for directly ("need", "with a bed", "침대 있는", "需要床"). want: things they only prefer ("would be nice"), or that would help with a need they describe. Use only these ids: ${IDS.map((k) => `${k} (${HAS[k]})`).join(', ')}. Examples: "need a bed" → must bed. "I cook a lot" → want kitchen, induction, fridge, mart. "safe" → want cctv, lock, nobase. "I have no furniture" → want full, bed, desk. "I like exercise" → want gym, park. "no ARC yet", "only a passport" → must passport. Safety is never unknown.
+- The maintenance fee (관리비) and utilities (공과금: water, electricity, gas, internet) are different things. "관리비 포함 45만원" or "including the maintenance fee" → total 450000 and no id. Use bills, net, water, gas, elec only when utilities themselves are asked for ("공과금 포함", "utilities included", "전기세 포함").
 - no: ids they say they do not want or need.
 - skip: saved settings the message says to ignore: uni ("any university", "far from school is fine"), money ("price does not matter"), time ("commute does not matter").
 - order: cheap (cheapest), near (closest to school), area (largest), fresh (newest building). Only if they ask for it.
@@ -38,7 +39,7 @@ const N = { type: 'INTEGER' }, B = { type: 'BOOLEAN' }, E = (L) => ({ type: 'STR
 // 값이 없으면 null로라도 모든 칸을 채우게 함. 빼도 되는 칸으로 두면 작은 모델이 월세 같은 값을 자주 빠뜨림
 const can = (o) => ({ ...o, nullable: true });
 const FIELDS = {
-  lang: E(LANG), rent: can(N), dep: can(N), total: can(N), rentMin: can(N), depMin: can(N), uni: can(E(UNI)), place: can(S), walk: can(N), ride: can(N), flat: can(B), stay: can(N), move: can(S),
+  lang: E(LANG), rent: can(N), dep: can(N), total: can(N), fee: can(N), rentMin: can(N), depMin: can(N), uni: can(E(UNI)), place: can(S), walk: can(N), ride: can(N), flat: can(B), stay: can(N), move: can(S),
   must: A(E(IDS)), want: A(E(IDS)), no: A(E(IDS)), forms: A(E(['1', '1.5', '2', '3'])), house: can(E(['apt', 'officetel'])), area: can(N), floor: can(N), age: can(N),
   talk: can(E(['en', 'vi', 'zh', 'uz', 'ne', 'mn'])), skip: A(E(['uni', 'money', 'time'])), order: can(E(['cheap', 'near', 'area', 'fresh'])), unknown: A(S),
 };
@@ -62,6 +63,7 @@ function money(q) {
   }
   return out;
 }
+const UTIL = /공과금|수도|전기|가스|인터넷|와이파이|wi-?fi|internet|utilit|\bbills?\b|electric|water|\bgas\b|điện|nước|tiền ga|水电|水费|电费|燃气|煤气|网络|上网|网费|kommunal|elektr|gaz|suv|बिजुली|पानी|ग्यास|इन्टरनेट|цахилгаан|ус(?:ны|\s)|интернэт|коммунал/i;
 const SAFE = /안전|치안|\bsafe|secur|an toàn|安全|xavfsiz|सुरक्षित|аюулгүй/i, SCHOOL = /학교|대학|캠퍼스|school|campus|universit|trường|đại học|大学|大學|学校|विश्वविद्यालय|сургууль/i;
 
 // 모델이 준 값을 하나씩 확인하고, 이상한 값은 버림
@@ -80,14 +82,16 @@ function clean(o, q) {
   r.forms = pick('forms', ['1', '1.5', '2', '3']); r.no = pick('no', IDS); r.skip = pick('skip', ['uni', 'money', 'time']);
   r.must = pick('must', IDS).filter((x) => !r.no.includes(x)); r.want = pick('want', IDS).filter((x) => !r.no.includes(x) && !r.must.includes(x));
   r.unknown = (Array.isArray(o.unknown) ? o.unknown : []).filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim().slice(0, 40)).slice(0, 4);
-  // '관리비 포함 45만원'은 한도이지 공과금이 모두 포함된 집을 찾는 말이 아님
-  if (r.total && !/공과금|수도|전기|가스|utilit|\bbills?\b|điện|水电|kommunal|बिजुली|цахилгаан/i.test(q)) for (const k of ['must', 'want']) r[k] = r[k].filter((x) => x !== 'bills');
+  // 관리비(건물 관리에 매달 내는 돈)와 공과금(수도, 전기, 가스, 인터넷 요금)은 다름. 공과금 이야기가 없으면 '관리비 포함'을 공과금 포함으로 읽지 않음
+  if (!UTIL.test(q)) for (const k of ['must', 'want']) r[k] = r[k].filter((x) => !['bills', 'net', 'water', 'gas', 'elec'].includes(x));
+  // 관리비만 말한 금액이 월세나 합계로도 들어가면 버림. 0은 '관리비 없음'
+  if (Number.isFinite(o.fee) && FEE.test(q) && (o.fee === 0 || (o.fee >= 1e4 && o.fee <= 5e5 && seen(o.fee, q)))) { r.fee = o.fee / 1e4; for (const k of ['rent', 'total']) if (r[k] === r.fee) delete r[k]; }
   // 여권만 있으면 다른 집은 계약할 수 없으므로 언제나 꼭 필요한 조건
   if (r.want.includes('passport')) { r.want = r.want.filter((x) => x !== 'passport'); r.must.push('passport'); }
   // 학교 이야기가 없는데 걷는 시간을 지어낸 것은 버림
   if (r.walk && !r.uni && !SCHOOL.test(q) && !plainDigits(q).match(/\d+/g)?.includes(String(r.walk))) delete r.walk;
   if (SAFE.test(q)) { r.unknown = r.unknown.filter((s) => !SAFE.test(s)); for (const x of ['cctv', 'lock']) if (![...r.must, ...r.want, ...r.no].includes(x)) r.want.push(x); }
-  const m = money(q), used = [r.rent, r.dep, r.total, r.rentMin, r.depMin], left = (k) => m[k] !== undefined && !used.includes(m[k]);
+  const m = money(q), used = [r.rent, r.dep, r.total, r.fee, r.rentMin, r.depMin], left = (k) => m[k] !== undefined && !used.includes(m[k]);
   if (r.rent === undefined && r.total === undefined) { if (left('total')) r.total = m.total; else if (left('rent')) r.rent = m.rent; }
   if (r.dep === undefined && left('dep')) r.dep = m.dep;
   if (r.rent !== undefined || r.total !== undefined || r.dep !== undefined) delete r.lost;

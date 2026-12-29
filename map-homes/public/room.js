@@ -39,11 +39,11 @@ const YES={
   aircon:['에어컨','가구·가전',/에어컨|air ?con\w*|\bac\b|dieu hoa|may lanh/],
   induction:['인덕션','가구·가전',/인덕션|induction|bep tu/],
   microwave:['전자레인지','가구·가전',/전자\s*레인지|microwaves?|lo vi song/],
-  bills:['공과금 모두 포함','관리비에 포함',/공과금(?:\s*모두)?(?:\s*포함)?|(?:all )?(?:utilities|bills)(?: included)?|(?:bao gom )?(?:tat ca )?dien nuoc/,o=>['water','net','gas','elec'].every(k=>o.bills.includes(k))],
-  net:['인터넷 포함','관리비에 포함',/인터넷|와이파이|wi-?fi|internet/,bill('net')],
-  water:['수도 요금 포함','관리비에 포함',/수도\s*(?:요금|세|비)?|water(?: bills?)?|tien nuoc/,bill('water')],
-  gas:['가스 요금 포함','관리비에 포함',/(?:도시)?가스\s*(?:요금|비)|gas(?: bills?)|tien ga/,bill('gas')],
-  elec:['전기 요금 포함','관리비에 포함',/전기\s*(?:요금|세|비)|electric\w*(?: bills?)?|tien dien/,bill('elec')],
+  bills:['공과금 모두 포함','공과금·인터넷',/공과금(?:\s*모두)?(?:\s*포함)?|(?:all )?(?:utilities|bills)(?: included)?|(?:bao gom )?(?:tat ca )?dien nuoc/,o=>['water','net','gas','elec'].every(k=>o.bills.includes(k))],
+  net:['인터넷 포함','공과금·인터넷',/인터넷|와이파이|wi-?fi|internet/,bill('net')],
+  water:['수도 요금 포함','공과금·인터넷',/수도\s*(?:요금|세|비)?|water(?: bills?)?|tien nuoc/,bill('water')],
+  gas:['가스 요금 포함','공과금·인터넷',/(?:도시)?가스\s*(?:요금|비)|gas(?: bills?)|tien ga/,bill('gas')],
+  elec:['전기 요금 포함','공과금·인터넷',/전기\s*(?:요금|세|비)|electric\w*(?: bills?)?|tien dien/,bill('elec')],
   elev:['엘리베이터','건물',/엘리베이터|엘베|elevators?|\blift\b|thang may/],
   parking:['주차 가능','건물',/주차|parking|(?:do|dau) xe/],
   cctv:['CCTV','건물',/cctv|씨씨티비|security cameras?|camera an ninh/],
@@ -128,11 +128,14 @@ const titleOf=o=>`${o.town} ${typeOf(o)}`;
 const floorOf=o=>o.floor?tr`${o.floor}층 / 전체 ${o.top}층`:tr('반지하');
 const months=v=>tr`${v}개월`;
 // 매물 카드의 줄: [이름, 챗봇이 알아듣는 말, 값]. 챗봇도 이 줄로 대답함
+const BILL={water:'수도',elec:'전기',gas:'가스',net:'인터넷'};
 const ROWS=[
   ['보증금',/보증금|deposit|tien coc|\bcoc\b/,o=>won(o.dep)],
   ['월세',/월세|\brent\b|tien thue|gia thue/,o=>won(o.rent)],
-  ['관리비',/관리비|maintenance|management|phi quan ly/,o=>(o.fee?won(o.fee):tr('없음'))+(o.bills.length?` (${o.bills.length>3?tr(YES.bills[0]):o.bills.map(b=>tr(YES[b][0])).join(', ')})`:'')],
-  ['매달 내는 돈',/매달|한\s*달|per month|monthly|moi thang|hang thang/,o=>tr`약 ${won(o.rent+o.fee)} (월세+관리비)`],
+  ['관리비',/관리비|maintenance|management|phi quan ly/,o=>(o.fee?won(o.fee):tr('없음'))],
+  // 공과금은 관리비와 다른 돈. 월세와 관리비만 내면 되는 것과 쓴 만큼 따로 내는 것을 나눠 적음
+  ['공과금·인터넷',/공과금|전기|수도|가스|인터넷|와이파이|wi-?fi|internet|utilit|\bbills?\b|electric|dien nuoc|tien (?:dien|nuoc|ga)/,o=>{const n=L=>L.map(b=>tr(BILL[b])).join(', '),out=Object.keys(BILL).filter(b=>!o.bills.includes(b));return !out.length?tr('모두 포함 (따로 안 냄)'):[o.bills.length&&tr`포함: ${n(o.bills)}`,tr`따로 냄: ${n(out)}`].filter(Boolean).join(' / ')}],
+  ['매달 내는 돈',/매달|한\s*달|per month|monthly|moi thang|hang thang/,o=>o.bills.length>3?tr`약 ${won(o.rent+o.fee)} (월세+관리비)`:tr`약 ${won(o.rent+o.fee)} (월세+관리비, 공과금은 따로)`],
   ['처음에 필요한 돈',/처음|초기|총|전부|얼마|수수료|복비|upfront|total|how much|agent fee|broker|tong|bao nhieu|moi gioi/,o=>{const a=Math.ceil(agentFee(o));return tr`약 ${won(o.dep+o.rent+o.fee+a)}`+` (${a?tr`보증금+첫 달+중개수수료 최대 ${won(a)}`:tr('보증금+첫 달, 중개수수료 없음')})`}],
   ['면적',/면적|평수|몇\s*평|넓|크기|size|area|how big|dien tich/,o=>`${o.area}㎡`+(lang==='ko'?` (${(o.area/3.3058).toFixed(1)}평)`:'')],
   ['방 구조',/방\s*(?:몇|개수|구조)|구조|주방|욕실|화장실|bathroom|kitchen|layout|how many rooms|phong tam|\bbep\b|may phong/,o=>[tr`방 ${o.rooms}개`,tr(o.has.includes('kitchen')?'주방이 따로 있음':o.rooms>1?'주방이 거실이나 방과 이어짐':'주방이 방 안에 있음'),tr`욕실 ${o.bath||1}개`].join(', ')],
