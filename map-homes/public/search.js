@@ -8,9 +8,9 @@ const MINE={
   uni:v=>choose(U.find(u=>u.name===v)||null),
   gender:v=>{window.male=v==='m'}
 };
-function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);refresh();myBox()}
+function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);if(k==='uni'&&!v)window.sought=false;refresh();myBox()}
 // 모든 조건을 비우고 내 정보만 넣음
-function baseline(){extra.clear();wants.clear();feels.clear();hints=[];forms.clear();order='fit';slide('fee',Infinity);slide('dep',Infinity);limit=Infinity;limits();for(const k in MINE)MINE[k](my[k]);kinds()}
+function baseline(){extra.clear();wants.clear();feels.clear();forms.clear();order='fit';slide('fee',Infinity);slide('dep',Infinity);limit=Infinity;limits();for(const k in MINE)MINE[k](my[k]);kinds()}
 // ---- 적은 말 읽기 ----
 // 후기로 찾는 것(room.js의 VOICES)을 말했는지. [알아듣는 말, 이러면 아님]
 const FEEL={
@@ -21,26 +21,25 @@ const FEEL={
   view:[/전망|경치|탁\s*트인|뷰\s*(?:가\s*)?(?:좋|예쁜|있)|\b(?:nice|good|great) view|(?:canh|view) dep|tam nhin/],
   fun:[/(?<!스터디\s*)카페|술집|맛집|놀\s*(?:곳|거리)|번화|활기|nightlife|(?<!study )\bcafes?\b|\bbars?\b|quan (?:nhau|bar)|quan ca ?phe(?! hoc)|nhon nhip|咖啡|酒吧/,/(?:술집|카페|맛집|번화)[^,.]{0,6}(?:없|적|먼|멀|싫)|no bars|away from (?:the )?bars/]
 };
-// 조건을 콕 집어 말하지 않고 상황만 적었을 때 짐작하는 것: [알아듣는 말, 후기로 볼 것, 있으면 좋은 것, 까닭]
+// 조건을 콕 집어 말하지 않고 상황만 적었을 때 짐작하는 것: [알아듣는 말, 후기로 볼 것, 있으면 좋은 것]
 const GUESS=[
-  [/야간\s*(?:알바|아르바이트|근무|실습|일)|(?:밤|새벽)\s*(?:늦게|에|까지)?\s*(?:끝|퇴근|일해|일하|들어[가오와])|늦게\s*(?:끝|퇴근|들어)|night ?shifts?|(?:work|come home|get home|finish)\w* (?:very |too )?(?:late|at night)|ca dem|lam (?:viec )?(?:ban )?dem|ve (?:nha )?(?:muon|khuya)/,['night'],['cctv','lock'],'밤에 다니는 날이 많을 것 같아서 밤길 후기와 보안을 함께 봤어요.'],
-  [/한국\S*\s*(?:생활\S*\s*)?처음|first time (?:in|living in|coming to) korea|new (?:to|in) korea|lan dau (?:den|o|toi|sang|qua|song o) han/,['same'],['full'],'한국 생활이 처음이라고 해서 같은 나라 이웃 후기와 가구가 갖춰진 집을 함께 봤어요.'],
-  [/(?:집|방)에서\s*(?:조용히\s*)?(?:공부|논문|온라인\s*수업)|논문\s*(?:을\s*)?(?:쓰|써)|study(?:ing)? at home|(?:write|writing) (?:my |a )?thesis|hoc (?:bai )?o nha|viet luan van/,['quiet'],['desk'],'방에서 공부할 시간이 많을 것 같아서 조용하다는 후기와 책상을 함께 봤어요.']
+  [/야간\s*(?:알바|아르바이트|근무|실습|일)|(?:밤|새벽)\s*(?:늦게|에|까지)?\s*(?:끝|퇴근|일해|일하|들어[가오와])|늦게\s*(?:끝|퇴근|들어)|night ?shifts?|(?:work|come home|get home|finish)\w* (?:very |too )?(?:late|at night)|ca dem|lam (?:viec )?(?:ban )?dem|ve (?:nha )?(?:muon|khuya)/,['night'],['cctv','lock']],
+  [/한국\S*\s*(?:생활\S*\s*)?처음|first time (?:in|living in|coming to) korea|new (?:to|in) korea|lan dau (?:den|o|toi|sang|qua|song o) han/,['same'],['full']],
+  [/(?:집|방)에서\s*(?:조용히\s*)?(?:공부|논문|온라인\s*수업)|논문\s*(?:을\s*)?(?:쓰|써)|study(?:ing)? at home|(?:write|writing) (?:my |a )?thesis|hoc (?:bai )?o nha|viet luan van/,['quiet'],['desk']]
 ];
 const LATE=/밤|야간|늦|새벽|어두|가로등|골목길|night|\blate\b|dark|evening|street ?light|\bdem\b|khuya|夜|晚/;
-// r.feels, r.hints(짐작한 까닭), r.lack(후기로도 알 수 없는 말)을 더함. r.unknown은 매물 자료에 없는 말 모두(지도 챗봇이 씀)
+// r.feels, r.lack(후기로도 알 수 없는 말)을 더함. r.unknown은 매물 자료에 없는 말 모두(지도 챗봇이 씀)
 function moods(r,t,ai=[]){
-  r.feels=new Set(ai.filter(k=>VOICES[k]));r.hints=[];
+  r.feels=new Set(ai.filter(k=>VOICES[k]));
   // 안전하다는 말만 있고 밤 이야기가 없으면 밤길 후기는 찾지 않음(AI가 가끔 넓게 읽음)
   if((SAFE.test(t)||/安全/.test(t))&&!LATE.test(t))r.feels.delete('night');
   for(const k in FEEL){const[on,off]=FEEL[k];if(off?.test(t))r.feels.delete(k);else if(on.test(t))r.feels.add(k)}
-  for(const[on,F,W,why]of GUESS)if(on.test(t)){F.forEach(k=>r.feels.add(k));W.forEach(w=>r.wants.includes(w)||r.set.has(w)||r.del.has(w)||r.wants.push(w));r.hints.push(why)}
+  for(const[on,F,W]of GUESS)if(on.test(t)){F.forEach(k=>r.feels.add(k));W.forEach(w=>r.wants.includes(w)||r.set.has(w)||r.del.has(w)||r.wants.push(w))}
   r.lack=r.unknown.filter(u=>!Object.values(FEEL).some(([on])=>on.test(plain(u)))&&!MOODY.some(m=>tr(m)===u));
   ai.forEach(k=>MISSED[k]&&!r.unknown.some(u=>FEEL[k][0].test(plain(u)))&&r.unknown.push(tr(MISSED[k])));
   return r;
 }
 const MISSED={quiet:'조용한 곳',job:'아르바이트',fun:'카페나 놀 곳'},MOODY=Object.values(MISSED);
-let hints=[];
 const read=new Map(); // 같은 말을 다시 찾으면 AI를 또 부르지 않음
 const past=()=>{try{return JSON.parse(localStorage['gj-seeks'])||[]}catch{return[]}},keepPast=L=>{try{localStorage['gj-seeks']=JSON.stringify(L.slice(0,8))}catch{}};
 // 돌려주는 값: parse와 같은 모양 + ai(AI가 읽었는지), wants(있으면 좋은 것), unknown(자료가 없는 말), skip, lang
@@ -71,105 +70,52 @@ async function understand(text){
   return moods(r,t,g.feel);
 }
 // ---- 검색하기 ----
-let query='',missed=[],byAI=true,skipped=new Set(),told='',turn=0; // skipped: 이번 검색에서 묻지 않을 질문. told: 결과를 번역해 줄 언어
+let query='',missed=[],byAI=true,told='',turn=0; // told: 결과를 번역해 줄 언어
 const want=$('#want');
+// 대학교는 내 정보에서만 정함. 아직 없으면 결과 대신 내 정보로 보냄(검색창에도 그렇게 적혀 있음, hintBox)
+const noUni=()=>!my.uni,toMe=()=>{location.hash='me'};
 async function seek(text){
-  text=text.trim();const id=++turn,eg=examples().find(e=>e.text===text);want.value=query=text;window.wide=false;asked=window.sought=true;skipped=new Set();missed=[];told='';byAI=true;
-  open=null;baseline();adds.clear();swap={base:'',to:{}};plusNote='';plusTurn++;$('#picks').className='busy';
+  if(noUni())return toMe();
+  text=text.trim();const id=++turn,eg=examples().find(e=>e.text===text);want.value=query=text;window.wide=false;asked=window.sought=true;missed=[];told='';byAI=true;
+  open=null;baseline();adds.clear();swap={base:'',to:{}};plusNote=plusText='';if($('#more3'))$('#more3').value='';plusTurn++;$('#picks').className='busy';
   if(location.hash!=='#list')location.hash='list';
   if(text){
     // 예문은 조건을 이미 알고 있으므로 AI를 부르지 않고 바로 보여 줌
     let r=eg?.r;
     if(!r){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;r=await understand(text);if(id!==turn)return}
     reading=false;
-    // 상관없다고 적은 것은 다시 묻지 않음
-    [['uni','uni'],['money','total'],['money','dep'],['time','limit']].forEach(([a,b])=>r.skip.includes(a)&&skipped.add(b));
     if(r.skip.includes('uni')&&!r.uni)choose(null);
     apply(r);r.wants.forEach(w=>{if(!extra.has(w)&&YES[w])wants.add(w)});
-    r.feels?.forEach(k=>feels.add(k));hints=r.hints||[];missed=r.lack||r.unknown;byAI=r.ai;told=r.lang==='other'?'':answerIn(r.lang);
+    r.feels?.forEach(k=>feels.add(k));missed=r.lack||r.unknown;byAI=r.ai;told=r.lang==='other'?'':answerIn(r.lang);
     keepPast([text,...past().filter(q=>q!==text)]);
   }
   $('#picks').className='';stale=true;refresh();top0();recent();
 }
 let reading=false;
+want.onclick=()=>noUni()&&toMe();
 $('#seek').onsubmit=e=>{e.preventDefault();want.blur();seek(want.value)};
 want.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#seek').requestSubmit()}};
-// ---- 결과 위쪽: 읽은 조건, 더 물을 것 하나, 추천 동네 ----
-// 지금 걸린 조건 [이름, 빼기, 내 정보에서 왔는지]
-function conds(){
-  const L=[],same=(k,v)=>my[k]&&my[k]===v;
-  if(picked)L.push([nick(picked),()=>{limit=Infinity;limits();['walk','time','flat'].forEach(k=>extra.delete(k));choose(null)},same('uni',picked.name)]);
-  if(limit<Infinity)L.push([tr(limit+'분 이내'),()=>{limit=Infinity;limits()}]);
-  if(most.fee<Infinity)L.push([tr`월세 ${won(most.fee)} 이하`,()=>slide('fee',Infinity)]);
-  if(most.dep<Infinity)L.push([tr`보증금 ${won(most.dep)} 이하`,()=>slide('dep',Infinity)]);
-  FORMS.filter(f=>forms.has(f[0])).forEach(f=>L.push([f[1],()=>{forms.delete(f[0]);kinds()}]));
-  for(const[id,v]of extra)L.push([nameOfCond(id,v),()=>extra.delete(id)]);
-  return L;
-}
-// 정확도를 높이는 질문. 앞에 있을수록 매물을 많이 좁힘(README 표). 한 번에 하나만 묻고, 이미 아는 것은 건너뜀
-// [이름, 알고 있는지, 질문, [[보기, 할 일]], 내 정보에 저장하는지]
-function questions(){
-  const set=(k,v)=>()=>extra.set(k,v);
-  return[
-    ['uni',my.uni!==undefined||picked,tr('어느 대학교에 다녀요?'),[...U.slice(0,6).map(u=>[nick(u),()=>setMine('uni',u.name)])],1],
-    ['total',most.fee<Infinity||extra.has('total'),tr('매달 얼마까지 낼 수 있어요? (월세+관리비)'),[35,45,55].map(v=>[tr`${won(v)} 이하`,set('total',v)])],
-    ['limit',!picked||!window.COMMUTE||limit<Infinity||extra.has('walk')||extra.has('time'),tr('학교까지 얼마나 걸려도 괜찮아요?'),[[tr('걸어서 20분'),set('walk',20)],...[30,45].map(v=>[tr(v+'분 이내'),()=>{limit=v;limits()}])]],
-    ['dep',most.dep<Infinity,tr('보증금은 얼마까지 낼 수 있어요?'),[200,300,500].map(v=>[tr`${won(v)} 이하`,()=>slide('dep',v)])],
-    ['move',extra.has('move'),tr('언제까지 들어가야 해요?'),[[tr('지금 바로'),set('move',today())],...[0,1,2].map(n=>[tr`${monthName(n)} 안에`,set('move',monthEnd(n))])]],
-    ['stay',extra.has('stay'),tr('몇 달 계약하고 싶어요?'),[3,6,12].map(v=>[tr`${v}개월`,set('stay',v)])],
-    ['goods',['full','bed','desk'].some(k=>extra.has(k)||wants.has(k)),tr('가구가 필요해요?'),[[tr('침대만'),()=>wants.add('bed')],[tr('침대와 책상'),()=>{wants.add('bed');wants.add('desk')}],[tr('다 있는 방'),set('full',true)]]],
-    ['form',forms.size,tr('방 구조도 고를까요?'),FORMS.map(([k,n])=>[n,()=>{forms.add(k);kinds()}])]
-  ].filter(q=>!q[1]&&!skipped.has(q[0]));
-}
-// 동네 카드: 실거래 월세, 통학 시간, 좋은 점과 아쉬운 점, 대표 매물
-function card(T,i){
-  const a=el('article'),good=[],bad=[],cap=most.fee,ul=el('ul'),name=T.town.split(' ')[1];
-  a.append(el('h3','',`${i+1}. ${T.town}`),el('span','dim',T.real?tr`월세 보통 ${won(T.rent)} (실거래)`:tr`예시 매물 월세 ${won(T.rent)}`));
-  if(T.trip)a.append(el('span','dim',T.trip[3]?tr`학교까지 걸어서 약 ${T.trip[0]}분`:tr`학교까지 약 ${T.trip[0]}분`));
-  if(T.real&&cap<Infinity&&cap-T.rent>=3)good.push(tr`월세가 예산보다 ${won(cap-T.rent)} 낮아요`);
-  if(T.real&&cap<Infinity&&T.rent>cap)bad.push(tr`보통 월세는 예산보다 ${won(T.rent-cap)} 높아요`);
-  if(T.trip)T.trip[3]?good.push(tr('걸어서 갈 수 있어요')):T.trip[2]?bad.push(tr`학교까지 ${T.trip[2]}번 갈아타요`):good.push(tr('학교까지 갈아타지 않아요'));
-  [...feels].forEach(k=>{const v=voices(T.L[0],k),n=v.reduce((s,q)=>s+q.tags[k],0),q=n&&v.find(q=>q.tags[k]===Math.sign(n));if(q)(n>0?good:bad).push(tr`후기: ${told3(q)[n>0?1:2]}`)});
-  if(wants.size){const best=[...wants].map(id=>[id,T.L.filter(o=>yes(id,o)).length]).filter(w=>w[1]).sort((a,b)=>b[1]-a[1]).slice(0,2);best.forEach(([id,n])=>good.push(T.L.length>1?tr`${tr(YES[id][0])}: 매물 ${T.L.length}개 중 ${n}개`:tr(YES[id][0])))}
-  if(T.real&&T.real[2]<30)bad.push(tr`실거래가 ${T.real[2]}건뿐이에요`);
-  good.forEach(t=>ul.append(el('li','',t)));bad.forEach(t=>ul.append(el('li','no',t)));
-  const all=el('button','all',tr`매물 ${T.L.length}개 보기`);all.type='button';all.onclick=()=>{extra.set('place',name);refresh()};a.append(ul,all);return a;
-}
+// ---- 결과 위쪽: 알릴 것이 있을 때만 적음(읽은 조건, 질문, 추천 동네는 보여 주지 않음) ----
 // 조건 창(#bar) 아래쪽: 있다/없다 조건
 function fillMore(){$('#more').replaceChildren(picker(draw=>{refresh();draw()}))}
 let sayWait=0;
 function rec(){
   const R=$('#picks'),N=$('#near');if(reading){$('#plus').hidden=true;return N.replaceChildren()}
-  const out=[],low=[],L=conds(),T=towns(),gone=f=>()=>{f();refresh()};
+  const out=[],n=rents().length;
   if(query&&!byAI)out.push(el('p','note',tr('지금은 AI 검색을 쓸 수 없어서 아는 낱말로만 찾았어요.')));
-  const chips=row([...L.map(([n,off,mine])=>{const b=chip(n+' ×',gone(off));b.className=mine?'mine':'on';b.setAttribute('aria-label',tr`${n} 조건 빼기`);if(mine)b.title=tr('내 정보에서 가져왔어요');return b}),
-    ...[...wants].map(id=>{const b=chip(tr`${tr(YES[id][0])} (있으면 좋음)`+' ×',gone(()=>wants.delete(id)));b.className='wish';return b}),
-    ...[...feels].map(k=>{const b=chip(tr(VOICES[k][0])+' ×',gone(()=>feels.delete(k)));b.className='wish';return b}),Object.assign(chip(tr('+ 조건 더 고르기'),openBar),{className:'add'})]);
-  out.push(el('b','head',tr(L.length||wants.size||feels.size?'이렇게 읽었어요':'광주 전체에서 찾았어요')),chips);
-  hints.forEach(h=>out.push(el('p','guess',tr(h))));
-  if(feels.size&&!onMap()&&picks.was){const n=[...picks.was.keys()].filter(o=>felt(o)>0).length;
-    out.push(el('p','note',n?tr('매물 자료에 없는 내용이라 살아 본 사람의 후기를 찾아 보고, 그런 후기가 있는 집부터 골랐어요. 후기가 없다고 나쁜 동네는 아니에요.'):tr('매물 자료에 없는 내용이라 살아 본 사람의 후기를 찾아봤지만, 이 매물들에는 바라는 후기가 없어요.')))}
   if(missed.length)out.push(el('p','note',tr`${missed.join(', ')}: 자료가 없어서 반영하지 못했어요.`));
-  const askOne=()=>{const Q=questions()[0];if(!Q)return;const d=el('div','askone');d.append(el('small','',tr('알려 주면 더 정확해져요')),el('b','',Q[2]),row([...Q[3].map(([n,go])=>chip(n,()=>{skipped.add(Q[0]);go();refresh()})),chip(tr(Q[4]?'나중에':'상관없음'),()=>{skipped.add(Q[0]);refresh()})]));if(Q[4])d.append(el('small','dim',tr('답하면 내 정보에 저장되고 다시 묻지 않아요.')));low.push(d)};
   // 맞는 매물이 3개가 안 되면 무엇을 바꾸면 되는지 적음. 대안 매물은 목록(cheap)에 나옴
-  const n=rents().length;
   if(picks.off&&!onMap()){
     const p=el('p','tip');p.append(el('b','',n?tr`조건에 모두 맞는 매물은 ${n}개뿐이에요.`:tr('조건에 모두 맞는 매물이 없어요.')),' '+picks.tip);out.push(p);
-    if(picks.go)out.push(row([chip(tr('이 조건으로 바꾸기'),gone(picks.go))]));
+    if(picks.go)out.push(row([chip(tr('이 조건으로 바꾸기'),()=>{picks.go();refresh()})]));
   }
-  if(!T.length)out.push(...fixes((t,go)=>go()).slice(picks.off&&!onMap()?1:0));
-  else{
-    if(picks.offers?.length&&!onMap())low.push(offerBox(picks.offers));
-    askOne();
-    if(!extra.has('place')||T.length>1){const g=el('div','towns');g.append(...T.slice(0,3).map(card));low.push(el('b','head',tr('추천 동네')),el('small','dim',tr`맞는 동네 ${T.length}곳 중 ${tr(ORDER[order][0])}`),g)}
-  }
-  R.replaceChildren(...out);N.replaceChildren(...low);plusBox();
+  R.replaceChildren(...out);N.replaceChildren(...(picks.offers?.length&&!onMap()?[offerBox(picks.offers)]:[]));plusBox();
   // 화면 번역이 없는 말로 물었으면 결과 위쪽도 그 말로 바꿔 보여 줌
   clearTimeout(sayWait);R.lang=N.lang='';if(told&&!trOff)sayWait=setTimeout(()=>{R.lang=N.lang=told;speak([R,N],told)},150);
 }
 // ---- 추천한 세 매물에 더 바라는 점: 매물을 거르지 않고 카드마다 맞는지 적음. 안 맞는 카드만 다른 매물로 바꿀 수 있음 ----
 // adds: 조건 이름 → 값. swap: 바꾼 매물(base: 처음 추천한 세 매물, to: 몇 번째 → 매물 번호). 처음 추천이 달라지면 바꾼 것을 지움
-const adds=new Map();let swap={base:'',to:{}},plusNote='',plusTurn=0;
+const adds=new Map();let swap={base:'',to:{}},plusNote='',plusText='',plusTurn=0; // plusText: 칸에 적은 말. 새로 적으면 앞의 조건 대신 확인하고, 비우면 모두 지움
 // YES, VAL에 없는 조건: [이름, 맞는지]. 보안은 공동현관 잠금이나 CCTV 가운데 하나만 있어도 맞음
 const SECURE=['lock','cctv'],SAFE=/치안|안전|보안|방범|\bsaf(?:e|er|ety)\b|secur|an toan|an ninh/;
 const ADD={safe:[()=>tr('보안이 좋은 집'),o=>SECURE.some(k=>yes(k,o))],rent:[v=>tr`월세 ${won(v)} 이하`,(o,v)=>o.rent<=v],dep:[v=>tr`보증금 ${won(v)} 이하`,(o,v)=>o.dep<=v],...Object.fromEntries(Object.keys(VOICES).map(k=>[k,[()=>tr(VOICES[k][0]),o=>heard(o,k)>0]])),form:[v=>v.map(f=>nameIn(FORMS,f)).join(', '),(o,v)=>v.includes(formOf(o))]};
@@ -296,9 +242,9 @@ function checkCard(li,o,T){
 }
 // 적은 말을 확인할 조건으로 바꿈
 async function plus(text){
-  text=text.trim();if(!text)return;const id=++plusTurn;plusNote=tr('AI가 추천한 매물을 하나씩 확인하는 중이에요…');plusBox();
+  text=text.trim();const id=++plusTurn;plusText=text;if(!text){adds.clear();plusNote='';open=null;return cheap()}plusNote=tr('AI가 추천한 매물을 하나씩 확인하는 중이에요…');plusBox();
   const r=await understand(text);if(id!==plusTurn)return;
-  const t=plain(text),L=new Map([...r.set,...r.wants.map(k=>[k,true]),...[...r.feels].map(k=>[k,true])]),no=r.hints.map(h=>tr(h));
+  const t=plain(text),L=new Map([...r.set,...r.wants.map(k=>[k,true]),...[...r.feels].map(k=>[k,true])]),no=[];
   if(r.fee<Infinity)L.set('rent',r.fee);if(r.dep<Infinity)L.set('dep',r.dep);if(r.limit<Infinity)L.set('time',r.limit);if(r.forms?.size)L.set('form',[...r.forms]);
   // 안전을 말하면 보안 하나로 묶음. CCTV나 공동현관을 콕 집어 말했으면 그것도 따로 확인
   if(SAFE.test(t)||L.has('lock')&&L.has('cctv')){L.set('safe',true);if(!/cctv|씨씨티비|camera/.test(t))L.delete('cctv');if(!/현관|door|entrance|khoa cua/.test(t))L.delete('lock');if(!YES.nobase[2].test(t))L.delete('nobase')}
@@ -306,33 +252,28 @@ async function plus(text){
   const miss=r.lack.filter(u=>!SAFE.test(plain(u)));if(miss.length)no.push(tr`${miss.join(', ')}: 자료가 없어서 확인하지 못했어요.`);
   if(r.uni&&r.uni!==picked)no.push(tr('대학교를 바꾸려면 위 검색창에 다시 적어 주세요.'));
   if(!L.size&&!no.length)no.push(tr('확인할 수 있는 조건을 찾지 못했어요. 다르게 적어 주세요.'));
-  L.forEach((v,k)=>adds.set(k,v));plusNote=no.join(' ');if(L.size)$('#more3').value='';open=null;cheap();
+  adds.clear();L.forEach((v,k)=>adds.set(k,v));plusNote=no.join(' ');open=null;cheap();
 }
 // 세 매물 위의 적는 칸. 적던 말이 지워지지 않게 칸은 한 번만 만듦
 function plusBox(){
   const B=$('#plus');B.hidden=onMap()||!picks.L?.length;if(B.hidden)return;
   if(!B.children.length){
-    const f=el('form'),i=el('input'),b=el('button','',tr('확인하기')),lb=el('label','',tr('추천 매물에 더 바라는 점이 있어요?'));i.id=lb.htmlFor='more3';i.maxLength=200;i.autocomplete='off';i.enterKeyHint='send';i.placeholder=tr('예: 치안이 안전했으면 좋겠어요');
+    const f=el('form'),i=el('input'),b=el('button','',tr('확인하기')),lb=el('label','',tr('추천 매물에 더 바라는 점이 있어요?'));i.id=lb.htmlFor='more3';i.maxLength=200;i.autocomplete='off';i.enterKeyHint='send';i.placeholder=tr('예: 치안이 안전했으면 좋겠어요');i.value=plusText;
     f.append(lb,i,b);f.onsubmit=e=>{e.preventDefault();plus(i.value)};const s=el('div','said3');s.setAttribute('role','status');B.append(f,s);
   }
   const S=B.lastChild,out=[],top=[...picks.was?.keys()||[]],n=top.filter(o=>!fails(o).length).length;
   if(adds.size)out.push(el('p','sum',n===top.length?tr`${n}개 모두 조건을 충족해요.`:tr`${top.length}개 중 ${n}개가 조건을 충족해요. 안 맞는 매물은 카드에서 바꿀 수 있어요.`));
   if(plusNote)out.push(el('p','dim',plusNote));
-  const quick=[['safe',true],['move',today()],['full',true],['mart',true],['park',true],['quiet',true],['night',true]].filter(([k])=>!adds.has(k)&&!extra.has(k)&&!feels.has(k));
-  out.push(row([...[...adds].map(([k,v])=>{const b=chip(addName(k,v)+' ×',()=>{adds.delete(k);plusNote='';open=null;cheap()});b.className='on';b.setAttribute('aria-label',tr`${addName(k,v)} 조건 빼기`);return b}),...quick.map(([k,v])=>chip('+ '+addName(k,v),()=>{adds.set(k,v);plusNote='';open=null;cheap()}))]));
   S.replaceChildren(...out);
 }
-// ---- 첫 화면: 내 정보 한 줄(없으면 처음 한 번만 물음), 예시, 최근 검색 ----
+// ---- 첫 화면: 예시, 최근 검색. 내 정보를 묻는 칸은 내 정보 화면에만 있음 ----
 const pickOne=(id,label,L,now,go)=>{const w=el('label','line'),s=el('select');w.append(el('b','',label),s);s.id=id;L.forEach(([v,n])=>{const o=el('option','',n);o.value=v;s.append(o)});s.value=now??'';s.onchange=()=>go(s.value);return w};
 const uniOne=id=>pickOne(id,tr('대학교'),[['',tr('고르기')],...U.map(u=>[u.name,full(u)])],my.uni||'',v=>setMine('uni',v||undefined));
 const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않을래요']];
 const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(([v,n])=>[v,tr(n)])],my.gender,v=>setMine('gender',v||undefined));
 function natOne(){const b=el('button','line'),v=el('span',nation?'set':'',nation?nation.own:tr('고르기'));b.type='button';b.append(el('b','','나라 · Country'),v);if(nation?.lang)v.lang=nation.lang;b.setAttribute('aria-haspopup','dialog');b.onclick=()=>$('#start').showModal();return b}
 function myBox(){
-  const M=$('#mine'),names=[nation&&nation.id!=='ALL'&&nation.own,my.uni&&nick(U.find(u=>u.name===my.uni)),my.gender&&my.gender!=='x'&&tr(GENDER.find(g=>g[0]===my.gender)[1])].filter(Boolean);
-  drawEg();
-  if(!my.uni||!nation||!my.gender){const d=el('div','lines');d.append(uniOne('uni0'),genderOne('gen0'),natOne());M.className='setup';M.replaceChildren(el('b','',tr('처음 한 번만 알려 주세요')),el('p','dim',tr('다음부터는 묻지 않고 검색에 저절로 넣어요.')),d);if(my.uni)M.append(row([chip(tr('내 정보로 바로 찾기'),()=>seek(''))]))}
-  else{const a=el('a','',tr('바꾸기'));a.href='#me';const p=el('p');p.append(el('b','',tr('내 정보')),' ',names.join(' · '),' ',a);M.className='';M.replaceChildren(p,row([chip(tr('내 정보로 바로 찾기'),()=>seek(''))]))}
+  drawEg();hintBox();
   if(!$('#me').hidden)mePage();
 }
 // 예문: 매물을 잘 좁히는 네 가지(매달 내는 돈, 보증금, 통학 시간, 그 밖의 조건 하나)를 모두 적은 보기. 누르거나 그대로 적으면 바로 매물 3개가 나옴
@@ -352,7 +293,7 @@ function examples(){
     return{text:say(won(t),won(d),l),r:{ai:true,set:new Map([['total',t],...C]),del:new Set,hits:[],dep:d,limit:l,wants:[],unknown:[],skip:[]}};
   })}finally{picked=was}
 }
-function drawEg(){$('#eg').replaceChildren(el('b','',tr('이렇게 적어 보세요')),el('p','dim',tr('누르면 맞는 매물 3개를 바로 보여 드려요.')),...examples().map(e=>chip(e.text,()=>seek(e.text))))}
+function drawEg(){$('#eg').replaceChildren(el('b','',tr('이렇게 적어 보세요')),...(noUni()?[]:[el('p','dim',tr('누르면 맞는 매물 3개를 바로 보여 드려요.'))]),...examples().map(e=>chip(e.text,()=>seek(e.text))))}
 function recent(){
   const L=past(),R=$('#recent');R.replaceChildren();if(!L.length)return;
   R.append(el('b','',tr('최근 검색')),...L.slice(0,5).map(q=>{const d=el('div','one'),x=chip('×',()=>{keepPast(past().filter(p=>p!==q));recent()});x.className='x';x.setAttribute('aria-label',tr`${q} 검색 기록 지우기`);d.append(chip(q,()=>seek(q)),x);return d}));
@@ -392,11 +333,11 @@ function mePage(){
   account();
 }
 // ---- 시작 ----
-const hintBox=()=>{const on=document.body.dataset.page==='start';want.placeholder=tr(on?'예: 전남대 근처, 월세 40만원 이하, 침대 있는 방':'다시 검색하기')};
-window.seekState=()=>({query,missed,byAI,told,wants:[...wants],feels:[...feels],hints,sought:!!window.sought,skipped:[...skipped],adds:[...adds],swap});
+const hintBox=()=>{const on=document.body.dataset.page==='start';want.readOnly=noUni();want.placeholder=tr(noUni()?'내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.':on?'예: 월세 40만원 이하, 침대 있는 방':'다시 검색하기')};
+window.seekState=()=>({query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:[...adds],plusText,swap});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent()}else if(document.body.dataset.page==='map')want.value=query});
 MINE.gender(my.gender);
-if(kept?.seek){const k=kept.seek;query=k.query;missed=k.missed;byAI=k.byAI;told=answerIn(k.told);k.wants.forEach(w=>YES[w]&&wants.add(w));k.skipped.forEach(s=>skipped.add(s));(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));hints=k.hints||[];(k.adds||[]).forEach(([id,v])=>ADD[id]||YES[id]||VAL[id]?adds.set(id,v):0);swap=k.swap||swap;window.sought=k.sought;want.value=onMap()||asked?query:''}
+if(kept?.seek){const k=kept.seek;query=k.query;missed=k.missed;byAI=k.byAI;told=answerIn(k.told);k.wants.forEach(w=>YES[w]&&wants.add(w));(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));plusText=k.plusText||'';(k.adds||[]).forEach(([id,v])=>ADD[id]||YES[id]||VAL[id]?adds.set(id,v):0);swap=k.swap||swap;window.sought=k.sought;want.value=onMap()||asked?query:''}
 else baseline();
 myBox();recent();hintBox();refresh();dock();
 if(document.body.dataset.page==='me')mePage();
