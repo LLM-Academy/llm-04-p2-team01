@@ -18,7 +18,6 @@ window.TEXT={
  "{0} 매물 {1}개": "{0}: {1} nhà",
  "지금 지도 안 매물 {0}개": "{0} nhà trong vùng bản đồ này",
  "지금 지도 안에는 맞는 매물이 없어요.": "Không có nhà phù hợp trong vùng bản đồ này.",
- "지도를 움직이면 목록도 바뀌어요.": "Di chuyển bản đồ để cập nhật danh sách.",
  "광주 전체 {0}개 보기": "Xem tất cả {0} nhà ở Gwangju",
  "지금 지도 안에는 {0}개 있어요.": "Trong vùng bản đồ hiện tại có {0} nhà.",
  "숫자는 매물 개수예요. 누르면 그 동네 매물과 편의시설이 나와요": "Con số là số nhà cho thuê. Nhấn để xem nhà và tiện ích của khu đó",

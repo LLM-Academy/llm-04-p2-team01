@@ -18,7 +18,6 @@ window.TEXT={
  "{0} 매물 {1}개": "{0}: {1} homes",
  "지금 지도 안 매물 {0}개": "{0} homes on this map",
  "지금 지도 안에는 맞는 매물이 없어요.": "No matching homes on this part of the map.",
- "지도를 움직이면 목록도 바뀌어요.": "Move the map to update this list.",
  "광주 전체 {0}개 보기": "Show all {0} in Gwangju",
  "지금 지도 안에는 {0}개 있어요.": "{0} of them are on the current map.",
  "숫자는 매물 개수예요. 누르면 그 동네 매물과 편의시설이 나와요": "Numbers show how many homes there are. Tap one to see that area's homes and shops",

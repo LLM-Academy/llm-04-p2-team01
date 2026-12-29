@@ -211,7 +211,7 @@ function towns(){
 function reply(r,{did,off},{all,miss}){
   const L=rents(),out=[],near=inView().length,at=here(),n=k=>el('p','n',k);
   // 동네를 말하면 그 동네로. 지금 지도 안에 맞는 매물이 없으면 고른 대학교의 도보권으로(대학교가 없으면 매물이 모두 보이게)
-  const move=!r.uni&&(L.length&&r.set.has('place')||!near);if(move)picked&&!(L.length&&r.set.has('place'))?later('select',picked):L.length&&later('fit',L);
+  const move=!showing()&&!r.uni&&(L.length&&r.set.has('place')||!near);if(move)picked&&!(L.length&&r.set.has('place'))?later('select',picked):L.length&&later('fit',L);
   if(did.length)out.push(tr`찾은 조건: ${did.join(', ')}`);
   if(off.length)out.push(tr`뺀 조건: ${off.join(', ')}`);
   if(miss.length)out.push(tr`${miss.join(', ')}: 아직 자료가 없어서 빼고 찾았어요.`);
@@ -220,7 +220,7 @@ function reply(r,{did,off},{all,miss}){
     const c=f=>{const keep=[...forms];forms.clear();forms.add(f);const c=rents().length;forms.clear();keep.forEach(k=>forms.add(k));return c};
     out.push(tr('studio라고 해도 주방이 따로 있는 1.5룸일 때가 많아서 둘 다 찾았어요.'),row(['1','1.5'].map(f=>chip(tr`${nameIn(FORMS,f)}만 보기 (${c(f)}개)`,()=>{forms.clear();forms.add(f);kinds();refresh();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}))));
   }
-  if(at==='map'&&!move&&!r.uni&&near<L.length)out.push(tr`지금 지도 안에는 ${near}개 있어요.`);
+  if(at==='map'&&!showing()&&!move&&!r.uni&&near<L.length)out.push(tr`지금 지도 안에는 ${near}개 있어요.`);
   if(all&&L.length){const m=k=>Math.round(L.reduce((s,o)=>s+o[k],0)/L.length);out.push(tr`예시 매물 평균: 월세 ${won(m('rent'))}, 보증금 ${won(m('dep'))}, 관리비 ${won(m('fee'))}`)}
   if(L.length)out.push(cards(L));
   else out.push(...fixes((t,go)=>{freeze();add(el('div','said tap',t));go();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}));

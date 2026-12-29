@@ -99,7 +99,8 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .won.on circle{fill:#0b2f8f}
 .won text{font-size:16px;font-weight:800;fill:#fff;text-anchor:middle}
 .won .s{font-size:10px;font-weight:600}
-.spot{pointer-events:none}
+.spot:not(.tap){pointer-events:none}
+.spot.tap{cursor:pointer}
 .spot :is(circle,rect){fill:#d3202a;stroke:#fff;stroke-width:2}
 .spot text{font-size:13px;font-weight:800;fill:#fff;text-anchor:middle}
 #cheap .area{padding:10px 16px}
@@ -140,8 +141,14 @@ aside #sheet .plan{max-width:420px}
 .top .go:hover{background:#084f83}
 #cheap li .more{margin-top:6px;color:var(--link);font-size:14px;font-weight:700}
 body[data-pane=map] #cheap li .more{margin-top:2px}
+/* 추천 결과 없이 연 지도: 목록 자리 없이 지도만 */
+body[data-bare] aside{display:none}
+body[data-bare] #stage{grid-column:2/-1}
 /* 지도에서 고른 매물의 위치 */
 .here{position:relative;margin-bottom:9px;padding:6px 13px;border:2px solid #fff;border-radius:18px;background:#d3202a;color:#fff;font:800 14px/1.3 'Noto Sans KR',sans-serif;white-space:nowrap;box-shadow:0 2px 8px #0006;pointer-events:none}
+.here.tap{pointer-events:auto;cursor:pointer}
+.here.off{margin:0}
+.here.off::after{display:none}
 .here::after{content:"";position:absolute;left:50%;top:100%;margin-left:-8px;border:8px solid transparent;border-top-color:#d3202a;border-bottom:0}
 /* 매물 탭의 카드 */
 body[data-pane=list] #cheap{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:12px 14px}
@@ -227,6 +234,9 @@ body{grid-template:"head" 53px "find" auto "list" minmax(0,1fr) "dock" auto/minm
 /* 지도 탭: 위는 지도, 아래는 지도 안 매물 */
 body[data-pane=map]{grid-template:"head" 53px "stage" minmax(0,1.6fr) "list" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
 body[data-pane=map] aside{border-top:1px solid var(--line)}
+body[data-bare]{grid-template:"head" 53px "stage" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+body[data-bare] #stage{grid-column:1}
+body[data-bare] #shops:not([hidden])~#msg{bottom:78px}
 body[data-pane=map] aside .src{display:none}
 .src summary{padding:5px 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-page=map] #filter{display:block}
@@ -334,7 +344,7 @@ const onMap=()=>document.body.dataset.pane==='map';
 let ready=false,late={};
 const later=(name,...v)=>{if(ready&&onMap())view[name]?.(...v);else late[name]=v};
 function pane(v){
-  const was=onMap();document.body.dataset.pane=v;cheap();
+  const was=onMap();document.body.dataset.pane=v;solo=v==='map'?was?solo:open:null;cheap();
   if(document.body.dataset.page==='map'&&location.hash!=='#'+v)history.pushState(null,'','#'+v);dock();
   if(v==='map'&&!was){$('#cheap [aria-pressed=true]')?.scrollIntoView({block:'nearest'});ready?wake():loadMap()}
 }
@@ -343,9 +353,14 @@ function wake(){
   const L=late,o=opened();late={};if(o)delete L.fit;view.size?.();
   if(L.select)view.select(picked);
   ['nation','paint','fit','clinic'].forEach(k=>L[k]&&view[k]?.(...L[k]));
-  if(o){view.keep?.();view.go?.(o)}
+  if(o){view.keep?.(true);view.go?.(o)}
+  // 지도에 보여 줄 것(추천 매물이나 대학교)이 지난번과 다르면 그것이 보이게 맞춤
+  const key=showing()?tops().map(o=>o.id).join():'uni:'+(picked?.name||'');
+  if(!o&&key!==atKey)showing()?view.fit?.(tops()):L.select||L.fit||view.select?.(picked);
+  atKey=o?'':key;
   view.mark?.();
 }
+let atKey='';
 const top0=()=>{$('#roll').scrollTop=0};
 function pick(u){picked=u;open=null;cheap();top0();delete late.fit;later('select',u)}
 // 통학 시간 (data/commute.js가 있을 때만)
@@ -395,6 +410,10 @@ const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])}
 let visit=null;
 // 지금 검색 결과. diff: 조건에 맞지 않는데 대안이나 바꾼 매물로 보여 준 것과 그 다른 점(조건에 맞지 않아도 열 수 있음)
 let picks={};
+// 지도에 무엇을 보여 줄지. result: 검색 결과를 보고 있었는지(첫 화면으로 가면 아님), solo: '지도에서 위치 보기'로 연 매물 번호
+// 검색 결과가 있으면 그 추천 매물(tops)만, 매물을 열고 왔으면 그 매물만. 없으면(isBare) 목록 없이 동네별 매물 개수만 보이고, 동을 누르면 그 동 매물이 나옴
+let result=false,solo=null;
+const showing=()=>result&&!!window.sought,tops=()=>solo&&open===solo?[opened()].filter(Boolean):(picks.L||[]).slice(0,FEW),isBare=()=>onMap()&&!showing()&&!open&&!view.where?.();
 const opened=()=>open&&(open===visit?HOMES.filter(o=>!barred(o)):[...rents(),...picks.diff?.keys()||[]]).find(o=>o.n===open);
 function openHome(id){
   const o=(window.HOMES||[]).find(o=>o.id===id);if(!o||barred(o))return;
@@ -414,11 +433,11 @@ function sheet(){
 }
 function show(o){
   const m=onMap()&&ready;if(m&&o&&!open)view.keep?.();
-  open=o?.n||null;if(open!==visit)visit=null;if(o&&small.matches)window.openLog?.(false);$('#msg').textContent='';cheap();
+  open=o?.n||null;if(open!==visit)visit=null;solo=o&&(open===solo||showing()&&!tops().includes(o))?open:null;if(o&&small.matches)window.openLog?.(false);$('#msg').textContent='';cheap();
   if(m){if(o)view.go?.(o);view.mark?.()}
 }
 // 조건이 바뀜. 매물 탭에서는 열어 둔 상세를 닫고 새 목록을 처음부터 보여 줌
-function changed(){if(!onMap())open=null;cheap();top0();delete late.fit;later('paint')}
+function changed(){if(!onMap())open=null;cheap();top0();delete late.fit;onMap()&&showing()&&!open?later('fit',tops()):later('paint')}
 function kinds(){
   $('#form').hidden=!window.HOMES;
   $('#form div').replaceChildren(...[['',tr('상관없음')],...FORMS].map(([k,t],i)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k?forms.has(k):!forms.size);
@@ -434,21 +453,23 @@ function slide(id,set){
 }
 // 매물 목록
 function cheap(){
-  const all=rents(),near=inView(),T=onMap()?{L:near}:trio(near);if(!onMap()){T.diff=new Map(T.off);window.tailor?.(T)}const L=onMap()||window.wide?T.L:T.L.slice(0,FEW); // 검색 결과는 기준마다 하나씩 세 개만 먼저
-  if(!onMap())picks=T;sheet();
+  const on=onMap(),all=rents(),near=inView(),T=on&&!showing()?{L:near}:trio(all);if(T.aim){T.diff=new Map(T.off);window.tailor?.(T);picks=T}sheet();
+  const bare=isBare(),L=on?bare?[]:showing()||solo?tops():near:window.wide?T.L:T.L.slice(0,FEW); // 검색 결과는 기준마다 하나씩 세 개만 먼저
+  document.body.toggleAttribute('data-bare',bare);
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.diff?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
     b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
-    b.onclick=()=>show(o);li.append(b);if(T.was)window.checkCard?.(li,o,T);return li}));
-  if(!all.length&&onMap())$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
+    b.onclick=()=>show(o);li.append(b);if(T.was&&!on)window.checkCard?.(li,o,T);return li}));
+  if(!L.length&&!all.length&&on)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
   if(!onMap()&&L.length){
     $('#cheap').insertAdjacentHTML('afterbegin',`<li class="area"><b>${tr('추천 매물')}</b> <small>${tr`맞는 매물 ${all.length}개`}${` · ${T.off?tr`비슷한 매물 ${T.off.size}개를 함께 골랐어요`:tr('기준마다 하나씩 골랐어요')}`}</small></li>`);
     if(L.length<T.L.length){const li=document.createElement('li'),b=document.createElement('button');li.className='rest';b.textContent=tr`나머지 ${T.L.length-L.length}개 더 보기`;b.onclick=()=>{window.wide=true;cheap()};li.append(b);$('#cheap').append(li)}
   }
-  if(onMap()&&area&&all.length){
-    const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('small');li.className='area';
-    b.textContent=L.length?view.where?.()?tr`${view.where()} 매물 ${L.length}개`:tr`지금 지도 안 매물 ${L.length}개`:tr('지금 지도 안에는 맞는 매물이 없어요.');s.textContent=tr('지도를 움직이면 목록도 바뀌어요.');li.append(b);if(!view.where?.())li.append(s);
+  if(on&&showing()&&L.length)$('#cheap').insertAdjacentHTML('afterbegin',`<li class="area"><b>${tr('추천 매물')}</b></li>`);
+  if(on&&!bare&&!showing()&&!solo&&area&&all.length){
+    const li=document.createElement('li'),b=document.createElement('b');li.className='area';
+    b.textContent=L.length?view.where?.()?tr`${view.where()} 매물 ${L.length}개`:tr`지금 지도 안 매물 ${L.length}개`:tr('지금 지도 안에는 맞는 매물이 없어요.');li.append(b);
     if(L.length<all.length){const x=document.createElement('button');x.textContent=tr`광주 전체 ${all.length}개 보기`;x.onclick=()=>view.fit(rents());li.append(x)}
     $('#cheap').prepend(li);
   }
@@ -601,6 +622,8 @@ function route(){
   if(L&&first&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}else if(L)asked=true;
   first=false;
   const page=h==='community'||h==='me'?h:h==='map'||h==='list'?'map':'start';
+  // 첫 화면에서 지도로 가면 지난 검색을 비우고 연 지도(대학교 도보권). 뒤로 가기로 결과에 돌아오면 그 검색을 다시 엶
+  if(page==='start')result=false;else if(h==='list'){window.bringSeek?.();result=true}else if(h==='map'&&!result)window.dropSeek?.();
   document.body.dataset.page=page;
   $('#me').hidden=page!=='me';if(page==='me')window.mePage?.();
   if(page==='community'&&!$('#town'))town();if($('#town'))$('#town').hidden=page!=='community';
@@ -618,7 +641,7 @@ function reopen(){keep(location.hash,asked,true);location.reload()}
 // 고른 것을 적어 둠. 언어를 바꾸거나 구글 로그인을 다녀와도 보던 화면(at)과 조건으로 돌아옴
 // again: 언어를 바꾸느라 우리가 다시 여는 것. 사람이 새로 고친 것과 구별함
 function keep(at=location.hash,seen=asked,again=false){
-  try{sessionStorage.keep=JSON.stringify({again,seek:window.seekState?.(),at,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,asked:seen,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
+  try{sessionStorage.keep=JSON.stringify({again,result,seek:window.seekState?.(),at,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,asked:seen,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
 }
 // 뒤로 가기로 화면이 그대로 살아 돌아오면 적어 둔 것은 필요 없음
 addEventListener('pageshow',e=>{if(e.persisted)try{sessionStorage.removeItem('keep')}catch{}});
@@ -629,7 +652,7 @@ try{
   if(k&&!k.again&&!document.wasDiscarded&&performance.getEntriesByType('navigation')[0]?.type==='reload'){k=null;asked=location.hash==='#map'}
   kept=k;
   if(k){
-    limit=k.limit||Infinity;(k.forms||[]).forEach(f=>forms.add(f));asked=k.asked;limits();kinds();
+    limit=k.limit||Infinity;(k.forms||[]).forEach(f=>forms.add(f));asked=k.asked;result=!!k.result;limits();kinds();
     ['#fr','#dr'].forEach(q=>{$(q).value=k[q.slice(1)];$(q).dispatchEvent(new Event('input'))});
     (k.extra||[]).forEach(c=>(YES[c[0]]||VAL[c[0]])&&extra.set(...c));order=k.order||'fit';
     ['fee','dep'].forEach((q,i)=>slide(q,k.most[i]??Infinity));
@@ -641,7 +664,7 @@ window.onhashchange=route;
 // 카카오 지도를 쓸 수 없을 때: 동 경계만으로 그린 지도
 function basic(msg){
   $('#msg').textContent=msg;
-  const box=$('#map'),NS='http://www.w3.org/2000/svg';
+  const box=$('#map'),NS='http://www.w3.org/2000/svg',say=()=>{$('#msg').textContent=msg};
   const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p?.append(e);return e};
   function draw(){
     const W=box.clientWidth,H=box.clientHeight,c=Math.cos(35.16*Math.PI/180);if(!W||!H)return;
@@ -664,7 +687,7 @@ function basic(msg){
     });
     const pins=U.map(v=>{const[a,b]=P(v.lng,v.lat);return[a-8,b-8,16,16]});
     used.push(...pins);
-    cluster(rents(),f=>{const[y,x]=spotOf(f);return P(x,y)},used,48,W,H).forEach(c=>{
+    if(!showing()&&!solo)cluster(rents(),f=>{const[y,x]=spotOf(f);return P(x,y)},used,48,W,H).forEach(c=>{
       const g=mk('g',{class:'won'},svg);mk('circle',{cx:c.x,cy:c.y,r:c.d/2-1},g);
       if(c.d===54&&!c.F[1])mk('text',{x:c.x,y:c.y-7,class:'s'},g).textContent=c.F[0].properties.name;
       mk('text',{x:c.x,y:c.y+(c.d===54&&!c.F[1]?12:6)},g).textContent=c.n;
@@ -672,11 +695,11 @@ function basic(msg){
       // 이 지도는 움직일 수 없으므로 누른 동의 매물만 목록에 보여 줌
       g.onclick=()=>{const C=c.F.map(f=>f.properties.code);open=null;view.where=()=>area&&namesOf(c);area=new Set(HOMES.filter(o=>C.includes(o.code)).map(o=>o.id));cheap();$('#msg').textContent=cntText(c);top0()};
     });
-    const o=opened();
-    if(o){const[x,y]=P(o.x,o.y),g=mk('g',{class:'spot'},svg),t=tr`월세 ${won(o.rent)}`,w=tagW(t)+12,X=Math.max(4,Math.min(W-w-4,x-w/2));mk('circle',{cx:x,cy:y,r:6},g);mk('rect',{x:X,y:y-38,width:w,height:26,rx:13},g);mk('text',{x:X+w/2,y:y-20},g).textContent=t}
+    const o=opened(),tags=[];
+    (o?[o]:showing()?tops():[]).forEach(o=>{const[x,y]=P(o.x,o.y),g=mk('g',{class:'spot'+(open?'':' tap')},svg),t=open?tr`월세 ${won(o.rent)}`:won(o.rent),w=tagW(t)+12,X=Math.max(4,Math.min(W-w-4,x-w/2)),Y=[y-38,y+12,y-66,y+40].find(v=>!clash([X,v,w,26],tags))??y-38;tags.push([X,Y,w,26]);mk('circle',{cx:x,cy:y,r:6},g);mk('rect',{x:X,y:Y,width:w,height:26,rx:13},g);mk('text',{x:X+w/2,y:Y+18},g).textContent=t;if(!open)g.onclick=()=>show(o)});
     box.replaceChildren(svg);
   }
-  view.select=()=>{area=null;cheap();draw()};view.paint=view.mark=draw;view.fit=()=>view.select();draw();new ResizeObserver(draw).observe(box);started();
+  view.select=()=>{area=null;cheap();say();draw()};view.paint=view.mark=draw;view.fit=()=>view.select();draw();new ResizeObserver(draw).observe(box);started();
 }
 function kakaoMap(){
   const K=kakao.maps,LL=(y,x)=>new K.LatLng(y,x),map=new K.Map($('#map'),{center:LL(35.16,126.85),level:8}),b=new K.LatLngBounds(),els=new Map();
@@ -694,11 +717,11 @@ function kakaoMap(){
     const pr=map.getProjection(),M=$('#map'),W=M.clientWidth,H=M.clientHeight;if(!W||!H)return;
     const now=new Set((window.HOMES||[]).filter(o=>{if(zone)return o.code===zone.properties.code;const p=pr.containerPointFromCoords(LL(o.y,o.x));return p.x>=0&&p.y>=0&&p.x<=W&&p.y<=H}).map(o=>o.id));
     if(area&&now.size===area.size&&[...now].every(i=>area.has(i)))return;
-    area=now;cheap();top0();
+    area=now;if(showing())return;cheap();top0();
   }
-  // 매물 개수 원. 매물 하나하나의 위치는 지도에 찍지 않음
+  // 매물 개수 원. 매물 하나하나의 위치는 지도에 찍지 않음. 검색 결과를 보고 있으면 개수 대신 추천 매물의 월세만
   function count(){
-    cnts.forEach(v=>v.setMap(null));cnts=[];if(open||!zone&&kind)return; // 가게를 볼 때는 아이콘을 가리지 않게 숨김
+    cnts.forEach(v=>v.setMap(null));cnts=[];if(open)return;if(showing())return tagged();if(!zone&&kind)return; // 가게를 볼 때는 아이콘을 가리지 않게 숨김
     const pr=map.getProjection(),M=$('#map'),W=M.clientWidth,H=M.clientHeight,S=$('#shops'),top=S.offsetTop+S.offsetHeight+4,low=$('#msg').textContent?$('#msg').offsetTop-4:H-14,lim=(v,a,b)=>Math.max(a,Math.min(b,v));if(!W||!H)return;
     const used=U.map(u=>{const p=pr.containerPointFromCoords(LL(u.lat,u.lng)),w=tagW(nick(u))+10;return[p.x-w/2,p.y-13,w,26]});
     cnts=cluster(inView(),f=>{const p=pr.containerPointFromCoords(LL(...spotOf(f)));return[lim(p.x,30,W-50),lim(p.y,top+27,low-27)]},used,top,W,low).map(c=>{
@@ -709,16 +732,27 @@ function kakaoMap(){
         const q=new K.LatLngBounds();c.F.forEach(f=>polys(f).forEach(p=>p[0].forEach(([x,y])=>q.extend(LL(y,x)))));map.setBounds(q,top+24,48,24,24)};
       return new K.CustomOverlay({map,position:pr.coordsFromContainerPoint(new K.Point(c.x,c.y)),content:e,yAnchor:.5,zIndex:8,clickable:true})});
   }
-  const fit=()=>{look();count()},paint=()=>{color();view.mark()};
+  // 추천 매물 자리의 월세 금액. 겹치면 아래나 더 위로 옮김. 누르면 그 매물을 엶
+  function tagged(){
+    const pr=map.getProjection(),used=[],M=$('#map'),S=$('#shops');
+    if(picked){const p=pr.containerPointFromCoords(LL(picked.lat,picked.lng)),w=tagW(nick(picked))+14;used.push([p.x-w/2,p.y-14,w,28])} // 고른 대학교 이름을 가리지 않게
+    cnts=tops().map(o=>{
+      const p=pr.containerPointFromCoords(LL(o.y,o.x)),t=won(o.rent),w=tagW(t)+30,h=36,spot=[[0,-h-9],[0,9],[w/2+8,-h/2],[-w/2-8,-h/2],[0,-2*h-12],[0,h+12]].filter(([x,y])=>!clash([p.x+x-w/2,p.y+y,w,h],used)),at=spot.find(([x,y])=>p.x+x-w/2>=2&&p.x+x+w/2<=M.clientWidth-2&&p.y+y>=S.offsetTop+S.offsetHeight&&p.y+y+h<=M.clientHeight-2)||spot[0]||[0,-h-9];
+      used.push([p.x+at[0]-w/2,p.y+at[1],w,h]);
+      const e=document.createElement('button');e.className='here tap'+(at[1]===-h-9?'':' off');e.textContent=t;e.title=titleOf(o);e.setAttribute('aria-label',`${tr`월세 ${t}`} · ${titleOf(o)}`);e.onclick=()=>show(o);
+      return new K.CustomOverlay({map,position:pr.coordsFromContainerPoint(new K.Point(p.x+at[0],p.y+(at[1]===-h-9?0:at[1]+h/2))),content:e,yAnchor:at[1]===-h-9?1:.5,zIndex:12,clickable:true})});
+  }
+  const fit=()=>{look();if(!open&&!zone&&!kind)say(hint());count()},paint=()=>{color();view.mark()};
   view.mark=()=>{if(!open&&back)return restore();fit();
     if(zone&&home()!==base){restock();view.shops();frame();fill()}
     if(zone)tell()};
-  view.keep=()=>{back||={zone,kind,level:map.getLevel(),center:map.getCenter()}};
+  view.keep=first=>{back||={first,zone,kind,level:map.getLevel(),center:map.getCenter()}};
   view.where=()=>zone?.properties.name;
   // 동에서 나옴. 지도 위치는 부른 쪽에서 정함
-  const out=()=>{run++;zone=null;kind=null;clear();$('#map').classList.remove('busy');view.shops()};
+  const out=()=>{run++;zone=null;kind=null;cheap();clear();$('#map').classList.remove('busy');view.shops()};
   function restore(){
     const k=back;back=null;
+    if(k.first&&showing())return view.fit(tops()); // 매물 하나를 보러 왔다가 닫으면 추천 매물이 모두 보이게
     if(!k.zone){out();kind=k.kind;view.shops();search()}else if(zone!==k.zone){zone=k.zone;kind=null;load()}
     paint();map.setLevel(k.level);map.setCenter(k.center);
   }
@@ -726,7 +760,10 @@ function kakaoMap(){
   view.fit=L=>{
     if(hidden(()=>view.fit(L)))return;
     back=null;open=null;if(zone)out();cheap();paint();say(hint());if(!L.length)return;
-    const q=new K.LatLngBounds(),S=$('#shops');L.forEach(o=>q.extend(LL(o.y,o.x)));map.setBounds(q,S.offsetTop+S.offsetHeight+30,48,40,30);if(map.getLevel()<4)map.setLevel(4);
+    const q=new K.LatLngBounds(),S=$('#shops');L.forEach(o=>q.extend(LL(o.y,o.x)));if(showing()&&picked)q.extend(LL(picked.lat,picked.lng));map.relayout();map.setBounds(q,S.offsetTop+S.offsetHeight+(showing()?60:30),60,60,60);if(map.getLevel()<4)map.setLevel(4);
+    // 월세 표시까지 화면 안에 들어오지 않으면 한 단계 넓게
+    const M=$('#map'),top=S.offsetTop+S.offsetHeight+48,cut=()=>L.some(o=>{const p=map.getProjection().containerPointFromCoords(LL(o.y,o.x));return p.x<52||p.x>M.clientWidth-52||p.y<top||p.y>M.clientHeight-50});
+    if(showing()&&cut())map.setLevel(map.getLevel()+1);
   };
   view.go=o=>enter(D.features.find(f=>f.properties.code===o.p[2]));
   D.features.forEach(f=>polys(f).forEach(p=>{const g=new K.Polygon({map,path:p.map(r=>r.map(([x,y])=>LL(y,x))),strokeWeight:1,strokeColor:'#1546c8',strokeOpacity:.55,fillColor:'#1546c8',fillOpacity:.04});areas.push([g,f]);K.event.addListener(g,'click',()=>{if(f===zone)return;back=null;if(open)show(null);enter(f)})}));
@@ -747,7 +784,7 @@ function kakaoMap(){
     const [n,y,x]=need([[u.lat-dy,u.lng-dx],[u.lat+dy,u.lng+dx],...walkers(u).map(spotOf)],pad),level=Math.min(6,Math.max(4,Math.round(n))),px=2**(level-3);
     map.setLevel(level);map.setCenter(LL(y+(pad[0]-pad[2])/2*px/111000,x+(pad[1]-pad[3])/2*px/90750));
   }
-  const hint=()=>tr('숫자는 매물 개수예요. 누르면 그 동네 매물과 편의시설이 나와요');
+  const hint=()=>{const n=inView().length;return showing()?'':n?`${tr`지금 지도 안 매물 ${n}개`} · ${tr('숫자는 매물 개수예요. 누르면 그 동네 매물과 편의시설이 나와요')}`:tr('지금 지도 안에는 맞는 매물이 없어요.')};
   let kind=null,run=0,drawn=[],card=null,pins=[],spots=[],stock=new Map();
   let found=new Map(),base=null; // found: 동 둘레까지 찾은 가게. base: 열어 둔 매물(있으면 동 대신 이 매물에서 걸어서 5분 안만 셈)
   const places=new K.services.Places(),say=t=>$('#msg').textContent=t;
@@ -888,14 +925,14 @@ function kakaoMap(){
   // 동 하나를 화면에 꽉 차게 확대하고, 그 동의 가게를 모두 보여 줌
   function enter(f){
     if(!f)return;
-    zone=f;kind=null;$('#stage').classList.add('zoom');load();
+    zone=f;kind=null;$('#stage').classList.add('zoom');cheap();load();
     frame();
     paint();
   }
   view.leave=()=>{
     if(!zone)return;
     back=null;if(open)show(null);
-    zone=null;kind=null;search();view.shops();paint();
+    zone=null;kind=null;cheap();search();view.shops();paint();
     view.select(picked);
   };
   // 그 동의 가게 모으기: 편의시설은 자료에서, 식당과 식료품점은 카카오맵에서 바로 검색

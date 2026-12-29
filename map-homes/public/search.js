@@ -116,6 +116,13 @@ function openSeek(s){
   keepPast([{...s,at:Date.now()},...past().filter(o=>o.q!==s.q)]);session=s.q;
   $('#picks').className='';if(location.hash!=='#list')location.hash='list';stale=true;refresh();top0();
 }
+// 첫 화면에서 지도로 갈 때 지난 검색을 비움. 그 뒤 결과로 돌아오면(뒤로 가기) 적어 둔 것으로 다시 엶
+let dropped='';
+function dropSeek(){
+  if(!window.sought)return;
+  dropped=session;turn++;plusTurn++;query=session=told=plusText=plusNote='';missed=[];checking=reading=window.wide=window.sought=false;adds.clear();swap={base:'',to:{}};if($('#more3'))$('#more3').value='';baseline();stale=true;
+}
+function bringSeek(){const s=!window.sought&&dropped&&past().find(s=>s.q===dropped);dropped='';if(s?.homes)openSeek(s)}
 function unpack(k){missed=k.missed;byAI=k.byAI;wants.clear();k.wants.forEach(w=>YES[w]&&wants.add(w));feels.clear();(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));plusText=k.plusText||'';adds.clear();(k.adds||[]).forEach(([id,v])=>ADD[id]||YES[id]||VAL[id]?adds.set(id,v):0);swap=k.swap||{base:'',to:{}}}
 want.onclick=()=>noUni()&&toMe();
 $('#seek').onsubmit=e=>{e.preventDefault();want.blur();seek(want.value)};
