@@ -74,19 +74,21 @@ async function group(url) {
   const todo = rows.filter((r) => r.lang !== to && !r.translated?.[to] && /\p{L}/u.test([r.body, r.good, r.bad].join('')));
   if (!todo.length) return { items: {} };
   const fields = ['body', 'good', 'bad'], items = {}, end = Date.now() + 50000;
-  let left = todo.map((r) => ({ key: r.key, ...Object.fromEntries(fields.map((f) => [f, money(r[f], to)])) }));
+  let left = todo.map((r, id) => ({ id, ...Object.fromEntries(fields.map((f) => [f, money(r[f], to)])) }));
   // 검사에 걸린 글만 한 번 더 번역함
   for (let n = 0; n < 2 && left.length && end - Date.now() > 5000; n++) {
     let out;
     try {
-      out = await gemini(`Translate body, good and bad of every item into ${NAME[to]}, in a natural, friendly tone. Return each key unchanged. lang is the BCP 47 code of the original's main language (ko, en, vi, zh, ...). If the original is already in ${NAME[to]}, copy it unchanged. Leave good and bad empty when they are empty.`,
-        left, list({ key: S, lang: S, body: S, good: S, bad: S }, ['key', 'lang', 'body', 'good', 'bad']), end - Date.now());
+      out = await gemini(`Translate body, good and bad of every item into ${NAME[to]}, in a natural, friendly tone. Return every id once. lang is the BCP 47 code of the original's main language (ko, en, vi, zh, ...). If the original is already in ${NAME[to]}, copy it unchanged. Leave good and bad empty when they are empty.`,
+        left, list({ id: { type: 'INTEGER' }, lang: S, body: S, good: S, bad: S }, ['id', 'lang', 'body', 'good', 'bad']), end - Date.now());
     } catch (e) { if (!n) throw e; break; }
+    const all = left.length;
     left = left.filter((r) => {
-      const o = Array.isArray(out) && out.find((o) => o.key === r.key);
+      const o = Array.isArray(out) && out.find((o) => o.id === r.id);
       if (!o || fields.some((f) => r[f] && !good(r[f], o[f], to))) return true;
-      items[r.key] = { lang: String(o.lang).split('-')[0].toLowerCase(), body: o.body, ...(r.good && { good: o.good }), ...(r.bad && { bad: o.bad }) };
+      items[todo[r.id].key] = { lang: String(o.lang).split('-')[0].toLowerCase(), body: o.body, ...(r.good && { good: o.good }), ...(r.bad && { bad: o.bad }) };
     });
+    if (left.length) console.error('다시 번역할 글', to, `${left.length}/${all}`, '돌아온 개수', out?.length, '언어', [...new Set([].concat(out).map((o) => o?.lang))].join()); // 글 내용은 기록하지 않음
   }
   // 그래도 안 된 글은 원문으로 두고, 결과를 짧게만 저장함
   if (left.length) return { items, partial: true };
