@@ -57,7 +57,7 @@ async function seek(text){
     [['uni','uni'],['money','total'],['money','dep'],['time','limit']].forEach(([a,b])=>r.skip.includes(a)&&skipped.add(b));
     if(r.skip.includes('uni')&&!r.uni)choose(null);
     apply(r);r.wants.forEach(w=>{if(!extra.has(w)&&YES[w])wants.add(w)});
-    missed=r.unknown;byAI=r.ai;told=r.lang&&r.lang!=='other'&&r.lang!==lang?r.lang:'';
+    missed=r.unknown;byAI=r.ai;told=r.lang==='other'?'':answerIn(r.lang);
     keepPast([text,...past().filter(q=>q!==text)]);
   }
   $('#picks').className='';stale=true;refresh();top0();recent();
@@ -200,7 +200,7 @@ const hintBox=()=>{const on=document.body.dataset.page==='start';want.placeholde
 window.seekState=()=>({query,missed,byAI,told,wants:[...wants],sought:!!window.sought,skipped:[...skipped]});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent()}else if(document.body.dataset.page==='map')want.value=query});
 MINE.gender(my.gender);
-if(kept?.seek){const k=kept.seek;query=k.query;missed=k.missed;byAI=k.byAI;told=k.told;k.wants.forEach(w=>YES[w]&&wants.add(w));k.skipped.forEach(s=>skipped.add(s));window.sought=k.sought;want.value=onMap()||asked?query:''}
+if(kept?.seek){const k=kept.seek;query=k.query;missed=k.missed;byAI=k.byAI;told=answerIn(k.told);k.wants.forEach(w=>YES[w]&&wants.add(w));k.skipped.forEach(s=>skipped.add(s));window.sought=k.sought;want.value=onMap()||asked?query:''}
 else baseline();
 myBox();recent();hintBox();refresh();dock();
 if(document.body.dataset.page==='me')mePage();

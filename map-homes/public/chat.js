@@ -309,7 +309,7 @@ function seat(){
 }
 small.addEventListener('change',()=>seat());
 // ---- 자동 번역(api/translate.js, Gemini): 다른 언어로 적은 말은 한국어로 바꿔 읽고, 답은 그 언어로 바꿔 보여 줌. 안 되면 번역 없이 그대로 ----
-// tongue: 챗봇이 답할 언어. 비어 있으면 화면 언어 그대로. 화면 번역이 없는 나라(중국, 우즈베키스탄, 네팔, 몽골)를 골랐으면 처음부터 그 나라 말
+// tongue: 챗봇이 답할 언어. 비어 있으면 화면 언어 그대로. 한국어, 영어, 베트남어만 씀(answerIn)
 let tongue=nation&&SPEAK[nation.id]!==lang?SPEAK[nation.id]:'',trOff=false,turnOf=Promise.resolve();
 const said2={}; // 이미 번역한 답
 async function ai(body,ms){
@@ -328,7 +328,7 @@ function listen(text){
     a.closest('.qa')?.remove();
     if(!r)return hear(text);
     if(r.lang==='ko')return hear(text);
-    if(r.lang!=='other')tongue=r.lang===lang?'':r.lang;
+    if(r.lang!=='other')tongue=answerIn(r.lang);
     // 번역한 말에서 조건을 덜 찾으면 원문 그대로 읽음
     parse(r.ko).hits.length<parse(text).hits.length?hear(text):hear(r.ko,text);
   }).catch(e=>console.error(e));
@@ -365,7 +365,7 @@ function save(k=who){
 function resume(k,id){
   const c=shelf()[k].find(c=>c.id===id);if(!c)return;
   const t=TALKS[k];t.innerHTML=c.html;now2[k]=id;t.querySelectorAll('.turn.wait').forEach(e=>e.remove());t.querySelectorAll('.chips button').forEach(b=>b.disabled=true);
-  if(k===who){tongue=c.tongue===lang?'':c.tongue||'';talked=c.talked.map(i=>HOMES.find(o=>o.id===i)).filter(Boolean);chat.classList.add('on')}
+  if(k===who){tongue=answerIn(c.tongue);talked=c.talked.map(i=>HOMES.find(o=>o.id===i)).filter(Boolean);chat.classList.add('on')}
   try{sessionStorage.chats=JSON.stringify(now2)}catch{}
 }
 function fresh(){job++;talk.replaceChildren();now2[who]='';talked=[];tongue=home0();chat.classList.remove('on');look(false);try{sessionStorage.chats=JSON.stringify(now2)}catch{}line.focus()}
