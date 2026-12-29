@@ -387,12 +387,13 @@ function pane(v){
 function wake(){
   const L=late,o=opened();late={};if(o)delete L.fit;view.size?.();
   if(L.select)view.select(picked);
-  ['nation','paint','fit','clinic'].forEach(k=>L[k]&&view[k]?.(...L[k]));
+  ['nation','paint','fit'].forEach(k=>L[k]&&view[k]?.(...L[k]));
   if(o){view.keep?.(true);view.go?.(o)}
   // 지도에 보여 줄 것(추천 매물이나 대학교)이 지난번과 다르면 그것이 보이게 맞춤
   const key=few()?tops().map(o=>o.id).join():'uni:'+(picked?.name||'');
-  if(!o&&key!==atKey)few()?view.fit?.(tops()):L.select||L.fit||view.select?.(picked);
+  if(!o&&key!==atKey)view.bare?.(),few()?view.fit?.(tops()):L.select||L.fit||view.select?.(picked);
   atKey=o?'':key;
+  if(L.clinic)view.clinic?.(); // 위치를 맞춘 뒤에 병원 20곳이 다 보이게 축소함
   view.mark?.();
 }
 let atKey='';
@@ -1094,6 +1095,8 @@ function kakaoMap(){
     slid();
     $('#stage').style.setProperty('--under',(S.offsetTop+S.offsetHeight+12)+'px');
   };
+  // 새 검색이나 다른 대학으로 들어오면 고른 편의시설을 비움
+  view.bare=()=>{kinds.clear();clear();view.shops()};
   // 챗봇에서 병원 보기
   view.clinic=()=>{hello=false;unfold(false);const k=shops().find(k=>k.wide);if(!kinds.has(k))[...rail.children].find(b=>b.dataset.wide)?.click()};
   // 나라를 바꾸면 보고 있던 동의 식당도 다시 찾음
