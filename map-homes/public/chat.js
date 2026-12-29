@@ -156,7 +156,7 @@ function apply(r){
   if(r.uni&&r.uni!==picked){pick(r.uni);did.push(nick(r.uni))}else if(r.uni)did.push(nick(r.uni));
   if(r.forms){forms.clear();r.forms.forEach(f=>forms.add(f));kinds();forms.size?FORMS.forEach(f=>forms.has(f[0])&&did.push(f[1])):off.push(tr('방 구조'))}
   [['fee','월세'],['dep','보증금']].forEach(([k,n])=>{if(r[k]===undefined)return;slide(k,r[k]);r[k]<Infinity?did.push(k==='fee'?tr`월세 ${won(r[k])} 이하`:tr`보증금 ${won(r[k])} 이하`):off.push(tr(n))});
-  if(r.limit!==undefined){limit=r.limit;limits();legend();limit<Infinity?did.push(tr(limit+'분 이내')):off.push(tr('통학 시간'))}
+  if(r.limit!==undefined){limit=r.limit;limits();limit<Infinity?did.push(tr(limit+'분 이내')):off.push(tr('통학 시간'))}
   if(r.order){order=r.order;did.push(tr(ORDER[order][0]))}
   r.del.forEach(id=>{if(extra.has(id)){off.push(nameOfCond(id,extra.get(id)));extra.delete(id)}});
   r.set.forEach((v,id)=>{extra.set(id,v);did.push(nameOfCond(id,v))});
@@ -183,7 +183,7 @@ function fixes(go){
   const fix=[...extra].map(([id,v])=>[nameOfCond(id,v),rents(id).length,()=>extra.delete(id)]);
   if(most.fee<Infinity)fix.push([tr('월세'),rents('rent').length,()=>slide('fee',Infinity)]);
   if(most.dep<Infinity)fix.push([tr('보증금'),rents('dep').length,()=>slide('dep',Infinity)]);
-  if(limit<Infinity)fix.push([tr('통학 시간'),rents('limit').length,()=>{limit=Infinity;limits();legend()}]);
+  if(limit<Infinity)fix.push([tr('통학 시간'),rents('limit').length,()=>{limit=Infinity;limits()}]);
   if(forms.size)fix.push([tr('방 구조'),rents('form').length,()=>{forms.clear();kinds()}]);
   const ok=fix.filter(f=>f[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
   return[ok.length?tr('조건 하나를 빼면 볼 수 있어요.'):tr('조건을 여러 개 빼야 볼 수 있어요.'),row([...ok.map(([n,c,off])=>{const t=tr`${n} 빼기 (${c}개)`;return chip(t,()=>go(t,()=>{off();refresh()}))}),chip(tr('처음부터'),()=>hear('초기화'))])];
@@ -196,7 +196,7 @@ function next(said){
   const free=tr('상관없음'),wait=(...k)=>{bot(...k);pend='next';save()},ask=(id,q,L)=>wait(said,q,row(L.map(([t,go])=>chip(t,()=>tap(t,()=>{go();done.add(id);refresh()})))));
   if(!done.has('uni')&&!picked){const d=unis(u=>tap(nick(u),()=>uni(u)));d.append(chip(tr('아직 몰라요'),()=>tap(tr('아직 몰라요'),()=>{done.add('uni').add('limit')})));return wait(said,tr('어느 대학교에 다녀요?'),d)}
   if(!done.has('fee')&&most.fee===Infinity)return ask('fee',tr('월세는 얼마까지 괜찮아요?'),[30,40,50].map(v=>[tr`${won(v)} 이하`,()=>slide('fee',v)]).concat([[free,()=>slide('fee',Infinity)]]));
-  if(picked&&window.COMMUTE&&!done.has('limit')&&limit===Infinity)return ask('limit',tr('학교까지 얼마나 걸려도 괜찮아요?'),[30,45].map(v=>[tr(v+'분 이내'),()=>{limit=v;limits();legend()}]).concat([[tr('걸어서 20분'),()=>extra.set('walk',20)],[free,()=>{}]]));
+  if(picked&&window.COMMUTE&&!done.has('limit')&&limit===Infinity)return ask('limit',tr('학교까지 얼마나 걸려도 괜찮아요?'),[30,45].map(v=>[tr(v+'분 이내'),()=>{limit=v;limits()}]).concat([[tr('걸어서 20분'),()=>extra.set('walk',20)],[free,()=>{}]]));
   suggest(said);
 }
 // 동네(법정동)로 묶음. 월세는 실거래 가운데 값, 통학은 맞는 매물의 가운데 값
@@ -241,8 +241,8 @@ function more(T){
 // ---- 추천, 지도, 커뮤니티: 목록이 바로 바뀌므로 바뀐 조건과 개수만 답함 ----
 function reply(r,{did,off},{all,miss}){
   const L=rents(),out=[],near=inView().length,at=here(),n=k=>el('p','n',k);
-  // 동네를 말했거나 지금 지도 안에 맞는 매물이 없으면 지도를 매물 쪽으로 옮김
-  const move=L.length&&!r.uni&&(r.set.has('place')||!near);if(move)later('fit',L);
+  // 동네를 말하면 그 동네로. 지금 지도 안에 맞는 매물이 없으면 고른 대학교의 도보권으로(대학교가 없으면 매물이 모두 보이게)
+  const move=!r.uni&&(L.length&&r.set.has('place')||!near);if(move)picked&&!(L.length&&r.set.has('place'))?later('select',picked):L.length&&later('fit',L);
   if(did.length)out.push(tr`찾은 조건: ${did.join(', ')}`);
   if(off.length)out.push(tr`뺀 조건: ${off.join(', ')}`);
   if(miss.length)out.push(tr`${miss.join(', ')}: 아직 자료가 없어서 빼고 찾았어요.`);
