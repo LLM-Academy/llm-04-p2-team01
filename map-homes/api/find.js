@@ -29,18 +29,20 @@ const RULE = `You turn one search message, in any language, into filters for a r
 - no: ids they say they do not want or need.
 - skip: saved settings the message says to ignore: uni ("any university", "far from school is fine"), money ("price does not matter"), time ("commute does not matter").
 - order: cheap (cheapest), near (closest to school), area (largest), fresh (newest building). Only if they ask for it.
-- unknown: requests this site has no data for, each in a few words in the language of the message, such as quiet, noise, view, cafes, bars, part-time jobs, neighbours, a budget in dollars. Do not repeat anything already covered by a field, and leave out greetings and small talk.
+- feel: what they want the neighbourhood to be like. We look these up in reviews written by former tenants: quiet (little noise), night (streets feel bright and comfortable at night), job (part-time jobs nearby), same (people from their own country nearby), view (a nice view), fun (cafes, restaurants, bars or nightlife nearby). Also use it for a situation they describe: works or comes home late at night → night, and want cctv, lock; first time living in Korea → same, and want full; writes a thesis or studies at home → quiet, and want desk. Things listed in feel never go in unknown.
+- unknown: requests this site has no data for, each in a few words in the language of the message, such as friendly neighbours, a bathtub, a budget in dollars. Do not repeat anything already covered by a field, and leave out greetings and small talk.
 Examples (null and [] fields left out here):
-"조용하고 안전한 방, 40만원 이하" → {"lang":"ko","rent":400000,"want":["cctv","lock","nobase"],"unknown":["조용한 방"]}
+"조용하고 안전한 방, 40만원 이하" → {"lang":"ko","rent":400000,"want":["cctv","lock","nobase"],"feel":["quiet"]}
 "보증금 300에 40, 침대 있는 원룸, 3월부터 6개월" → {"lang":"ko","rent":400000,"dep":3000000,"must":["bed"],"forms":["1"],"stay":6,"move":"(year)-03-31"}
 "Near Honam University under 350,000 won with fees, only have a passport" → {"lang":"en","total":350000,"uni":"호남대학교","walk":20,"must":["passport"]}
 "我在朝鲜大学读书，房租40万以内，押金200万，需要书桌" → {"lang":"zh-Hans","rent":400000,"dep":2000000,"uni":"조선대학교","must":["desk"]}`;
+const FEEL = ['quiet', 'night', 'job', 'same', 'view', 'fun']; // 후기로 찾는 것(public/room.js의 VOICES)
 const N = { type: 'INTEGER' }, B = { type: 'BOOLEAN' }, E = (L) => ({ type: 'STRING', enum: L }), A = (items) => ({ type: 'ARRAY', items });
 // 값이 없으면 null로라도 모든 칸을 채우게 함. 빼도 되는 칸으로 두면 작은 모델이 월세 같은 값을 자주 빠뜨림
 const can = (o) => ({ ...o, nullable: true });
 const FIELDS = {
   lang: E(LANG), rent: can(N), dep: can(N), total: can(N), fee: can(N), rentMin: can(N), depMin: can(N), uni: can(E(UNI)), place: can(S), walk: can(N), ride: can(N), flat: can(B), stay: can(N), move: can(S),
-  must: A(E(IDS)), want: A(E(IDS)), no: A(E(IDS)), forms: A(E(['1', '1.5', '2', '3'])), house: can(E(['apt', 'officetel'])), area: can(N), floor: can(N), age: can(N),
+  must: A(E(IDS)), want: A(E(IDS)), no: A(E(IDS)), feel: A(E(FEEL)), forms: A(E(['1', '1.5', '2', '3'])), house: can(E(['apt', 'officetel'])), area: can(N), floor: can(N), age: can(N),
   talk: can(E(['en', 'vi', 'zh', 'uz', 'ne', 'mn'])), skip: A(E(['uni', 'money', 'time'])), order: can(E(['cheap', 'near', 'area', 'fresh'])), unknown: A(S),
 };
 const SCHEMA = { type: 'OBJECT', properties: FIELDS, required: Object.keys(FIELDS), propertyOrdering: Object.keys(FIELDS) };
@@ -80,7 +82,7 @@ function clean(o, q) {
   if (o.flat === true) r.flat = true;
   for (const [k, L] of [['house', ['apt', 'officetel']], ['talk', ['en', 'vi', 'zh', 'uz', 'ne', 'mn']], ['order', ['cheap', 'near', 'area', 'fresh']]]) if (L.includes(o[k])) r[k] = o[k];
   const pick = (k, L) => [...new Set(Array.isArray(o[k]) ? o[k] : [])].filter((x) => L.includes(x));
-  r.forms = pick('forms', ['1', '1.5', '2', '3']); r.no = pick('no', IDS); r.skip = pick('skip', ['uni', 'money', 'time']);
+  r.forms = pick('forms', ['1', '1.5', '2', '3']); r.no = pick('no', IDS); r.feel = pick('feel', FEEL); r.skip = pick('skip', ['uni', 'money', 'time']);
   r.must = pick('must', IDS).filter((x) => !r.no.includes(x)); r.want = pick('want', IDS).filter((x) => !r.no.includes(x) && !r.must.includes(x));
   r.unknown = (Array.isArray(o.unknown) ? o.unknown : []).filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim().slice(0, 40)).slice(0, 4);
   // 관리비(건물 관리에 매달 내는 돈)와 공과금(수도, 전기, 가스, 인터넷 요금)은 다름. 공과금 이야기가 없으면 '관리비 포함'을 공과금 포함으로 읽지 않음

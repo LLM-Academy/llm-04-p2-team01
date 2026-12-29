@@ -106,6 +106,21 @@ body[data-pane=list] #cheap li:has(.best){align-content:start}
 .best{margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:#e8f6ee;font-size:14px}
 #cheap .best b{display:block;margin:0;color:#0b7a4b;font-size:14px}
 .best p{margin:2px 0 0}
+/* 살아 본 사람의 후기 */
+body[data-pane=list] #cheap li:has(.voice){align-content:start}
+.voice{margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:#fdf6e3;font-size:14px}
+#cheap .voice b{font-size:14px}
+#cheap .voice .head{display:inline}
+#cheap .voice .fake{display:inline-block;margin-left:6px}
+.voice p{margin:4px 0 0}
+.voice .who{margin-top:8px}
+#cheap .voice .up{color:#0b7a4b}
+#cheap .voice .down{color:#b91c1c}
+#cheap .voice small{display:inline;color:var(--dim);font-size:13px}
+.voice q{display:block;margin-top:2px}
+.voice .dim{color:var(--dim);font-size:13px}
+body[data-pane=list] #cheap .voice button{display:block;width:auto;min-height:32px;padding:0;border:0;background:none;color:var(--link);font-weight:700;text-align:left}
+#picks .guess{margin:12px 0 0;font-size:15px;font-weight:700}
 /* 조금만 양보하면 더 좋은 집 */
 .offer{margin:4px 0 20px;padding:14px 16px;border-radius:16px;background:var(--tint)}
 .offer article{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}

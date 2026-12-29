@@ -39,3 +39,38 @@ window.REVIEW={
 363:{"post":35,"name":"수아","year":2026,"ko":["쌍촌동 역 근처에서 살았는데 우산 없이 나가도 될 만큼 가까웠어요. 대신 큰길 소리에 적응이 필요했어요.","역까지 걸어서 3분","큰길 차량 소음"],"en":["I lived near Ssangchon Station, so close that I could go out without an umbrella. But I had to get used to the noise from the main road.","3-minute walk to the station","Traffic noise from the main road"],"vi":["Mình từng ở gần ga Ssangchon, gần đến mức ra ngoài không cần ô. Bù lại phải tập quen với tiếng ồn từ đường lớn.","Đi bộ 3 phút tới ga","Tiếng xe trên đường lớn"]},
 364:{"post":98,"name":"주희","year":2026,"ko":["지하철역에서 집까지 가게가 이어져 있어서 밤에도 길이 밝았어요. 방음은 건물마다 다르니 직접 들어 보세요.","밝은 밤길","건물에 따라 소음이 있음"],"en":["Shops line the way from the subway station, so the street is bright at night. Soundproofing differs by building, so check in person.","Bright streets at night","Noise depends on the building"],"vi":["Từ ga tàu điện ngầm về nhà có cửa hàng dọc đường nên ban đêm vẫn sáng. Cách âm mỗi tòa nhà khác nhau, hãy đến nghe thử.","Đường đêm sáng","Tùy tòa nhà có tiếng ồn"]}
 };
+// 동네 분위기를 말한 후기: 동네, 무엇을 어떻게(review-tags.js), home(글은 위의 그 매물 후기) 또는 text(매물과 이어지지 않은 후기)
+window.VOICE=[
+{"town":"북구 용봉동","tags":{"quiet":-1},"home":7},
+{"town":"동구 지산동","tags":{"view":1},"home":303},
+{"town":"서구 쌍촌동","tags":{"quiet":-1},"home":363},
+{"town":"북구 중흥동","tags":{"view":-1},"home":352},
+{"town":"북구 용봉동","tags":{"quiet":1},"home":3},
+{"town":"북구 용봉동","tags":{"quiet":-1,"fun":1},"home":339},
+{"town":"북구 중흥동","tags":{"quiet":1},"home":351},
+{"town":"북구 운암동","tags":{"quiet":-1},"home":22},
+{"town":"북구 양산동","tags":{"quiet":1},"home":155},
+{"town":"북구 양산동","tags":{"job":1},"home":166},
+{"town":"북구 우산동","tags":{"night":1},"home":4},
+{"town":"북구 본촌동","tags":{"quiet":-1},"home":157},
+{"town":"북구 신안동","tags":{"quiet":-1},"home":327},
+{"town":"동구 서석동","tags":{"night":1},"home":95},
+{"town":"동구 서석동","tags":{"quiet":-1},"home":89},
+{"town":"동구 동명동","tags":{"quiet":-1,"fun":1},"home":88},
+{"town":"동구 지산동","tags":{"quiet":1},"home":304},
+{"town":"동구 대인동","tags":{"night":-1},"home":283},
+{"town":"남구 진월동","tags":{"night":1},"home":55},
+{"town":"남구 진월동","tags":{"same":1},"text":{"post":86,"name":"흐엉","year":2026,"ko":["베트남 친구 세 명과 같이 살았어요. 근처에 같은 학교 유학생이 많아서 명절도 함께 보냈어요.","같은 나라 친구가 많음","화장실을 같이 씀"],"en":["I lived with three Vietnamese friends. Many students from the same university lived nearby, so we spent holidays together.","Many friends from my country","Shared bathroom"],"vi":["Mình ở cùng ba bạn người Việt. Gần đó nhiều du học sinh cùng trường nên lễ Tết cũng đón cùng nhau.","Nhiều bạn cùng nước","Dùng chung phòng tắm"]}},
+{"town":"남구 백운동","tags":{"quiet":-1},"home":175},
+{"town":"광산구 선암동","tags":{"quiet":1,"fun":-1},"home":215},
+{"town":"광산구 월곡동","tags":{"same":1},"home":242},
+{"town":"광산구 월곡동","tags":{"night":1,"quiet":-1},"home":241},
+{"town":"광산구 우산동","tags":{"job":1},"home":80},
+{"town":"광산구 쌍암동","tags":{"quiet":1},"home":110},
+{"town":"광산구 쌍암동","tags":{"fun":1,"quiet":-1},"home":105},
+{"town":"광산구 월계동","tags":{"quiet":1},"home":107},
+{"town":"광산구 신가동","tags":{"night":1},"home":224},
+{"town":"북구 두암동","tags":{"quiet":1,"view":1},"home":135},
+{"town":"서구 쌍촌동","tags":{"night":1,"quiet":-1},"home":364},
+{"town":"서구 농성동","tags":{"quiet":-1},"home":362}
+];

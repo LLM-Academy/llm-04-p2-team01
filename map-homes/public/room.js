@@ -93,11 +93,18 @@ const nameOfCond=(id,v)=>YES[id]?tr(YES[id][0]):VAL[id][0](v);
 const meets=(o,skip)=>!(window.male&&o.has.includes('women'))&&[...extra].every(([id,v])=>id===skip||(YES[id]?yes(id,o):VAL[id][1](o,v)));
 // 있으면 좋은 것(검색에서 AI가 읽음). 매물을 거르지 않고 잘 맞는 순서에만 씀
 const wants=new Set();
+// 살아 본 사람의 후기(data/review.js의 VOICE)로만 알 수 있는 것: [좋게 말한 후기의 이름, 나쁘게 말한 후기의 이름]. 매물 자료에는 없음
+const VOICES={quiet:['조용하다는 후기','시끄럽다는 후기'],night:['밤길이 편하다는 후기','밤길이 어둡다는 후기'],job:['아르바이트 자리가 있다는 후기'],same:['같은 나라 이웃이 있다는 후기'],view:['전망이 좋다는 후기','전망이 아쉽다는 후기'],fun:['놀 곳이 많다는 후기','놀 곳이 적다는 후기']};
+// feels: 검색에서 바란 분위기. 매물을 거르지 않고, 그런 후기가 있는 집을 먼저 고름
+const feels=new Set(),voices=(o,k)=>(window.VOICE||[]).filter(v=>v.tags[k]&&(v.home===o.id||v.town===o.town));
+// 1: 좋은 후기, -1: 나쁜 후기, 0: 후기가 없거나 반반. 그 집에 살았던 사람의 후기가 있으면 그것만 봄
+const heard=(o,k)=>{const L=voices(o,k),own=L.find(v=>v.home===o.id);return own?own.tags[k]:Math.sign(L.reduce((s,v)=>s+v.tags[k],0))};
+const felt=o=>[...feels].reduce((s,k)=>s+heard(o,k),0);
 // 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈
 // 통학은 5분이면 만점, 60분이면 0점. 돈은 한도(없으면 80만원)보다 쌀수록 높음. 고른 나라 말로 상담되면 3점을 더함
 function score(o){
   const P=[],t=tripTo(o),cost=o.rent+o.fee,cap=extra.get('total')||(most.fee<Infinity?most.fee+10:80),in01=v=>Math.max(0,Math.min(1,v));
-  if(wants.size)P.push([50,[...wants].filter(id=>yes(id,o)).length/wants.size]);
+  if(wants.size+feels.size)P.push([50,([...wants].filter(id=>yes(id,o)).length+[...feels].filter(k=>heard(o,k)>0).length)/(wants.size+feels.size)]);
   if(t)P.push([30,in01(1-(t[0]-5)/55)]);
   P.push([20,in01((1-cost/cap)*2)]);
   return P.reduce((s,[w,v])=>s+w*v,0)/P.reduce((s,[w])=>s+w,0)*100+(speaks(o)?3:0);
@@ -124,10 +131,10 @@ const AIMS=()=>[
   order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
     :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||count(LIVE,b)-count(LIVE,a)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`]
 ];
-// 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준. 맞는 집이 3개가 안 되면 대안으로 채움(instead)
+// 바란 분위기의 후기가 있으면 그런 집 안에서 기준마다 고름(felt). 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준. 맞는 집이 3개가 안 되면 대안으로 채움(instead)
 function trio(L){
   if(L.length<FEW&&window.HOMES?.length)return instead(L);
-  const aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
+  const aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>felt(b)-felt(a)||A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
   return{aim,L:[...aim.keys(),...L.filter(o=>!aim.has(o))]};
 }
 // ---- 맞는 매물이 3개가 안 될 때: 모자라는 만큼 조건을 조금 바꾼 대안으로 채워 늘 3개를 보여 줌(README '대안 매물') ----
