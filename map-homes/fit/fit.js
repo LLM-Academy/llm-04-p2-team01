@@ -67,79 +67,16 @@ if (top === self) {
     b.click();
     b.remove();
   };
-  // 다른 언어의 글과 댓글을 화면 언어로 자동 번역(../api/translate.js, Gemini). 원본의 '원문 보기'와 번역 표시를 그대로 씀
-  // 글 8개씩 묶어 차례로 받음. 받은 번역은 이 브라우저에 두고, 못 받으면 원문을 보여 주고 1분 뒤 다시 해 봄
-  const signOf = (rows) => {
-    let h = 5381;
-    for (const c of rows.map((r) => r.map((s) => s || '').join('\u0001')).join('\u0002')) h = Math.imul(h, 33) + c.codePointAt(0) >>> 0;
-    return h.toString(36);
-  };
-  function autoTranslate() {
-    const kept = 'gj-translated.v2', tried = new Map();
-    let saved = {}, busy = false, off = false;
-    try { saved = JSON.parse(localStorage.getItem(kept)) || {}; } catch {}
-    const parts = (p) => [[`post ${p.id}`, p], ...[...p.comments].sort((a, b) => a.id - b.id).map((c) => [`comment ${c.id}`, c])];
-    const textOf = (x) => [x.text, x.review?.good, x.review?.bad].filter(Boolean).join(' ');
-    const wants = (x) => /\p{L}/u.test(textOf(x)) && !x.translated?.[state.lang] && (x.lang ? x.lang !== state.lang : guessLang(textOf(x)) !== state.lang);
-    // 받아 둔 번역을 글에 붙임. 붙인 것이 있으면 true
-    const put = (posts, items, to) => {
-      let did = false;
-      for (const [key, x] of posts.flatMap(parts)) {
-        const o = items[key];
-        if (!o || x.translated?.[to]) continue;
-        const { lang, ...text } = o;
-        x.lang ||= lang;
-        if (x.lang !== to) x.translated = { ...x.translated, [to]: text };
-        did = true;
-      }
-      return did;
-    };
-    // 지금 화면 언어로 번역이 필요한 묶음. 화면에 먼저 나오는 글의 묶음부터
-    const groups = () => {
-      const all = [...state.posts, ...state.queued], g = new Map();
-      for (const p of all) if (parts(p).some(([, x]) => wants(x))) g.set(Math.ceil(p.id / 8), null);
-      for (const n of g.keys()) {
-        const posts = all.filter((p) => Math.ceil(p.id / 8) === n).sort((a, b) => a.id - b.id);
-        g.set(n, { n, posts, v: signOf(posts.flatMap(parts).map(([key, x]) => [key, x.text, x.review?.good, x.review?.bad])) });
-      }
-      return [...g.values()];
-    };
-    const draw = render;
-    render = () => {
-      const to = state.lang;
-      if (status === 'ready') for (const { n, posts, v } of groups()) if (saved[`${to} ${n}`]?.v === v) put(posts, saved[`${to} ${n}`].items, to);
-      draw();
-      if (!parent.document.hidden) parent.accountChanged?.();
-      if (status === 'ready') work();
-    };
-    async function work() {
-      if (busy || off) return;
-      busy = true;
-      try {
-        for (;;) {
-          const to = state.lang, g = groups().find(({ n, v }) => !(Date.now() - tried.get(`${to} ${n} ${v}`) < 60000));
-          if (!g) break;
-          tried.set(`${to} ${g.n} ${g.v}`, Date.now());
-          const res = await fetch(`../api/translate?to=${to}&group=${g.n}&v=${g.v}`, { signal: AbortSignal.timeout(60000) });
-          if (res.status === 503 || res.status === 404) { off = true; break; } // 키가 아직 없음
-          if (res.status === 429) break;
-          if (!res.ok) continue;
-          const { items, partial } = await res.json();
-          saved[`${to} ${g.n}`] = { v: g.v, items, partial };
-          if (partial) tried.set(`${to} ${g.n} ${g.v}`, Infinity); // 다 번역되지 않은 묶음은 다음에 들어올 때 다시
-          try { localStorage.setItem(kept, JSON.stringify(Object.fromEntries(Object.entries(saved).filter(([, x]) => !x.partial)))); } catch {}
-          // 글을 쓰거나 고르는 중에 화면이 튀지 않게, 붙일 것이 있을 때만 다시 그림
-          if (Object.keys(items).length && to === state.lang) render();
-        }
-      } catch (e) { console.error(e); }
-      busy = false;
-    }
-  }
   // 아래 메뉴의 '홈'과 헷갈리지 않게 커뮤니티 첫 화면의 이름과 아이콘만 바꿈
   document.addEventListener('DOMContentLoaded', () => {
     const name = { ko: '전체 글', vi: 'Bài viết', en: 'All posts' };
     for (const lang in name) if (TEXT[lang]) TEXT[lang].home = name[lang];
-    autoTranslate();
+    // 다시 그릴 때마다 사이트의 '내 정보'에 로그인 상태가 바뀌었을 수 있음을 알림
+    const draw = render;
+    render = () => {
+      draw();
+      if (!parent.document.hidden) parent.accountChanged?.();
+    };
     ICONS.home = '<rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/>';
     render();
   });
