@@ -1,6 +1,6 @@
 // 챗봇 두 개(지도, 커뮤니티). 정해 둔 말(room.js)은 여기서 바로 읽고, 지도에서 못 읽은 말은 AI(search.js의 understand)에 물어봄. 맨 아래에 자동 번역
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').normalize('NFC');
-const MONEY='(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d,]*\\d|\\s*(?:개월|개|평|층|분|년|월|일|인|번|min|month|m2|㎡|phut|thang|year|people|nguoi))\\s*(만|k\\b|nghin|million|trieu)?\\s*(?:원|won)?';
+const MONEY='(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d,]*\\d|\\s*(?:개월|개|평|층|분|년|월|일|인|번|min|month|m2|m²|㎡|phut|thang|year|people|nguoi)|(?<=\\d{3})\\s*m\\b)\\s*(만|k\\b|m\\b|nghin|million|trieu)?\\s*(?:원|won)?';
 const toMan=(n,u)=>{n=+n.replace(/,/g,'');return u==='만'?n:u==='k'||u==='nghin'?n/10:u?n*100:n>=10000?n/10000:n};
 const OVER=/이상|부터|초과|넘는|over|at least|more than|or more|tren|tro len/;
 const MONTH=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
@@ -10,7 +10,7 @@ const PLACES=[...new Set([...D.features.flatMap(f=>[f.properties.name,f.properti
 const GU={'dong-gu':'동구','seo-gu':'서구','nam-gu':'남구','buk-gu':'북구','gwangsan-gu':'광산구',상무지구:'치평동'};
 // 말 → {set: 더할 조건, del: 뺄 조건, uni, fee, dep, limit, order, reset}
 function parse(text){
-  let t=' '+plain(text).replace(/\d{1,3}(?:\.\d{3})+(?![\d.])/g,n=>n.replace(/\./g,',')).replace(/(\d+)?\s*천\s*만/g,(_,n)=>(n||1)*1000+'만').replace(/(\d+)?\s*백\s*만/g,(_,n)=>(n||1)*100+'만').replace(/₩\s*/g,'')+' ';
+  let t=' '+plain(text).replace(/\d{1,3}(?:\.\d{3})+(?![\d.]|\s*[km]\b)/g,n=>n.replace(/\./g,',')).replace(/(\d+)?\s*천\s*만/g,(_,n)=>(n||1)*1000+'만').replace(/(\d+)?\s*백\s*만/g,(_,n)=>(n||1)*100+'만').replace(/₩\s*/g,'')+' ';
   const r={set:new Map(),del:new Set(),hits:[]}; // hits: 알아들은 말 [글자, 종류]. 홈 챗봇이 색으로 보여 줌
   const now=()=>[r.uni,r.fee,r.dep,r.limit,r.order,r.forms,r.set.size?[...r.set].join('|'):'',[...r.del].join()];
   const eat=(re,go)=>{const m=t.match(re);if(!m)return false;const a=t.slice(0,m.index),b=t.slice(m.index+m[0].length);const was=now();if(go(m,a,b)===false)return false;const k=now().findIndex((v,i)=>v!==was[i]);if(k>=0)r.hits.push([m[0].trim(),['uni','fee','dep','limit','order','forms','set','del'][k],k===6?[...r.set.keys()].at(-1):k===7?[...r.del].at(-1):'']);t=a+(m.fill||' ')+b;return true};
@@ -65,7 +65,7 @@ function parse(text){
   // 영어 apartment는 그냥 집이라는 뜻일 때가 많아, 방 구조를 함께 적었으면(2 bedroom apartment) 아파트로 좁히지 않음
   eat(/오피스텔|(?:high-rise building )?\(?officetels?\)?|toa (?:nha )?cao tang/,()=>{r.set.set('house','officetel')})||eat(/아파트|\bapartments?(?: complex)?|\bapts?\b|(?:can ho |khu )?chung cu/,m=>{/^apartments?$/.test(m[0])&&r.forms?.size||r.set.set('house','apt')})||eat(/빌라|주택|villas?|low-rise(?: building)?|(?:toa )?nha (?:nho|thap tang)/,()=>{r.set.set('house','small')})||eat(/집\s*종류\S*\s*(?:상관\s*없|아무)\S*/,()=>{r.del.add('house')});
   // 단위까지 적은 금액만 있으면 월세로 봄
-  if(r.fee===undefined)eat(/(\d[\d,]*(?:\.\d+)?)\s*(만|k\b|nghin|million|trieu)\s*(?:원|won)?\s*(이상|부터)?|(\d{2,3},?000)()\s*(?:원|won)?/,m=>{const v=toMan(m[1]||m[4],m[2]);m[3]?r.set.set('rentMin',v):r.fee=v});
+  if(r.fee===undefined)eat(/(\d[\d,]*(?:\.\d+)?)\s*(만|k\b|(?<!\d{3})m\b(?!²)|nghin|million|trieu)\s*(?:원|won)?\s*(이상|부터)?|(\d{2,3},?000)()\s*(?:원|won)?/,m=>{const v=toMan(m[1]||m[4],m[2]);m[3]?r.set.set('rentMin',v):r.fee=v});
   return r;
 }
 // 지도 챗봇(map)은 지도의 매물을 거르고, 커뮤니티 챗봇(town)은 글을 찾음. 칸(#chat)은 같이 쓰지만 대화와 기록은 따로

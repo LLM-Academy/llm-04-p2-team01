@@ -317,8 +317,8 @@ if(lang!=='ko'){
   while(W.nextNode()){const n=W.currentNode,k=n.data.trim();if(k&&!n.parentElement.closest('script,[data-ko]'))n.data=n.data.replace(k,()=>tr(k))}
   ['aria-label','placeholder'].forEach(a=>document.querySelectorAll(`[${a}]`).forEach(e=>e.setAttribute(a,tr(e.getAttribute(a)))));
 }
-// 금액(만원). 한국어가 아니면 '만' 단위가 없으므로 원으로 풀어 씀
-const won=(...v)=>lang==='ko'?v.map(x=>x.toLocaleString()).join('~')+'만원':v.map(x=>'₩'+Math.round(x*10000).toLocaleString()).join('~');
+// 금액(만원). 한국어가 아니면 '만' 단위가 없으므로 K(천), M(백만)으로 씀
+const won=(...v)=>lang==='ko'?v.map(x=>x.toLocaleString()).join('~')+'만원':v.map(x=>'₩'+(x>=100?+(x/100).toFixed(4)+'M':x?+(x*10).toFixed(2)+'K':0)).join('~');
 const full=u=>lang==='ko'?u.name:`${u.en} (${u.name})`,nick=u=>tr(short(u.name));
 const short=n=>n==='광주과학기술원'?'GIST':n.replace('여자대학교','여대').replace('교육대학교','교대').replace('대학교','대');
 let picked=null,open=null,view={select(){}};

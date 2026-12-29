@@ -18,7 +18,7 @@ const RULE = `You turn one search message, in any language, into filters for a r
 - lang: the language of the message.
 - uni: the university, only if named. 전대=전남대학교, 조대=조선대학교, GIST=광주과학기술원, Chonnam=전남대학교, Chosun=조선대학교.
 - place: a Gwangju district or neighbourhood, in Korean (용봉동, 북구, 상무지구=치평동). Only if named, and not a university.
-- rent: most monthly rent. total: most rent plus maintenance fee (관리비) together. fee: most maintenance fee on its own ("관리비 5만원 이하" = 50000, "no maintenance fee" = 0), never a rent or total. dep: most deposit. rentMin, depMin: least. All are full amounts in Korean won: 40만원 = 400000, 400.000 won = 400000, "보증금 300에 40" = dep 3000000, rent 400000. A bare number like "40 이하" for rent means 만원 (400000). If a budget is in another currency put it in unknown.
+- rent: most monthly rent. total: most rent plus maintenance fee (관리비) together. fee: most maintenance fee on its own ("관리비 5만원 이하" = 50000, "no maintenance fee" = 0), never a rent or total. dep: most deposit. rentMin, depMin: least. All are full amounts in Korean won: 40만원 = 400000, 400.000 won = 400000, 400K = 400000, 2M = 2000000, "보증금 300에 40" = dep 3000000, rent 400000. A bare number like "40 이하" for rent means 만원 (400000). If a budget is in another currency put it in unknown.
 - stay: contract length in months (one semester = 6). move: last acceptable move-in date, YYYY-MM-DD (the last day of the month if only a month is given, today if "now").
 - walk: most minutes on foot to school. Only if they give a time on foot, or say near school or walking distance without a time (= 20). ride: most minutes to school by any means. flat: true if they want no transfers.
 - area: least floor area in square metres (1평 = 3.3). floor: lowest acceptable floor. age: building at most this many years old ("new building" = 5).
@@ -45,7 +45,8 @@ const FIELDS = {
 };
 const SCHEMA = { type: 'OBJECT', properties: FIELDS, required: Object.keys(FIELDS), propertyOrdering: Object.keys(FIELDS) };
 // 금액이 적은 글에 정말 있는지: 앞쪽 숫자가 글에 있어야 함. 글에 숫자가 없으면(사십만원) 그대로 믿음
-const plainDigits = (q) => q.replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x966).replace(/(?<=\d)[,.\s](?=\d{3})/g, '');
+// 450K, 1.5M은 450000, 1500000으로 풀어 씀(500m 같은 거리는 그대로)
+const plainDigits = (q) => q.replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x966).replace(/(?<![\d.,])(\d{1,4}(?:\.\d+)?)\s*k\b|(?<![\d.,])(\d{1,2}(?:\.\d+)?)\s*m\b(?!²)/gi, (_, k, m) => String(Math.round(k ? k * 1e3 : m * 1e6))).replace(/(?<=\d)[,.\s](?=\d{3})/g, '');
 const seen = (won, q) => { const d = plainDigits(q); return !/\d/.test(d) || d.includes(String(won).replace(/0+$/, '')) || /백\s*만|천\s*만/.test(q); };
 
 // 모델이 금액을 빠뜨렸을 때 적은 글에서 직접 찾음(40만, 40万, 350,000). 앞에 적힌 말로 보증금인지 월세인지 가림. 다른 나라 돈과 '이상'은 읽지 않음

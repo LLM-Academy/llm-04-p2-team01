@@ -71,6 +71,10 @@ if (top === self) {
   document.addEventListener('DOMContentLoaded', () => {
     const name = { ko: '전체 글', vi: 'Bài viết', en: 'All posts' };
     for (const lang in name) if (TEXT[lang]) TEXT[lang].home = name[lang];
+    // 후기 표의 금액은 사이트의 매물 금액과 같이 K, M으로 씀(값은 만원)
+    const km = (n) => (n >= 100 ? n / 100 + 'M' : n ? n * 10 + 'K' : 0) + ' won';
+    TEXT.en.money = (n) => `About ${km(Number(n))}`;
+    TEXT.vi.money = (n) => `Khoảng ${km(Number(n))}`;
     // 다시 그릴 때마다 사이트의 '내 정보'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
     render = () => {
