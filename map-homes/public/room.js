@@ -4,8 +4,12 @@ const has=id=>o=>o.has.includes(id),bill=id=>o=>o.bills.includes(id);
 // 가게까지: 매물에서 가장 가까운 곳까지 직선거리(m). 자료는 data/shop.js
 const gap=(o,y,x)=>Math.round(Math.hypot((y-o.y)*111000,(x-o.x)*90750));
 const NEAR=260; // 걸어서 5분쯤 (직선 260m, 돌아가는 길 1.3배, 1분 67m)
-const nearest=(o,k)=>{const c=o.near||={};return c[k]??=Math.min(...(window.SHOP?.[k]||[]).map(([y,x])=>gap(o,y,x)))};
-const nearby=(o,k)=>(window.SHOP?.[k]||[]).filter(([y,x])=>gap(o,y,x)<=NEAR).length;
+// 큰 공원은 한가운데가 아니라 가장 가까운 가장자리까지 잼(네 번째 칸)
+const reach=(o,[y,x,,edge])=>Math.min(gap(o,y,x),...(edge||[]).map(([a,b])=>gap(o,a,b)));
+const nearest=(o,k)=>{const c=o.near||={};return c[k]??=Math.min(...(window.SHOP?.[k]||[]).map(p=>reach(o,p)))};
+const nearby=(o,k)=>(window.SHOP?.[k]||[]).filter(p=>reach(o,p)<=NEAR).length;
+// 매물 목록에 적을 시설: 어디에나 있는 편의점, 마트 등은 빼고
+const PLAY=['공원','헬스장','도서관','스터디카페'],playOf=o=>PLAY.filter(k=>nearest(o,k)<=NEAR).map(k=>tr(k));
 const shopBy=k=>o=>nearest(o,k)<=NEAR;
 // 외국인 친화병원(data/hospital.js): o에서 가까운 순. 진료 과목과 시간은 적힌 그대로 두고 낱말만 옮김
 const clinics=o=>[...(window.HOSPITAL||[])].sort((a,b)=>gap(o,a.y,a.x)-gap(o,b.y,b.x));
@@ -13,7 +17,7 @@ const far1=m=>m<1000?`${m}m`:`${(m/1000).toFixed(1)}km`;
 const deptOf=h=>{const [,a,n]=h.dept.match(/^(.*?)(?: 외 (\d+)개 과목)?$/),s=a.split(', ').map(d=>tr(d)).join(', ');return n?tr`${s} 외 ${n}개 과목`:s};
 const TIME=['공휴일 당직원장 진료','응급 및 야간분만 365일 24시간','소아청소년과야간진료','24시간 진료','휴게시간','응급실','휴무','월-금','월-목','월,화','목,토','수,금','금','토','일'];
 const timeOf=h=>lang==='ko'?h.time:h.time.replace(new RegExp(TIME.join('|'),'g'),w=>tr(w)).replace(/\(/g,' (');
-const AFTER='(?:(?!통학|학교|대학|commute|campus|truong)[^,.]){0,14}5\\s*(?:분|min\\w*|phut)(?:\\s*(?:walk|di bo))?';
+const AFTER='(?:(?!통학|학교|대학|편의점|빨래방|마트|약국|은행|공원|헬스|도서관|스터디|독서실|commute|campus|truong|park|gym|librar|study|cong vien|thu vien)[^,.]){0,14}5\\s*(?:분|min\\w*|phut)(?:\\s*(?:walk|di bo))?';
 const near5=s=>new RegExp(`(?:${s})(?:${AFTER})?`);
 // [이름, 묶음, 알아듣는 말, 맞는지]
 const YES={
@@ -50,11 +54,15 @@ const YES={
   sunny:['남향 (남동·남서 포함)','건물',/남향|햇빛|햇볕|채광|south[- ]?facing|sunny|sunlight|huong nam|nhieu nang/,o=>o.face[0]==='S'],
   heat:['개별난방 (가스)','건물',/개별\s*난방|(?:individual|own) (?:gas )?heating|suoi (?:rieng|gas)/,o=>o.heat==='gas'],
   nobase:['반지하 아님','건물',/반\s*지하(?:\s*(?:아닌|아님|말고|빼고|제외))?|(?:not? (?:a )?)?(?:semi-?)?basement|(?:khong phai )?(?:ban ham|tang ham)/,o=>o.floor>0],
-  conv:['편의점 걸어서 5분','가까운 가게',near5('편의점|convenience stores?|cua hang tien loi'),shopBy('편의점')],
-  laundry:['빨래방 걸어서 5분','가까운 가게',near5('빨래방|laundromats?|laundry|tiem giat(?: ui)?|giat ui'),shopBy('빨래방')],
-  mart:['마트 걸어서 5분','가까운 가게',near5('(?<!스)마트|슈퍼|장보기|supermarkets?|grocer\\w*|sieu thi'),shopBy('마트')],
-  pill:['약국 걸어서 5분','가까운 가게',near5('약국|pharmac\\w*|(?:hieu|nha) thuoc'),shopBy('약국')],
-  bank:['은행 걸어서 5분','가까운 가게',near5('은행|\\bbanks?\\b|ngan hang'),shopBy('은행')]
+  conv:['편의점 걸어서 5분','가까운 편의시설',near5('편의점|convenience stores?|cua hang tien loi'),shopBy('편의점')],
+  laundry:['빨래방 걸어서 5분','가까운 편의시설',near5('빨래방|laundromats?|laundry|tiem giat(?: ui)?|giat ui'),shopBy('빨래방')],
+  mart:['마트 걸어서 5분','가까운 편의시설',near5('(?<!스)마트|슈퍼|장보기|supermarkets?|grocer\\w*|sieu thi'),shopBy('마트')],
+  pill:['약국 걸어서 5분','가까운 편의시설',near5('약국|pharmac\\w*|(?:hieu|nha) thuoc'),shopBy('약국')],
+  bank:['은행 걸어서 5분','가까운 편의시설',near5('은행|\\bbanks?\\b|ngan hang'),shopBy('은행')],
+  park:['공원 걸어서 5분','가까운 편의시설',near5('공원|산책(?:로|길|할\\s*곳)?|\\bparks?\\b|cong vien'),shopBy('공원')],
+  gym:['헬스장 걸어서 5분','가까운 편의시설',near5('헬스(?:장|클럽)?|피트니스|운동\\s*(?:할\\s*곳|시설)|\\bgyms?\\b|fitness(?: cent(?:er|re)s?)?|phong (?:tap(?: gym)?|gym)'),shopBy('헬스장')],
+  library:['도서관 걸어서 5분','가까운 편의시설',near5('도서관|\\blibrar(?:y|ies)\\b|thu vien'),shopBy('도서관')],
+  study:['스터디카페 걸어서 5분','가까운 편의시설',near5('스터디\\s*(?:카페|룸)|독서실|study (?:cafes?|rooms?)|(?:quan )?ca ?phe hoc(?: bai)?|phong tu hoc'),shopBy('스터디카페')]
 };
 const yes=(id,o)=>(YES[id][3]||(id in {net:1,water:1,gas:1,elec:1}?bill(id):has(id)))(o);
 const TALK={ko:['한국어',/한국어/],en:['영어',/영어|english|tieng anh/],vi:['베트남어',/베트남어|vietnamese|tieng viet/],zh:['중국어',/중국어|chinese|mandarin|tieng trung/],uz:['우즈베크어',/우즈베?크?어|우즈벡어|uzbek\w*|tieng uzbek/],ne:['네팔어',/네팔어|nepali|tieng nepal/],mn:['몽골어',/몽골어|mongolian|tieng mong co/]};
@@ -122,7 +130,7 @@ const ROWS=[
   ['상담 언어',/언어|상담|language|speak|ngon ngu|tieng/,o=>o.talk.map(l=>tr(TALK[l][0])).join(', ')],
   ['거래 방식',/중개|직거래|집주인|agent|owner|chu nha/,o=>tr(o.by==='owner'?'집주인과 직접 계약':'공인중개사를 통해 계약')],
   ['대학까지',/대학|학교|통학|거리|멀|가까|campus|university|school|commute|how far|truong|bao xa/,o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`:picked?'':tr('대학교를 고르면 나와요')}],
-  ['걸어서 5분 안 가게',/가게|편의\s*시설|주변|shops?|stores?|nearby|cua hang|xung quanh/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행']].map(([k])=>{const n=nearby(o,k);return n?tr`${tr(k)} ${n}곳`:tr`${tr(k)} 없음(가장 가까운 곳 ${nearest(o,k)}m)`}).join(', '):''],
+  ['걸어서 5분 안 편의시설',/가게|편의\s*시설|주변|공원|헬스|도서관|스터디\s*카페|shops?|stores?|nearby|\bparks?\b|\bgyms?\b|librar|cua hang|xung quanh|cong vien|thu vien/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행'],...PLAY.map(k=>[k])].map(([k])=>{const n=nearby(o,k);return n?tr`${tr(k)} ${n}곳`:tr`${tr(k)} 없음(가장 가까운 곳 ${nearest(o,k)}m)`}).join(', '):''],
   ['가까운 외국인 친화병원',/병원|의원|의사|진료|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/,o=>clinics(o).slice(0,1).map(h=>`${h.name} (${deptOf(h)}), ${tr`직선 ${far1(gap(o,h.y,h.x))}`}`).join('')],
   ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (40㎡ 이하, 최근 1년 ${r[2]}건)`:''}]
 ];

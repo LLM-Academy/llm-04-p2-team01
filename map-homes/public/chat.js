@@ -45,7 +45,7 @@ function parse(text){
   eat(/통학(?:\s*시간)?(?:은|는|이)?\s*(?:상관\s*없|아무)\S*/,()=>{r.limit=Infinity;r.del.add('time').add('walk')});
   // 가게는 시간(5분)까지 함께, 대학까지 시간보다 먼저
   const flags=L=>L.forEach(id=>eat(YES[id][2],(m,a,b)=>{id!=='nobase'&&drop(a,b)?r.del.add(id):r.set.set(id,true)}));
-  flags(Object.keys(YES).filter(k=>YES[k][1]==='가까운 가게'));
+  flags(Object.keys(YES).filter(k=>YES[k][1]==='가까운 편의시설'));
   // 시간과 거리
   const mins='\\s*-?\\s*(?:분|min\\w*|phut)',foot='걸어서|걸어|도보|walk\\w*|di bo',walk=v=>{r.set.set('walk',v)},ride=v=>{v===30||v===45?r.limit=v:r.set.set('time',v)};
   eat(new RegExp(`(?:학교\\S*\\s*)?(?:${foot})[^\\d,.]{0,14}(\\d+)${mins}`),m=>walk(+m[1]))||eat(new RegExp(`(\\d+)${mins}[^,.\\d]{0,14}(?:${foot})`),m=>walk(+m[1]))||eat(new RegExp(`(\\d+)${mins}`),m=>ride(+m[1]))
@@ -61,7 +61,7 @@ function parse(text){
   eat(/즉시(?:\s*입주)?|바로\s*(?:입주|들어)\S*|당장|(?:move in|available) (?:right )?now|immediately|right away|(?:vao )?o ngay/,()=>{r.set.set('move',today())})
     ||eat(/(?<!\d)(1[0-2]|[1-9])\s*월(?!\s*세)(?:\s*(\d{1,2})\s*일)?|\bthang (1[0-2]|[1-9])\b/,m=>until(+(m[1]||m[3]),+m[2]))||eat(new RegExp(`\\b(?:in|by|from|before|until|since) (${MONTH.join('|')})[a-z]*(?: (\\d{1,2})\\b)?`),m=>until(MONTH.indexOf(m[1])+1,+m[2]));
   for(const k in TALK)if(k!=='ko')eat(TALK[k][1],(m,a,b)=>{drop(a,b)?r.del.add('talk'):r.set.set('talk',k)});
-  flags(Object.keys(YES).filter(k=>YES[k][1]!=='가까운 가게'));
+  flags(Object.keys(YES).filter(k=>YES[k][1]!=='가까운 편의시설'));
   // 영어 apartment는 그냥 집이라는 뜻일 때가 많아, 방 구조를 함께 적었으면(2 bedroom apartment) 아파트로 좁히지 않음
   eat(/오피스텔|(?:high-rise building )?\(?officetels?\)?|toa (?:nha )?cao tang/,()=>{r.set.set('house','officetel')})||eat(/아파트|\bapartments?(?: complex)?|\bapts?\b|(?:can ho |khu )?chung cu/,m=>{/^apartments?$/.test(m[0])&&r.forms?.size||r.set.set('house','apt')})||eat(/빌라|주택|villas?|low-rise(?: building)?|(?:toa )?nha (?:nho|thap tang)/,()=>{r.set.set('house','small')})||eat(/집\s*종류\S*\s*(?:상관\s*없|아무)\S*/,()=>{r.del.add('house')});
   // 단위까지 적은 금액만 있으면 월세로 봄
@@ -103,7 +103,7 @@ function cards(L){
 function refresh(){changed();strip()}
 function strip(){
   const on=[...extra].map(([id,v])=>{const b=chip(nameOfCond(id,v)+' ×',()=>{extra.delete(id);refresh()});b.className='on';b.setAttribute('aria-label',tr`${nameOfCond(id,v)} 조건 빼기`);return b});
-  const tips=['여권으로 계약 가능한 방','3개월 계약','월세+관리비 45만원 이하','학교까지 걸어서 10분','침대 있는 방'].map(s=>chip(tr(s),()=>hear(tr(s))));
+  const tips=['여권으로 계약 가능한 방','3개월 계약','월세+관리비 45만원 이하','학교까지 걸어서 10분','공원과 헬스장 가까운 방','침대 있는 방'].map(s=>chip(tr(s),()=>hear(tr(s))));
   $('#tips').replaceChildren(...on,chip(tr('조건 모두 보기'),menu),...tips);
 }
 function menu(){
@@ -133,6 +133,22 @@ function clinic(t,first){
     key&&row([chip(tr('지도에서 병원 보기'),()=>{asked=true;later('clinic');location.hash='map'})]));
   return true;
 }
+// 같은 나라 사람이 많은 동네(data/nation.js). 참고로 알려 줄 뿐, 추천 순서나 매물 거르기에는 쓰지 않음
+const FROM={VN:['베트남','베트남|vietnam(?:ese)?|viet(?: nam)?'],CN:['중국','중국|chin(?:a|ese)|trung quoc'],UZ:['우즈베키스탄','우즈벡\\S*|우즈베키스탄|uzbek(?:istan|s)?'],NP:['네팔','네팔|nepal(?:i|ese)?'],MN:['몽골','몽골|mongolia(?:n)?|mong co'],KH:['캄보디아','캄보디아|cambodia(?:n)?|campuchia'],KZ:['카자흐스탄','카자흐(?:스탄)?|kazakh(?:stan)?'],PH:['필리핀','필리핀|filipinos?|philippines?'],ID:['인도네시아','인도네시아|indonesia(?:n)?']};
+const FOLK=n=>new RegExp(`(?:${n})\\s*(?:인(?!데|도)|사람|유학생|친구(?!랑|와|하고))(?!\\s*(?:인데|이에요|예요|입니다|이고|이라|이야))(?:들)?(?:이|가)?(?:\\s*(?:많\\S*|사는|모여\\s*\\S*))*(?:\\s*(?:곳|동네|데))?|(?:many |more )?(?:${n}) (?:people|friends|students|community|neighbou?rs)|(?:people|friends|students) from (?:${n})|(?<!\\bla )(?:nhieu )?nguoi (?:${n})\\b(?: (?:song|o))?`);
+const FOLKS=Object.entries(FROM).map(([id,[,n]])=>[id,FOLK(n)]),SAME=/(?:같은|우리)\s*나라\s*(?:사람|친구|유학생)?\S*(?:\s*많\S*)?(?:\s*(?:곳|동네))?|외국인\s*(?:사람|친구|유학생)?(?:들)?(?:이|가)?\s*(?:많\S*|모여\s*\S*)(?:\s*(?:곳|동네|데))?|(?:people|friends|students|others|someone) from (?:my|the same) (?:home ?)?country|many foreigners|(?:nhieu )?(?:nguoi )?(?:cung nuoc|dong huong)|nhieu nguoi nuoc ngoai/;
+// 말에서 찾으면 {id: 나라(모르면 비움), rest: 그 말을 뺀 나머지}
+function folkIn(t){
+  if(!window.NATION)return null;
+  for(const[id,re]of FOLKS)if(re.test(t))return{id,rest:t.replace(re,' ')};
+  return SAME.test(t)?{id:NATION[nation?.id]?nation.id:null,rest:t.replace(SAME,' ')}:null}
+// go(id): 나라를 고름, see(동): 그 동 매물을 봄
+function folk(id,go,see){
+  if(!id)return{lines:[tr('어느 나라 사람이 많은 동네가 궁금하세요?')],chips:row(Object.entries(FROM).map(([k,[n]])=>chip(tr(n),()=>go(k,tr(n)))))};
+  const{dong,gu}=NATION[id],n=tr(FROM[id][0]),list=L=>L.map(([d,c])=>tr`${d} ${c.toLocaleString()}명`).join(', '),top=dong.slice(0,3),
+    L=top.map(([d])=>[d,(window.HOMES||[]).filter(o=>o.p[3]===d).length]).filter(d=>d[1]);
+  return{lines:[tr`${n} 사람이 많은 구: ${list(gu.slice(0,3))}`,tr`광산구 안에서는: ${list(top)}`,tr('동별 자료는 광산구만 공개돼 있어요. 유학생만이 아니라 등록외국인 전체이고, 추천 순서에는 쓰지 않아요.')],chips:L.length?row(L.map(([d])=>chip(tr`${d} 매물 보기`,()=>see(d)))):null}}
+function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n));folkSay(k);if(here()==='start')next()},d=>{freeze();leave(d)});bot(...f.lines.map((s,i)=>i===2?el('p','n',s):s),f.chips)}
 // 읽은 조건을 화면에 반영. did: 더한 조건, off: 뺀 조건
 function apply(r){
   const did=[],off=[];
@@ -261,12 +277,12 @@ async function posts(text,lead,none){
 }
 async function openPost(id){location.hash='community';if(small.matches)openLog(false);const w=await inTown().catch(()=>{});w?.openTown(id)}
 // 자료가 없어 못 찾는 말. 못 알아들은 척하지 않고 알려 줌
-const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['공원이나 놀 곳',/공원|산책|카페|술집|놀\s*곳|\bparks?\b|\bcafes?\b|cong vien/],['같은 나라 친구',/(?:베트남|중국|우즈벡\S*|네팔|몽골|외국)\S*\s*(?:친구|사람)\S*\s*많|people from my country|nguoi viet/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/]];
+const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['카페나 놀 곳',/(?<!스터디\s*)카페|술집|놀\s*곳|(?<!study )\bcafes?\b/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/]];
 // 적은 말을 읽고 답함
 // shown: 다른 언어로 적어 번역한 말이면 화면에 보여 줄 원문
 function hear(text,shown){
   text=text.trim();if(!text)return;line.value='';job++;
-  const at=here(),t=plain(text),now=(at==='list'||at==='map')&&open&&rents().find(o=>o.n===open),say=hits=>{if(!Array.isArray(hits))hits=0;freeze();shown?said(shown,text):mine(text,hits)};
+  const at=here(),t=plain(text),now=(at==='list'||at==='map')&&open&&rents().find(o=>o.n===open),say=hits=>{if(told)return;told=1;if(!Array.isArray(hits))hits=0;freeze();shown?said(shown,text):mine(text,hits)};let told=0; // 적은 말은 한 번만 올림
   // 보여 준 매물을 번호로
   const nth=t.match(/^\s*([1-3])\s*번|^\s*(?:show|open|xem)?\s*(?:number|no\.?|so|#)?\s*([1-3])\s*$/);
   if(nth&&talked[(nth[1]||nth[2])-1]){const o=talked[(nth[1]||nth[2])-1];say();leave(null,o);return answer(o,t.replace(nth[0],' '))}
@@ -275,16 +291,17 @@ function hear(text,shown){
   if(now&&(about||quiz)&&answer(now,t,say))return;
   if(about&&!now&&(at==='list'||at==='map')){say();return bot(tr('먼저 지도나 목록에서 매물을 하나 눌러 주세요.'))}
   if(/도움|뭐\S*\s*(?:물어|검색|할\s*수)|무엇|help|what can|giup/.test(t)&&at!=='community'){say();return menu()}
-  const r=parse(text),miss=MISS.filter(m=>m[1].test(t)).map(m=>tr(m[0]));
+  const f=folkIn(t),r=parse(f?f.rest:text),miss=MISS.filter(m=>m[1].test(t)).map(m=>tr(m[0]));
   const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);
   if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}
   if(/동네\s*(?:상관\s*없|아무)/.test(t)&&extra.has('place'))r.del.add('place');
   if(r.reset&&at==='start'){freeze();done.clear();shown?said(shown,text):add(el('div','said tap',text));apply(r);picked=null;$('#uni').value='';return next()}
   // 커뮤니티에서는 글부터, 다른 화면에서는 '후기, 게시글'처럼 글을 찾는 말일 때만 글을 찾음. 방을 찾는 말이면 어디서든 매물
   const room=r.reset||[r.fee,r.dep,r.forms,r.limit].some(v=>v!==undefined)||/매물|(?:방|집|동네)\S*\s*(?:찾|추천|보여|구해|구하)|(?:find|show|looking for)\b.*\b(?:rooms?|homes?|places?|areas?)|tim (?:phong|nha|khu)/.test(t);
-  const wantsPost=/커뮤니티|게시\s*[글물]|후기|(?<![가-힣])글\S?\s*(?:찾|보여|있)|\bposts?\b|\breviews?\b|community|bai viet|danh gia|cong dong/.test(t);
-  if(wantsPost||at==='community'&&!room){say();return void posts(text)}
+  const wantsPost=/커뮤니티|게시\s*[글물]|후기|(?<![가-힣])글\S?\s*(?:찾|보여|있)|\bposts?\b|\breviews?\b|community|bai viet|danh gia|cong dong/.test(f?f.rest:t);
+  if(wantsPost||at==='community'&&!room&&!f){say();return void posts(text)}
   if(clinic(t,say))return;
+  if(f){say(r.hits);folkSay(f.id);if(!r.hits.length&&!miss.length&&!r.reset)return void(f.id&&at==='start'&&next())}
   if(at!=='start'&&!picked&&!r.uni&&(r.set.has('walk')||r.set.has('time')||r.limit<Infinity||r.order==='near')){
     say(r.hits);if(r.reset)apply({...r,limit:undefined,order:undefined,set:new Map()});
     return bot(tr('대학까지 걸리는 시간을 보려면 먼저 대학교를 골라 주세요.'),row(U.map(u=>chip(nick(u),()=>hear(`${nick(u)} ${text}`)))))}
