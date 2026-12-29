@@ -86,7 +86,7 @@ body[data-chat=float] #log{height:min(480px,calc(100dvh - 260px))}
 body[data-chat=float] #tips{padding:8px 12px 0}
 body[data-chat=float] #ask2{padding:10px 12px 12px}
 /* 커뮤니티: 글은 왼쪽, 챗봇은 오른쪽 */
-body[data-page=community] :is(#bar,aside,#stage,#find),body[data-page=me] :is(#bar,aside,#stage,#find),body[data-page=start] :is(#bar,aside,#stage){display:none}
+body[data-page=community] :is(#bar,aside,#stage,#find),body:is([data-page=me],[data-page=alerts],[data-page=saved]) :is(#bar,aside,#stage,#find),body[data-page=start] :is(#bar,aside,#stage){display:none}
 body[data-page=community] #town{grid-area:town}
 body[data-page=community] #chat{grid-area:chat}
 body[data-chat=side] #chat{display:flex;flex-direction:column;border-left:1px solid var(--line)}
@@ -99,10 +99,10 @@ body[data-chat=bar] #ask2{flex:1}
 body[data-chat=bar] #ask2 button{width:44px;height:44px}
 body[data-chat=bar] #log{position:absolute;left:8px;right:8px;top:calc(100% + 8px);height:62dvh;border-radius:16px;background:var(--tint);box-shadow:0 4px 18px #0003}
 @media (min-width:761px){
-body[data-page=community]{grid-template:"dock head head" 54px "dock town chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(320px,34vw,460px)}
+body[data-page=community]{grid-template:"dock town chat" minmax(0,1fr)/84px minmax(0,1fr) clamp(320px,34vw,460px)}
 }
 @media (max-width:760px){
-body[data-page=community]{grid-template:"head" 53px "chat" auto "town" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+body[data-page=community]{grid-template:"chat" auto "town" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
 body[data-chat=float] #chat{right:10px;bottom:calc(64px + env(safe-area-inset-bottom));width:calc(100vw - 20px)}
 body[data-chat=float] #chat:has(#log[hidden]) #who{padding:7px 16px 7px 7px}
 body[data-chat=float] #log{height:min(420px,calc(100dvh - 250px))}

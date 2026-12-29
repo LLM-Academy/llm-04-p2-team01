@@ -161,7 +161,7 @@ function recent(){
   const L=past(),R=$('#recent');R.replaceChildren();if(!L.length)return;
   R.append(el('b','',tr('최근 검색')),...L.slice(0,5).map(q=>{const d=el('div','one'),x=chip('×',()=>{keepPast(past().filter(p=>p!==q));recent()});x.className='x';x.setAttribute('aria-label',tr`${q} 검색 기록 지우기`);d.append(chip(q,()=>seek(q)),x);return d}));
 }
-// ---- 내 정보 화면 ----
+// ---- 프로필 화면(설정 포함) ----
 // 로그인은 커뮤니티 화면(#town)의 것을 씀(fit.js의 account)
 const G='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285f4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8.1z"/><path fill="#34a853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.2 1.1-3.8 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2V17A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7H2.2a11 11 0 0 0 0 9.9z"/><path fill="#ea4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7l3.6 2.9C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
 let accountJob=0,accountSaid='';
@@ -179,17 +179,21 @@ async function account(){
     if(a.mail)L.push(el('p','',a.mail));L.push(f);
     if(a.guest)L.push(el('p','dim',tr('로그인하지 않고 닉네임만 정한 상태예요.')));
   }
-  if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;if(!await w.login().catch(()=>false)){b.disabled=false;msg.textContent=tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('커뮤니티에 글을 쓰려면 로그인하세요. 방 찾기는 로그인하지 않아도 돼요.')));L.push(b)}
+  if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;if(!await w.login().catch(()=>false)){b.disabled=false;msg.textContent=tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('로그인하지 않아도 닉네임만 정하면 글을 쓸 수 있어요. 로그인하면 다른 기기에서도 내 글과 저장한 글을 볼 수 있어요.')));L.push(b)}
   else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await w.logout().catch(()=>{});account()};L.push(b)}
-  B.replaceChildren(...L,msg);
+  if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
+  B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
-window.accountChanged=()=>{if(!$('#me').hidden)account()};
+window.accountChanged=()=>{door();if(!$('#me').hidden)account()};
 function mePage(){
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
-  const acc=el('section');acc.append(el('h2','',tr('로그인')));const A=old||el('div');A.id='account';acc.append(A);
+  const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);
   const at=M.scrollTop,f=document.activeElement?.id;
+  const list=(h,n)=>{const a=el('a','line');a.href='#'+h;a.append(el('b','',tr(n)),el('span','','›'));return a};
   box.append(acc,
-    sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender'),natOne()),
+    sec(tr('커뮤니티 글'),'',list('saved','저장한 글'),list('viewed','최근 본 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글')),
+    sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
+    sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne()),
     el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말만 번역과 조건 읽기를 위해 Google Gemini로 보내요.')));
   if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.')));
   M.replaceChildren(box);M.scrollTop=at;if(f)document.getElementById(f)?.focus();

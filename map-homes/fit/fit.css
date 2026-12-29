@@ -1,39 +1,28 @@
-/* 커뮤니티를 지도 사이트와 같은 모양으로 맞춤. 왼쪽(아래) 메뉴는 사이트 것 하나만 두고, 커뮤니티 메뉴는 위쪽 한 줄로 */
-:root { --strip: 48px; }
+/* 커뮤니티를 지도 사이트와 같은 모양으로 맞춤. 왼쪽(아래) 메뉴는 사이트 것 하나만 둠 */
 html { scrollbar-gutter: auto; }
 body { font-family: 'Be Vietnam Pro', 'Noto Sans KR', sans-serif; font-weight: 500; word-break: keep-all; }
-/* 로고, 지도로 가는 링크, 내 계정 칸은 사이트 메뉴와 겹쳐 숨김. 언어는 사이트에서 고른 나라를 따름 */
-body .side .logo, body .side .me, body .menu a[href="../"], #switchLang, .settings { display: none; }
-body .side { position: sticky; inset: 0 auto auto; z-index: 4; grid-column: 1 / -1; flex-direction: row; align-items: center; width: 100%; height: var(--strip); padding: 0 12px; background: #fff; border: 0; border-bottom: 1px solid var(--line); overflow: visible; }
-body .menu { display: flex; justify-content: flex-start; flex: 1; width: auto; min-width: 0; }
-body .menu a { padding: 0; }
-body .menu a > span { gap: 7px; height: var(--strip); padding: 0 12px; border-radius: 0; font-size: 14px; }
-body .menu a[aria-current] > span { box-shadow: inset 0 -3px var(--blue); }
-body .menu i { width: 20px; height: 20px; }
-body .side-post { width: auto; height: 34px; margin: 0; padding: 0 16px; font-size: 14px; }
+/* 커뮤니티 메뉴와 화면 제목은 사이트 메뉴와 겹쳐 숨기고, 글쓰기 단추만 오른쪽 아래에 띄움 */
+body .side .logo, body .side .me, body .menu, #switchLang, .settings, #viewTitle { display: none; }
+body .side { display: contents; }
+body .side-post { position: fixed; right: 16px; bottom: 16px; z-index: 4; width: auto; height: 48px; margin: 0; padding: 0 22px; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+body .side-post .wide { display: inline; }
+body .side-post .narrow { display: none; }
+body:is([data-view="notifications"], [data-view="bookmarks"], :has(#homeTop:not([hidden]) .composer.active)) .side-post { display: none; }
+#toProfile { color: var(--text); text-decoration: none; }
+body:not([data-view="bookmarks"]) #toProfile { display: none; }
 body .layout { grid-template-columns: minmax(0, 920px); justify-content: center; max-width: none; }
-body .feed { min-height: calc(100dvh - var(--strip)); border-left: 0; }
-body .tabs { position: relative; top: 0; }
-body .view-title { top: var(--strip); }
+body .feed { min-height: 100dvh; padding-bottom: 80px; border-left: 0; }
 /* 챗봇은 사이트 것 하나만 씀 */
-body .chat, body .chat-open, body .menu [data-key="ask"] { display: none; }
-body .menu [data-key="explore"] { display: flex; }
+body .chat, body .chat-open { display: none; }
 body.asking .feed { display: block; }
-@media (min-width: 761px) and (max-width: 1279px) {
-  body .menu b { display: inline; }
-}
 @media (max-width: 1000px) {
   body .layout { grid-template-columns: minmax(0, 1fr); }
   body .feed { border: 0; }
 }
 @media (max-width: 760px) {
-  body .side { padding: 0; }
-  body .menu { justify-content: space-around; }
-  body .menu a { flex: 1; justify-content: center; }
-  body .menu a > span { width: 100%; justify-content: center; padding: 0; }
-  body .menu i { width: 23px; height: 23px; }
-  body .menu [data-key="more"] { display: none; }
   body .layout { display: block; padding-bottom: 0; }
-  body .side-post { position: fixed; right: 16px; bottom: 16px; width: 54px; height: 54px; padding: 0; }
-  body .toast { bottom: 24px; }
+  body .side-post { width: 54px; height: 54px; padding: 0; }
+  body .side-post .wide { display: none; }
+  body .side-post .narrow { display: block; margin: auto; }
+  body .toast { bottom: 84px; }
 }

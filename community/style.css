@@ -70,25 +70,15 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .clear { display: block; margin: 8px 8px 0 auto; padding: 8px; border-radius: 8px; font-size: 13px; color: var(--muted); }
 .clear:hover { background: var(--hover); }
 
-/* 카테고리와 후기 */
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+/* 언어 단추와 후기 표 */
 .chip { position: relative; cursor: pointer; }
-.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .chip span { display: block; padding: 6px 14px; border: 1px solid #cfd9de; border-radius: 999px; font-size: 14px; }
 .chip:hover span { background: #f7f9f9; }
-.chip input:checked + span, .chip[aria-pressed="true"] span { border-color: var(--text); background: var(--text); color: #fff; }
-.chip input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.chip[aria-pressed="true"] span { border-color: var(--text); background: var(--text); color: #fff; }
 .cancel { margin-left: auto; padding: 6px 8px; border-radius: 8px; font-size: 14px; color: var(--muted); }
 .cancel:hover { background: var(--hover); }
-.filter { padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .extra { display: none; margin-top: 10px; }
 .composer.active .extra { display: grid; gap: 10px; }
-.review-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; margin: 0; padding: 14px; border: 1px solid #dfe3e6; border-radius: 12px; }
-.review-form p, .review-form .full { grid-column: 1 / -1; margin: 0; }
-.review-form p, .review-form label { font-size: 13px; color: var(--muted); }
-.review-form label { display: flex; flex-direction: column; justify-content: space-between; }
-.review-form input, .review-form select, .composer .review-form textarea { display: block; width: 100%; min-width: 0; min-height: 40px; margin-top: 4px; padding: 8px 10px; border: 1px solid #cfd9de; border-radius: 8px; background: #fff; color: var(--text); font-size: 15px; line-height: 20px; }
-.composer .review-form :focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
 .tag { display: inline-block; margin: 2px 0 4px; padding: 1px 8px; border-radius: 6px; background: #eef1f3; color: #46535e; font-size: 13px; }
 .review { margin: 8px 0 0; padding: 12px 14px; border: 1px solid #dfe3e6; border-radius: 12px; }
 .review dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
@@ -139,6 +129,10 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .actions [data-act="repost"]:hover, .actions [data-act="repost"][aria-pressed="true"] { color: #00805a; }
 .actions [data-act="save"][aria-pressed="true"] { color: var(--link); }
 .actions [data-act="like"][aria-pressed="true"] svg, .actions [data-act="save"][aria-pressed="true"] svg { fill: currentColor; }
+.notice { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.notice:hover { background: var(--hover); }
+.notice > span:last-child { min-width: 0; }
+.notice small { color: var(--muted); }
 .empty { padding: 64px 32px; text-align: center; color: var(--muted); }
 
 /* 글 메뉴, 댓글, 프로필, 신고 */
@@ -210,7 +204,7 @@ form[inert] { opacity: .6; }
 .hit { display: block; width: 100%; margin-bottom: 8px; padding: 12px 14px; border: 1px solid #dfe3e6; border-radius: 12px; text-align: left; }
 .hit:hover { background: #f7f9f9; }
 .hit small { font-size: 13px; color: var(--muted); }
-.hit .hit-text { display: -webkit-box; margin-top: 4px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.hit-text { display: -webkit-box; margin-top: 4px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .ask { display: flex; align-items: flex-end; flex: none; min-height: 46px; padding: 4px 6px 4px 14px; border: 1px solid #dcdcdc; border-radius: 16px; background: #fff; box-shadow: 0 4px 16px rgb(0 0 0 / .05); }
 .ask:focus-within { border-color: #8b98a5; }
 .ask textarea { flex: 1; min-width: 0; max-height: 160px; padding: 8px 0; border: 0; outline: 0; resize: none; background: none; line-height: 20px; }
@@ -263,7 +257,7 @@ form[inert] { opacity: .6; }
   .layout { display: block; padding-bottom: 57px; }
   .menu [data-key="more"], .asking .side-post, body:has(#homeTop:not([hidden]) .composer.active) .side-post { display: none; }
   .asking .chat { height: calc(100vh - 57px); height: calc(100dvh - 57px); padding-bottom: 10px; border: 0; }
-  .composer textarea, .ask textarea, .review-form input, .review-form select, .composer .review-form textarea, .comments textarea, .name-form input { font-size: 16px; }
+  .composer textarea, .ask textarea, .comments textarea, .name-form input { font-size: 16px; }
   .asking .toast { bottom: 130px; }
   .side { position: fixed; inset: auto 0 0; z-index: 3; height: 57px; padding: 0; flex-direction: row; background: #fff; border-top: 1px solid var(--line); overflow: visible; }
   .logo, .me { display: none; }

@@ -13,15 +13,14 @@
 [hidden]{display:none!important}
 button,select,input{font:inherit;color:inherit}
 /* 틀: 넓은 화면은 메뉴가 왼쪽, 좁은 화면은 아래 */
-body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template:"dock head head" 54px "dock bar bar" auto "dock list stage" minmax(0,1fr)/84px 370px minmax(0,1fr);color:var(--text);background:var(--bg);font:500 15px/1.5 'Be Vietnam Pro','Noto Sans KR',sans-serif;word-break:keep-all}
-header{grid-area:head;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line)}
-h1{margin:0;font-size:18px;font-weight:800;line-height:1.25;text-align:center}
-h1 small{display:block;max-width:56vw;overflow:hidden;color:var(--dim);font-size:12px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
-#filter:hover{background:var(--up)}
-h1{grid-column:2}
-#back{grid-column:1;grid-row:1;justify-self:start;white-space:nowrap;padding:6px 12px;border-radius:18px;color:var(--text);font-size:14px;text-decoration:none}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template:"dock bar bar" auto "dock list stage" minmax(0,1fr)/84px 370px minmax(0,1fr);color:var(--text);background:var(--bg);font:500 15px/1.5 'Be Vietnam Pro','Noto Sans KR',sans-serif;word-break:keep-all}
+/* 화면 이름은 보이지 않고 화면 읽기 프로그램에만 알려 줌 */
+h1{position:absolute;clip-path:inset(50%);margin:0}
+#back{flex:none;padding:6px 12px;white-space:nowrap;border-radius:18px;color:var(--text);font-size:14px;text-decoration:none}
 #back:hover{background:var(--up)}
-#filter{grid-column:3;justify-self:end;display:none;padding:8px;border:0;border-radius:50%;background:none;cursor:pointer}
+#filter{position:absolute;z-index:5;left:12px;top:56px;display:none;align-items:center;gap:6px;max-width:calc(100% - 24px);height:36px;padding:0 12px 0 8px;border:1px solid #e4e4e7;border-radius:18px;background:#fff;font-size:14px;font-weight:700;cursor:pointer}
+#filter .ln{flex:none;width:20px;height:20px}
+#cond{overflow:hidden;color:var(--dim);font-size:13px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
 .ln{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #dock{grid-area:dock;display:flex;flex-direction:column;gap:6px;padding:8px 0;border-right:1px solid var(--line);z-index:50}
 #dock a{display:grid;justify-items:center;gap:3px;padding:10px 0;color:var(--text);font-size:12px;text-decoration:none}
@@ -33,11 +32,11 @@ h1{grid-column:2}
 /* 검색 결과: 지도 없이 위는 검색 칸, 아래는 추천 동네와 매물 */
 body[data-pane=list] #stage{display:none}
 @media (min-width:761px){
-body[data-pane=list]{grid-template:"dock head" 54px "dock find" auto "dock list" minmax(0,1fr)/84px minmax(0,1fr)}
+body[data-pane=list]{grid-template:"dock find" auto "dock list" minmax(0,1fr)/84px minmax(0,1fr)}
 }
-/* 검색 첫 화면과 내 정보: 다른 칸을 덮음 */
-.page{grid-row:2/-1;grid-column:2/-1;z-index:45;overflow:auto;background:var(--bg)}
-#town{grid-row:2/-1;grid-column:2/-1;z-index:45;width:100%;height:100%;border:0;background:var(--bg)}
+/* 홈과 프로필: 다른 칸을 덮음 */
+.page{grid-row:1/-1;grid-column:2/-1;z-index:45;overflow:auto;background:var(--bg)}
+#town{grid-row:1/-1;grid-column:2/-1;z-index:45;width:100%;height:100%;border:0;background:var(--bg)}
 .cta{display:block;width:100%;padding:13px;border:0;border-radius:28px;background:#0f1419;color:#fff;font-size:16px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
 .cta:hover{background:#272c30}
 /* 조건 */
@@ -218,17 +217,17 @@ body[data-pane=list] #cheap .fakes{border-radius:10px}
 #start small{color:var(--dim);font-size:13px}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (max-width:760px){
-body{grid-template:"head" 53px "find" auto "list" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+body{grid-template:"find" auto "list" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
 /* 지도 탭: 위는 지도, 아래는 지도 안 매물 */
-body[data-pane=map]{grid-template:"head" 53px "stage" minmax(0,1.6fr) "list" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+body[data-pane=map]{grid-template:"stage" minmax(0,1.6fr) "list" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
 body[data-pane=map] aside{border-top:1px solid var(--line)}
 body[data-pane=map] aside .src{display:none}
 .src summary{padding:5px 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body[data-page=map] #filter{display:block}
+#filter:not([hidden]){display:flex}
 #dock{flex-direction:row;gap:0;padding:0 0 env(safe-area-inset-bottom);border:0;border-top:1px solid var(--line);background:var(--bg)}
-#dock a{flex:1;align-content:center;height:54px;padding:0}
-#dock a>span:last-child{position:absolute;clip-path:inset(50%)}
-.page,#town{grid-area:2/1/-2/2}
+#dock a{flex:1;align-content:center;gap:0;height:56px;padding:0;font-size:11px;white-space:nowrap}
+#dock .main{height:30px;margin:0}
+.page,#town{grid-area:1/1/-2/2}
 aside{border:0}
 /* 조건은 아래에서 올라오는 창 */
 #bar:not([open]){display:none}
@@ -254,14 +253,15 @@ aside{border:0}
 </head>
 <body data-pane="list">
 <dialog id="start" aria-labelledby="sh"><h2 id="sh">어느 나라에서 왔나요?</h2><p>고른 나라에 맞춰 화면 언어와 식당, 식료품점을 보여 드려요.<br>그 나라 말로 상담되는 매물은 조금 앞에 나와요.</p><div></div></dialog>
-<header><a id="back" href="#" aria-label="새 검색" hidden>← <span>새 검색</span></a><h1><span id="title">검색</span><small id="cond"></small></h1><button id="filter" aria-label="조건 바꾸기" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></header>
+<h1 id="title">홈</h1>
 <nav id="dock" aria-label="메뉴"></nav>
 <section id="find" aria-label="검색">
+<a id="back" href="#" aria-label="새 검색" hidden>← <span>새 검색</span></a>
 <div class="lead"><h2>어떤 방을 찾으세요?</h2><p>편한 말로 적어 주세요. AI가 읽고 맞는 동네와 매물을 바로 보여 드려요.</p></div>
 <form id="seek"><textarea id="want" rows="1" autocomplete="off" maxlength="300" enterkeyhint="search" aria-label="찾는 방"></textarea><button aria-label="찾기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button></form>
 <div class="lead" id="eg"></div><div id="mine"></div><div class="lead" id="recent"></div>
 </section>
-<section class="page" id="me" aria-label="내 정보" hidden></section>
+<section class="page" id="me" aria-label="프로필" hidden></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
 <div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
 <div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div><small>원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있어요. 여러 개 고를 수 있어요.</small></div>
@@ -277,7 +277,7 @@ aside{border:0}
 <div id="roll"><div id="picks"></div><ul id="cheap"></ul><div id="near"></div></div>
 <details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p data-ko>매물: 시험용으로 만든 가짜 데이터(실제 집이 아님) · 유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국·헬스장·스터디카페(독서실 포함): <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 외국인 친화병원: <a href="https://www.studyingwangju.kr/58/pageview.do">스터디인광주</a>(2026.12.28 확인), 전체 안내는 <a href="https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68">광주시</a> · 공원: <a href="https://www.data.go.kr/data/15012890/standard.do">전국도시공원정보표준데이터</a>(2025.2~2026.8, 아직 만들지 않은 공원이 섞여 있을 수 있음) · 도서관: <a href="https://www.data.go.kr/data/15013109/standard.do">전국도서관표준데이터</a>의 공공도서관(2026.7~11) · 은행, 큰 공원의 가장자리: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 나라별 외국인 수: 구는 <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>(2026.9), 광산구의 동은 <a href="https://www.data.go.kr/data/15050551/fileData.do">광산구</a>(2026.7.22) · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 자동 번역: Google Gemini(다른 언어로 챗봇에 적은 말과 커뮤니티 글을 번역하려고 구글에 보냄) · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 동네 실거래 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
 </aside>
-<div id="stage"><div id="map"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><div id="msg" role="status"></div><section id="sheet" aria-label="고른 매물" hidden></section></div>
+<div id="stage"><div id="map"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><button id="filter" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>조건</span><span id="cond"></span></button><div id="msg" role="status"></div><section id="sheet" aria-label="고른 매물" hidden></section></div>
 <script src="lang/list.js" onerror="void 0"></script>
 <script>
 // 화면 언어는 고른 나라를 따름. 그 나라 말 번역(lang/언어.js)이 아직 없으면 영어, 고르지 않았거나 모든 나라면 한국어
@@ -436,6 +436,8 @@ function cheap(){
 const FEW=3;let found=0,total=0;
 const small=matchMedia('(max-width:760px)');
 small.onchange=()=>{$('#bar').close();cheap()};
+// 지도 위쪽을 가리는 단추(가게 줄, 좁은 화면의 조건 단추)의 아래 끝
+const roof=()=>Math.max(...['#shops','#filter'].map(q=>$(q).offsetTop+$(q).offsetHeight));
 const openBar=()=>{window.fillMore?.();$('#bar').showModal()};$('#filter').onclick=openBar;$('#done').onclick=()=>$('#bar').close();
 $('#bar').onclick=e=>{if(e.target===e.currentTarget&&e.clientY<e.currentTarget.getBoundingClientRect().top)e.currentTarget.close()};
 function counts(n=found,sum=total){
@@ -541,31 +543,43 @@ function start(){
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
 }
 start();cheap();
-// 아래 메뉴 네 개. 검색=첫 화면과 결과, 지도, 커뮤니티=build.js가 넣는 community/를 메뉴 옆 칸에 보여 줌, 내 정보=로그인과 고정 정보
+// 메뉴 다섯 개. 홈=검색 첫 화면과 결과, 지도, 커뮤니티와 알림=build.js가 넣는 community/를 메뉴 옆 칸에 보여 줌, 프로필=로그인, 저장한 글, 고정 정보, 나라
 const PAGES=[
-  ['',tr('검색'),'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'],
+  ['',tr('홈'),'<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/>'],
   ['map',tr('지도'),'<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/>'],
   ['community',tr('커뮤니티'),'<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/>'],
-  ['me',tr('내 정보'),'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>']
+  ['alerts',tr('알림'),'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/>'],
+  ['me',tr('프로필'),'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>']
 ];
 $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}"><span class="main">${i}</span><span>${name}</span></a>`}).join('');
-// 커뮤니티에서 메뉴를 다시 누르면 커뮤니티 첫 화면으로
-$('#dock').children[2].onclick=()=>{if(document.body.dataset.page==='community')$('#town').contentWindow.location.hash='home'};
+// 커뮤니티나 알림에서 메뉴를 다시 누르면 그 첫 화면으로
+[2,3].forEach(i=>$('#dock').children[i].onclick=()=>{if(document.body.dataset.page===PAGES[i][0])$('#town').contentWindow.showTown?.(PAGES[i][0],'',true)});
+// 로그인하지 않았으면(닉네임만 정한 사람 포함) 프로필 자리에 '로그인'이라고 적음. 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
+const signedIn=()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return !!u&&!u.is_anonymous}catch{return false}};
+function door(){
+  PAGES[4][1]=tr(signedIn()?'프로필':'로그인');$('#dock').children[4].lastChild.textContent=PAGES[4][1];
+  if(document.body.dataset.page==='me')$('#title').textContent=PAGES[4][1];
+}
+addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))door()});
+// 저장한 글, 최근 본 글, 좋아요한 글, 내가 쓴 글: 프로필에서 여는 커뮤니티 화면
+const MYLISTS=['saved','viewed','liked','mine'];
+const seeTown=()=>{const h=location.hash.slice(1),s=MYLISTS.includes(h);$('#town')?.contentWindow.showTown?.(s?'saved':h,s?h:'')};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)
 // hidden: 다른 화면에서 챗봇이 글을 찾을 때 숨긴 채로 미리 불러옴
 function town(hidden=false){
   let at='';
   try{const c=JSON.parse(localStorage['gj-community.v2']||'{}')||{};localStorage['gj-community.v2']=JSON.stringify({...c,lang})}catch{}
   try{at=sessionStorage.town||'';sessionStorage.removeItem('town')}catch{}
-  const f=document.createElement('iframe');f.id='town';f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
+  const h=location.hash.slice(1);if(!at&&!hidden)at=h==='alerts'?'#notifications':MYLISTS.includes(h)?'#bookmarks':'';
+  const f=document.createElement('iframe');f.id='town';f.onload=seeTown;f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
 }
-// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, me=내 정보
+// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·viewed·liked·mine=프로필에서 여는 글 목록
 // list, map은 주소로 처음 열면 검색 첫 화면부터, 새로 고치면 보던 화면 그대로
 let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 // 지금 화면에 맞는 메뉴와 제목을 표시
 function dock(){
-  const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
-  $('#title').textContent=p[1];
+  const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
+  $('#title').textContent=p[1];door();if($('#town'))$('#town').title=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   // 다른 화면에서 검색을 누르면 보던 결과로, 결과에서 누르면 새 검색으로
   $('#dock').firstChild.href=window.sought&&(P!=='start'&&!done)?'#list':'#';$('#back').hidden=!done;
@@ -575,10 +589,10 @@ function route(){
   let h=location.hash.slice(1);const L=h==='map'||h==='list';
   if(L&&first&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}else if(L)asked=true;
   first=false;
-  const page=h==='community'||h==='me'?h:h==='map'||h==='list'?'map':'start';
+  const page=['community','alerts','me'].includes(h)?h:MYLISTS.includes(h)?'saved':h==='map'||h==='list'?'map':'start';
   document.body.dataset.page=page;
   $('#me').hidden=page!=='me';if(page==='me')window.mePage?.();
-  if(page==='community'&&!$('#town'))town();if($('#town'))$('#town').hidden=page!=='community';
+  const T=['community','alerts','saved'].includes(page);if(T&&!$('#town'))town();if($('#town'))$('#town').hidden=!T;if(T)seeTown();
   // 덮여 있는 지도와 목록은 키보드로도 못 가게 함
   ['#bar','aside','#stage'].forEach(q=>$(q).inert=page!=='map');
   $('#bar').open&&$('#bar').close();
@@ -670,7 +684,7 @@ function kakaoMap(){
   // 매물 개수 원. 매물 하나하나의 위치는 지도에 찍지 않음
   function count(){
     cnts.forEach(v=>v.setMap(null));cnts=[];if(open||!zone&&kind)return; // 가게를 볼 때는 아이콘을 가리지 않게 숨김
-    const pr=map.getProjection(),M=$('#map'),W=M.clientWidth,H=M.clientHeight,S=$('#shops'),top=S.offsetTop+S.offsetHeight+4,low=$('#msg').textContent?$('#msg').offsetTop-4:H-14,lim=(v,a,b)=>Math.max(a,Math.min(b,v));if(!W||!H)return;
+    const pr=map.getProjection(),M=$('#map'),W=M.clientWidth,H=M.clientHeight,S=$('#shops'),top=roof()+4,low=$('#msg').textContent?$('#msg').offsetTop-4:H-14,lim=(v,a,b)=>Math.max(a,Math.min(b,v));if(!W||!H)return;
     const used=U.map(u=>{const p=pr.containerPointFromCoords(LL(u.lat,u.lng)),w=tagW(nick(u))+10;return[p.x-w/2,p.y-13,w,26]});
     cnts=cluster(inView(),f=>{const p=pr.containerPointFromCoords(LL(...spotOf(f)));return[lim(p.x,30,W-50),lim(p.y,top+27,low-27)]},used,top,W,low).map(c=>{
       const e=document.createElement('button'),one=!c.F[1];e.className='cnt'+(c.d===38?' num':'');e.innerHTML=(one?`<small>${c.F[0].properties.name}</small>`:'')+`<span>${c.n}</span>`;e.title=cntText(c);e.setAttribute('aria-label',cntText(c));
@@ -697,7 +711,7 @@ function kakaoMap(){
   view.fit=L=>{
     if(hidden(()=>view.fit(L)))return;
     back=null;open=null;if(zone)out();cheap();paint();say(hint());if(!L.length)return;
-    const q=new K.LatLngBounds(),S=$('#shops');L.forEach(o=>q.extend(LL(o.y,o.x)));map.setBounds(q,S.offsetTop+S.offsetHeight+30,48,40,30);if(map.getLevel()<4)map.setLevel(4);
+    const q=new K.LatLngBounds(),S=$('#shops');L.forEach(o=>q.extend(LL(o.y,o.x)));map.setBounds(q,roof()+30,48,40,30);if(map.getLevel()<4)map.setLevel(4);
   };
   view.go=o=>enter(D.features.find(f=>f.properties.code===o.p[2]));
   D.features.forEach(f=>polys(f).forEach(p=>{const g=new K.Polygon({map,path:p.map(r=>r.map(([x,y])=>LL(y,x))),strokeWeight:1,strokeColor:'#1546c8',strokeOpacity:.55,fillColor:'#1546c8',fillOpacity:.04});areas.push([g,f]);K.event.addListener(g,'click',()=>{if(f===zone)return;back=null;if(open)show(null);enter(f)})}));
@@ -714,7 +728,7 @@ function kakaoMap(){
     // 점들이 [위, 오른쪽, 아래, 왼쪽] 여백 안에 들어오는 [단계(소수), 가운데 위도, 경도]. 3단계가 1px에 1m
     const need=(P,[t,r,b,l])=>{const y=P.map(p=>p[0]),x=P.map(p=>p[1]),y0=Math.min(...y),y1=Math.max(...y),x0=Math.min(...x),x1=Math.max(...x);
       return[Math.log2(Math.max((y1-y0)*111000/Math.max(80,M.clientHeight-t-b),(x1-x0)*90750/Math.max(80,M.clientWidth-l-r)))+3,(y0+y1)/2,(x0+x1)/2]};
-    const pad=[Math.max(60,S.offsetTop+S.offsetHeight)+24,48,48,36];
+    const pad=[Math.max(60,roof())+24,48,48,36];
     const [n,y,x]=need([[u.lat-dy,u.lng-dx],[u.lat+dy,u.lng+dx],...walkers(u).map(spotOf)],pad),level=Math.min(6,Math.max(4,Math.round(n))),px=2**(level-3);
     map.setLevel(level);map.setCenter(LL(y+(pad[0]-pad[2])/2*px/111000,x+(pad[1]-pad[3])/2*px/90750));
   }
@@ -912,7 +926,7 @@ function kakaoMap(){
     // 고른 것이 줄 밖에 있으면 보이게 넘김
     const on=kind&&B.children[list.length-L.length+L.indexOf(kind)];if(on&&!S.matches('.open')&&(on.offsetLeft<B.scrollLeft||on.offsetLeft+on.offsetWidth>B.scrollLeft+B.clientWidth))B.scrollLeft=on.offsetLeft-40;
     slid();
-    $('#stage').style.setProperty('--under',(S.offsetTop+S.offsetHeight+12)+'px');
+    $('#stage').style.setProperty('--under',(roof()+12)+'px');
   };
   // 챗봇에서 병원 보기
   view.clinic=()=>{const k=shops().find(k=>k.wide);if(kind!==k)[...rail.children].find(b=>b.dataset.wide)?.click()};

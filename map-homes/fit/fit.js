@@ -22,27 +22,43 @@ if (top === self) {
   document.addEventListener('click', (e) => {
     if (!e.target.closest?.('#google') || !db) return;
     e.stopImmediatePropagation();
-    google('community');
+    google(parent.location.hash.slice(1) || 'community');
   }, true);
-  // 사이트의 '내 정보' 화면이 로그인 상태를 보고 바꾸는 길
+  // 사이트의 '프로필' 화면이 로그인 상태를 보고 바꾸는 길
   window.account = async () => {
     if (!db || status === 'error') return { error: true };
     const { data } = await db.auth.getSession(), user = data.session?.user;
-    return { on: !!user, guest: !!user?.is_anonymous, mail: user?.email || '', name: state.name };
+    return { on: !!user, guest: !!user?.is_anonymous, mail: user?.email || '', name: state.name, hidden: state.posts.filter((p) => p.hidden).length, note: t('publicNote') };
   };
   window.login = () => db ? google('me') : false;
   window.rename = async (name) => {
     if (!me || !name) return 'fail';
     try { await server.saveName(me, name, !state.name); } catch (e) { return { 23505: 'taken', 23514: 'bad' }[e.code] || 'fail'; }
+    $('nickname').close(); // 로그인한 뒤 커뮤니티에서 물으려고 열어 둔 닉네임 창
     await refresh();
     return 'ok';
   };
+  window.unhide = () => server.showHidden(me).then(() => refresh());
   window.logout = async () => {
     const { error } = await db.auth.signOut({ scope: 'local' });
     if (error) throw error;
     state.viewed = [];
     store.save(state);
     render();
+  };
+  // 사이트 메뉴에 맞춰 커뮤니티 안의 화면을 바꿈. page: community, alerts(알림), saved(프로필에서 연 글 목록)
+  // 알림과 글 목록은 늘 목록부터. 커뮤니티로 돌아왔을 때 보던 글은 그대로 두고, 알림이나 글 목록에서 왔거나 메뉴를 다시 누르면(again) 첫 화면으로
+  let was = '';
+  const INNER = { alerts: 'notifications', saved: 'bookmarks' };
+  window.showTown = (page, which, again) => {
+    if (typeof route !== 'function' || (page !== 'community' && !INNER[page])) return; // app.js를 아직 읽는 중이면 다 읽은 뒤 사이트가 다시 부름
+    const from = was, now = location.hash.slice(1);
+    was = page;
+    if (which) shelf = which;
+    if (page === from && page === 'community' && !again) return;
+    if (page === 'community' && !again && !INNER[from] && !Object.values(INNER).includes(now)) return;
+    history.replaceState(null, '', `#${INNER[page] || 'home'}`);
+    route();
   };
   // 챗봇은 사이트 것 하나만 씀. 여기 채팅 칸은 숨기고, 글 찾기(로그인하면 AI 답변)만 빌려줌
   // app.js가 늦게 오면 status가 브라우저의 빈 window.status라서, 끝난 상태인지 확인
@@ -67,23 +83,30 @@ if (top === self) {
     b.click();
     b.remove();
   };
-  // 아래 메뉴의 '홈'과 헷갈리지 않게 커뮤니티 첫 화면의 이름과 아이콘만 바꿈
   document.addEventListener('DOMContentLoaded', () => {
-    const name = { ko: '전체 글', vi: 'Bài viết', en: 'All posts' };
-    for (const lang in name) if (TEXT[lang]) TEXT[lang].home = name[lang];
+    // 글 목록(저장한 글 등) 위에 프로필로 돌아가는 단추
+    const up = document.createElement('a');
+    up.className = 'view-title back';
+    up.id = 'toProfile';
+    up.href = '../#me';
+    up.target = '_parent';
+    up.innerHTML = `<span>${icon('back')}</span><b data-t="profile">${t('profile')}</b>`;
+    $('shelf').before(up);
     // 후기 표의 금액은 사이트의 매물 금액과 같이 K, M으로 씀(값은 만원)
     const km = (n) => (n >= 100 ? n / 100 + 'M' : n ? n * 10 + 'K' : 0) + ' won';
     TEXT.en.money = (n) => `About ${km(Number(n))}`;
     TEXT.vi.money = (n) => `Khoảng ${km(Number(n))}`;
-    // 다시 그릴 때마다 사이트의 '내 정보'에 로그인 상태가 바뀌었을 수 있음을 알림
+    // 다시 그릴 때마다 사이트의 메뉴와 '프로필'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
     render = () => {
       // 예시 글과 댓글에 준비해 둔 번역을 붙임(samples.js). Supabase에 번역이 있으면 그것을 씀
       for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) if (x.sample && Object.hasOwn(SAMPLES, x.text)) x.translated = { ...SAMPLES[x.text], ...x.translated };
       draw();
+      document.body.dataset.view = view;
+      // 저장한 글에서 '수정'을 누르면 글 쓰는 칸이 있는 커뮤니티 메뉴로
+      if (view === 'home' && INNER[was]) { was = 'community'; parent.location.hash = 'community'; }
       if (!parent.document.hidden) parent.accountChanged?.();
     };
-    ICONS.home = '<rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/>';
     render();
   });
 }

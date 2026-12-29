@@ -30,6 +30,7 @@
         <button type="button" class="tab" data-shelf="saved"><span data-t="saved"></span></button>
         <button type="button" class="tab" data-shelf="viewed"><span data-t="viewed"></span></button>
         <button type="button" class="tab" data-shelf="liked"><span data-t="liked"></span></button>
+        <button type="button" class="tab" data-shelf="mine"><span data-t="mine"></span></button>
       </div>
       <button type="button" class="clear" id="clearViewed" data-t="clearViewed" hidden></button>
 
@@ -69,27 +70,7 @@
           <div class="composer-body">
             <textarea id="draft" rows="1" maxlength="1000" data-t-hint="draft" data-t-label="draftLabel"></textarea>
             <div class="extra">
-              <div class="chips" role="group" data-t-label="category">
-                <label class="chip"><input type="radio" name="cat" value="home" required><span data-t="catHome"></span></label>
-                <label class="chip"><input type="radio" name="cat" value="life"><span data-t="catLife"></span></label>
-                <label class="chip"><input type="radio" name="cat" value="free"><span data-t="catFree"></span></label>
-                <button type="button" class="cancel" id="cancelPost" data-t="cancel"></button>
-              </div>
-              <fieldset class="chips" id="kindBox" hidden disabled data-t-label="kind">
-                <label class="chip"><input type="radio" name="kind" value="review" required><span data-t="review"></span></label>
-                <label class="chip"><input type="radio" name="kind" value="ask"><span data-t="question"></span></label>
-              </fieldset>
-              <fieldset class="review-form" id="reviewBox" hidden disabled data-t-label="reviewForm">
-                <p data-t="reviewNote"></p>
-                <label><span data-t="areaReq"></span><select name="area" required></select></label>
-                <label><span data-t="typeReq"></span><select name="type" required></select></label>
-                <label><span data-t="rentIn"></span><input name="rent" type="number" min="0" max="9999" inputmode="numeric"></label>
-                <label><span data-t="depositIn"></span><input name="deposit" type="number" min="0" max="99999" inputmode="numeric"></label>
-                <label><span data-t="howIn"></span><select name="how"></select></label>
-                <label><span data-t="yearIn"></span><input name="year" type="number" min="2000" inputmode="numeric"></label>
-                <label class="full"><span data-t="good"></span><textarea name="good" rows="2" maxlength="300"></textarea></label>
-                <label class="full"><span data-t="bad"></span><textarea name="bad" rows="2" maxlength="300"></textarea></label>
-              </fieldset>
+              <button type="button" class="cancel" id="cancelPost" data-t="cancel"></button>
             </div>
             <div class="preview" id="preview" hidden>
               <img data-t-alt="photoPreview">
@@ -113,12 +94,6 @@
       </div>
       <button type="button" class="new-posts" id="newPosts"></button>
 
-      <div class="chips filter" id="filter" role="group" data-t-label="byCategory">
-        <button type="button" class="chip" data-cat="all"><span data-t="all"></span></button>
-        <button type="button" class="chip" data-cat="home"><span data-t="catHome"></span></button>
-        <button type="button" class="chip" data-cat="life"><span data-t="catLife"></span></button>
-        <button type="button" class="chip" data-cat="free"><span data-t="catFree"></span></button>
-      </div>
       <section id="posts" data-t-label="posts"></section>
 
       <section class="comments" id="comments" data-t-label="comments" hidden>

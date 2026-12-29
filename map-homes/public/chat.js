@@ -267,7 +267,7 @@ function hear(text,shown){
   // 커뮤니티 챗봇은 글만 찾음. 방을 찾는 말이면 검색으로 이어 줌
   if(town){
     if(!wantsPost&&f){say(r.hits);return folkSay(f.id)}
-    if(room&&!wantsPost){say();return bot(tr('방은 검색에서 찾아 드려요. 적은 말 그대로 검색할까요?'),row([chip(tr('이 말로 검색하기'),()=>window.seek(shown||text))]))}
+    if(room&&!wantsPost){say();return bot(tr('방은 홈에서 찾아 드려요. 적은 말 그대로 검색할까요?'),row([chip(tr('이 말로 검색하기'),()=>window.seek(shown||text))]))}
     say();return void posts(text);
   }
   if(wantsPost){say();return bot(tr('글은 커뮤니티 챗봇이 찾아 드려요.'),row([chip(tr('커뮤니티에서 찾기'),()=>{location.hash='community';setTimeout(()=>listen(shown||text))})]))}

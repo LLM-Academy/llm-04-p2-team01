@@ -29,8 +29,6 @@ const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name
 
 // ask는 좁은 화면에서만 보입니다. 넓은 화면은 오른쪽 채팅 칸을 씁니다.
 const MENU = { home: 'home', ask: 'search', explore: 'search', notifications: 'bell', bookmarks: 'bookmark', profile: 'user', more: 'more' };
-const CATS = { home: 'catHome', life: 'catLife', free: 'catFree' };
-const KINDS = { review: 'review', ask: 'question' };
 
 const $ = (id) => document.getElementById(id);
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -51,7 +49,6 @@ let saving = 0; // 서버에 저장하는 중인 일
 let stale = false; // 저장하는 중이라 미뤄 둔 새로 가져오기가 있음
 let view = 'home'; // 여기부터는 새로고침하면 처음으로 돌아가는 화면 상태
 let tab = 'all';
-let cat = 'all';
 let shelf = 'saved';
 let openId = null;
 let cameFrom = null;
@@ -243,7 +240,6 @@ function postHtml(p) {
         <button type="button" data-act="menu" aria-label="${t('postMenu')}" aria-expanded="${menuId === p.id}">${icon('dots')}</button></div>
       ${menuId === p.id ? `<div class="pop">${items.map(([a, label]) => `<button type="button" data-act="${a}">${t(label)}</button>`).join('')}</div>` : ''}
       ${translationHtml(p)}
-      <span class="tag">${t(CATS[p.cat])}${p.kind ? ` · ${t(KINDS[p.kind])}` : ''}</span>
       ${textHtml(p)}
       ${p.review ? `<div class="review"><dl>${reviewRows({ ...p.review, ...tr }).map(([k, v]) => `<dt>${t(k)}</dt><dd${p.lang && !tr && (k === 'good' || k === 'bad') ? ` lang="${esc(p.lang)}"` : ''}>${esc(v)}</dd>`).join('')}</dl></div>` : ''}
       ${p.photoUrl ? `<img class="photo" src="${esc(p.photoUrl)}" alt="${t('photoAlt')}">` : ''}
@@ -263,8 +259,11 @@ const commentHtml = (c) => `<li class="comment" data-comment="${c.id}">${avatar(
     ${c.mine ? `<button type="button" data-act="remove-comment" aria-label="${t('deleteComment')}">${icon('x')}</button>` : ''}</div>
   ${translationHtml(c)}${textHtml(c)}</div></li>`;
 
-const inCat = (p) => cat === 'all' || p.cat === cat;
-const inTab = (p) => tab === 'all' && inCat(p); // 팔로우 기능은 아직 없습니다.
+// 알림: 내 글에 다른 사람이 남긴 댓글
+const noticeHtml = ({ p, c }) => `<a class="notice" href="#post/${p.id}">${avatar(c)}<span>${byline(c)} <small>${esc(ago(c.at))}</small><br>${t('newComment')}
+  <span class="hit-text">${esc(shownTranslation(c)?.body || c.text)}</span></span></a>`;
+
+const inTab = () => tab === 'all'; // 팔로우 기능은 아직 없습니다.
 
 function render() {
   const shown = view === 'ask' && !narrow.matches ? 'home' : view;
@@ -279,11 +278,10 @@ function render() {
   $('back').hidden = !single;
   $('shelf').hidden = shown !== 'bookmarks';
   $('clearViewed').hidden = shown !== 'bookmarks' || shelf !== 'viewed' || !state.viewed.some(findPost);
-  $('filter').hidden = !home && shown !== 'explore';
   $('viewTitle').hidden = home || single;
   $('viewTitle').textContent = t(shown);
   $('posts').classList.toggle('single', single);
-  for (const [key, value] of [['shelf', shelf], ['cat', cat], ['tab', tab], ['lang', state.lang]]) {
+  for (const [key, value] of [['shelf', shelf], ['tab', tab], ['lang', state.lang]]) {
     all(`[data-${key}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[key] === value));
   }
 
@@ -292,7 +290,7 @@ function render() {
   $('menu').innerHTML = Object.entries(MENU).map(([key, ic]) =>
     (key === 'notifications' ? mapLink : '') +
     `<a data-key="${key}" href="#${key}" aria-label="${t(key)}" ${key === shown ? 'aria-current="page"' : ''}><span><i class="${key === 'home' && waiting.length ? 'dot' : ''}">${icon(ic)}</i><b>${t(key)}</b></span></a>`).join('');
-  const inTabCount = waiting.filter(home ? inTab : inCat).length;
+  const inTabCount = waiting.filter(home ? inTab : () => true).length;
   $('newPosts').hidden = !inTabCount || (!home && shown !== 'explore');
   $('newPosts').textContent = t('newPosts', inTabCount);
 
@@ -305,18 +303,20 @@ function render() {
 
   const inView = {
     home: inTab,
-    explore: inCat,
-    bookmarks: (p) => ({ saved: p.saved, liked: p.liked, viewed: state.viewed.includes(p.id) })[shelf],
+    explore: () => true,
+    bookmarks: (p) => ({ saved: p.saved, liked: p.liked, mine: p.mine, viewed: state.viewed.includes(p.id) })[shelf],
     post: (p) => p === post,
     profile: (p) => p.mine,
   }[shown] || (() => false);
   const list = state.posts.filter((p) => visible(p) && inView(p));
   if (shown === 'bookmarks' && shelf === 'viewed') list.sort((a, b) => state.viewed.indexOf(a.id) - state.viewed.indexOf(b.id));
-  const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || (shown === 'bookmarks' && shelf !== 'viewed')) ? 'needLogin' : home && tab === 'following' ? 'emptyFollowing' : {
-    bookmarks: { saved: 'emptySaved', viewed: 'emptyViewed', liked: 'emptyLiked' }[shelf],
+  const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || shown === 'notifications' || (shown === 'bookmarks' && shelf !== 'viewed')) ? 'needLogin' : home && tab === 'following' ? 'emptyFollowing' : {
+    bookmarks: { saved: 'emptySaved', viewed: 'emptyViewed', liked: 'emptyLiked', mine: 'emptyProfile' }[shelf],
     post: 'emptyPost', profile: 'emptyProfile', notifications: 'emptyNotifications', more: 'emptyMore',
   }[shown] || 'emptyList';
-  $('posts').innerHTML = list.map(postHtml).join('') || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : ''}`;
+  const notices = shown !== 'notifications' ? [] : state.posts.filter((p) => p.mine)
+    .flatMap((p) => p.comments.filter((c) => !c.mine).map((c) => ({ p, c }))).sort((a, b) => b.c.at - a.c.at);
+  $('posts').innerHTML = notices.map(noticeHtml).join('') || list.map(postHtml).join('') || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : ''}`;
 
   $('comments').hidden = !post;
   if (post) {
@@ -340,11 +340,6 @@ function applyLanguage() {
   all('[data-t-title]').forEach((el) => { el.title = t(el.dataset.tTitle); });
   all('[data-t-hint]').forEach((el) => { el.placeholder = t(el.dataset.tHint); });
   all('[data-t-alt]').forEach((el) => { el.alt = t(el.dataset.tAlt); });
-  for (const [select, options] of [[form.elements.type, t('types')], [form.elements.how, t('hows')]]) {
-    const value = select.value;
-    select.innerHTML = `<option value="">${t('choose')}</option>${Object.entries(options).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}`;
-    select.value = value;
-  }
   $('reasons').innerHTML = Object.entries(t('reasons')).map(([k, v]) => `<label><input type="radio" name="reason" value="${k}" required> ${v}</label>`).join('');
   $('send').textContent = t(editing ? 'saveEdit' : 'publish');
   $('switchLang').value = state.lang;
@@ -459,14 +454,13 @@ function leavePost() {
 const form = $('composer');
 const draft = $('draft');
 
+// 후기 표가 있는 예전 글은 본문이 비어 있어도 됩니다.
+const isEmpty = () => !draft.value.trim() && !photoUrl && !state.posts.some((p) => p.id === editing && p.review);
+
 function syncComposer() {
   draft.style.height = 'auto';
   draft.style.height = `${draft.scrollHeight}px`;
-  const isHome = form.elements.cat.value === 'home';
-  const isReview = isHome && all('[name="kind"]', form).some((k) => k.checked && k.value === 'review');
-  $('kindBox').hidden = $('kindBox').disabled = !isHome;
-  $('reviewBox').hidden = $('reviewBox').disabled = !isReview;
-  $('send').disabled = photoBusy || (!draft.value.trim() && !photoUrl && !isReview);
+  $('send').disabled = photoBusy || isEmpty();
 }
 
 function setPhoto(url) {
@@ -494,7 +488,7 @@ function resetComposer() {
   $('send').textContent = t('publish');
 }
 
-const isWritten = () => !!photoUrl || all('textarea, .review-form input, .review-form select', form).some((el) => el.value.trim());
+const isWritten = () => !!photoUrl || !!editing || !!draft.value.trim();
 
 function startEdit(p) {
   if (form.inert) return;
@@ -502,10 +496,7 @@ function startEdit(p) {
   resetComposer();
   editing = p.id;
   go('home');
-  form.elements.cat.value = p.cat;
-  all('[name="kind"]', form).forEach((k) => { k.checked = k.value === p.kind; });
   draft.value = p.text;
-  Object.entries(p.review || {}).forEach(([k, v]) => { form.elements[k].value = v ?? ''; });
   form.classList.add('active');
   $('send').textContent = t('saveEdit');
   setPhoto(p.photoUrl || null);
@@ -552,29 +543,17 @@ $('emojiBox').addEventListener('click', (e) => {
   syncComposer();
 });
 
-form.elements.area.innerHTML = `<option value="" data-t="choose"></option>${Object.entries(DONGS).map(([gu, dongs]) =>
-  `<optgroup label="${gu}">${dongs.split(' ').map((d) => `<option value="${gu} ${d}">${d}</option>`).join('')}</optgroup>`).join('')}`;
-form.elements.year.max = new Date().getFullYear();
-
 form.addEventListener('focusin', () => form.classList.add('active'));
 form.addEventListener('input', syncComposer);
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (form.inert || !canWrite()) return;
-  const data = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim() : v]));
-  const content = { text: draft.value.trim(), photo: null, cat: data.cat, kind: data.kind };
-  if (data.kind === 'review') {
-    if (!data.good && !data.bad) {
-      form.elements.good.focus();
-      return toast(t('needProsCons'));
-    }
-    const { area, type, rent, deposit, how, year, good, bad } = data;
-    content.review = { area, type, rent, deposit, how, year, good, bad };
-  } else if (!content.text && !photoUrl) return;
-
+  if (isEmpty()) return;
   const id = editing;
   const old = id && state.posts.find((p) => p.id === id);
   if (id && !old) return toast(t('emptyPost')); // 다른 곳에서 지운 글
+  // 새 글은 모두 자유게시글입니다. 예전 글을 고칠 때는 원래 분류와 후기 표를 그대로 둡니다.
+  const content = { text: draft.value.trim(), photo: null, cat: old?.cat || 'free', kind: old?.kind, review: old?.review };
   const samePhoto = !!photoUrl && photoUrl === old?.photoUrl;
   if (samePhoto) content.photo = old.photo;
   const account = me;
@@ -590,7 +569,6 @@ form.addEventListener('submit', async (e) => {
   $('send').textContent = t(editing ? 'saveEdit' : 'publish');
   if (account !== me || !saved) return;
   if (saved === 'gone') return toast(t('emptyPost'));
-  if (cat !== 'all' && cat !== content.cat) cat = 'all';
   tab = 'all';
   resetComposer();
   toast(t(id ? 'editSaved' : 'posted'));
@@ -676,8 +654,8 @@ const ACTIONS = {
 const OPEN_ACTIONS = ['menu', 'original', 'reply'];
 
 document.addEventListener('click', (e) => {
-  // 아무것도 쓰지 않고 다른 곳을 누르면 카테고리 칸을 접습니다.
-  if (!e.target.closest('.composer, #sidePost') && !isWritten() && !form.elements.cat.value) {
+  // 아무것도 쓰지 않고 다른 곳을 누르면 글 쓰는 칸을 접습니다.
+  if (!e.target.closest('.composer, #sidePost') && !isWritten()) {
     form.classList.remove('active');
     showEmojis(false);
   }
@@ -685,7 +663,6 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-soon]')) return toast(t('soon'));
   if (e.target.closest('[data-retry]')) { status = 'loading'; render(); return refresh(); }
   if (pick('shelf')) { shelf = pick('shelf'); return render(); }
-  if (pick('cat')) { cat = pick('cat'); return render(); }
   if (pick('tab')) { tab = pick('tab'); return render(); }
   if (pick('lang')) return setLanguage(pick('lang'));
 
@@ -712,7 +689,7 @@ function showQueued(match) {
   state.posts = [...state.queued.filter(match), ...state.posts].sort((a, b) => b.at - a.at || b.id - a.id);
   state.queued = state.queued.filter((p) => !match(p));
 }
-$('newPosts').addEventListener('click', () => { showQueued(view === 'explore' ? inCat : inTab); render(); });
+$('newPosts').addEventListener('click', () => { showQueued(view === 'explore' ? () => true : inTab); render(); });
 $('back').addEventListener('click', leavePost);
 $('clearViewed').addEventListener('click', () => { state.viewed = []; store.save(state); toast(t('viewedCleared')); render(); });
 
@@ -960,7 +937,6 @@ $('chatLog').addEventListener('click', (e) => {
     return toast(t('emptyPost'));
   }
   tab = 'all';
-  cat = 'all';
   if (view !== 'home') history.pushState(null, '', '#home');
   view = 'home';
   openId = null;
