@@ -8,6 +8,13 @@ if (!skip && !/^[0-9a-zA-Z]{20,64}$/.test(key)) {
 }
 require('fs').writeFileSync(__dirname + '/public/config.js', `window.KAKAO_JS_KEY = "${key}";\n`);
 
+// 커뮤니티 화면은 저장소 맨 위 community/ 폴더에 따로 있음. 배포할 때 사이트의 /community/로 복사
+const fs = require('fs'), from = __dirname + '/../community', to = __dirname + '/public/community';
+if (!fs.existsSync(from + '/index.html')) { console.error('community 폴더가 없어 멈춥니다.'); process.exit(1); }
+fs.rmSync(to, { recursive: true, force: true });
+fs.cpSync(from, to, { recursive: true });
+console.log('community 복사함');
+
 // 공개 저장소에 없는 자료 3개를 배포할 때만 DATA_URL(Vercel 환경 변수)에서 가져옵니다.
 // 하나라도 못 받으면 배포를 멈춥니다. 이때 지금 사이트는 그대로 남습니다.
 const DATA = { commute: 'COMMUTE', place: 'PLACE', hospital: 'HOSPITAL' };

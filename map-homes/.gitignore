@@ -3,3 +3,5 @@ public/config.js
 public/data/commute.js
 public/data/place.js
 public/data/hospital.js
+# 배포할 때 ../community에서 복사됨
+public/community/

@@ -362,7 +362,6 @@ aside{border:0}
 <div><button class="sub" id="skip">대학교 없이 찾기</button></div>
 <p class="fine">고른 나라에 맞춰 화면 언어와 식당, 식료품점을 보여 드려요.<br>매물 결과는 바뀌지 않아요.<br><span id="cnt"></span></p><p class="fine" id="ai" hidden>AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.</p>
 </section>
-<section class="page" id="soon" aria-labelledby="st" hidden><h2 id="st"></h2><p>커뮤니티 기능을 준비하고 있어요.</p></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
 <div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
 <div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div><small>원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있어요. 여러 개 고를 수 있어요.</small></div>
@@ -666,36 +665,41 @@ function start(){
   $('#nat').innerHTML=`<span class="face">${FLAG[n.id]?pin(n.id):'<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3.6"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>'}</span><span${FLAG[n.id]?` lang="${n.lang}"`:''}>${FLAG[n.id]?n.own:tr('나라 고르기')}</span>`;
   const f=$('#from span');f.textContent=nation?n.own:tr('고르기 (선택)');f.lang=nation?.lang||'';f.className=nation?'set':'';
   S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
-    b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;ok=1}catch{}S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();later('nation')};return b}));
+    b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;ok=1}catch{}talk(true);S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();later('nation')};return b}));
   $('#nat').onclick=$('#from').onclick=()=>S.showModal();
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
 }
 start();
-// 아래 메뉴 다섯 개. 홈=조건 고르기(첫 화면), 추천=매물 목록, 지도=지도 탭과 같은 화면, 나머지는 커뮤니티 기능이 들어올 자리
+// 아래 메뉴 네 개. 홈=조건 고르기(첫 화면), 추천=매물 목록, 지도=지도 탭과 같은 화면, 커뮤니티=따로 있는 페이지(build.js가 넣는 community/)
 const PAGES=[
   ['',tr('홈'),'<path d="M4 11.5 12 4l8 7.5M6 10v10h12V10"/>'],
-  ['search',tr('검색'),'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>'],
   ['list',tr('추천'),'<path d="M7.5 10.5 11 3.5c1.6 0 2.5 1.1 2.5 2.6v3.4h5.1a2 2 0 0 1 2 2.4l-1.3 6.9a2 2 0 0 1-2 1.7H7.5zM3.5 10.5h4v10h-4z"/>'],
   ['map',tr('지도'),'<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/>'],
-  ['chat',tr('메시지'),'<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/>']
+  ['community/',tr('커뮤니티'),'<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/>']
 ];
-$('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}"><span class="main">${i}</span><span>${name}</span></a>`}).join('');
-// 주소의 # 뒤로 화면을 정함: 없음=홈(조건 고르기), list=추천 매물 목록, map=지도, 나머지=커뮤니티
+$('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="${id.endsWith('/')?id:'#'+id}"><span class="main">${i}</span><span>${name}</span></a>`}).join('');
+$('#dock').lastChild.onclick=()=>{keep();talk()};
+// 커뮤니티의 화면 언어를 여기서 고른 나라에 맞춤. 커뮤니티에서 이미 언어를 골랐으면 나라를 새로 고를 때만 바꿈
+function talk(force){
+  if(!nation)return;
+  try{const c=JSON.parse(localStorage['gj-community.v2']||'{}')||{},l=langOf(nation.id);if(force||!c.lang)localStorage['gj-community.v2']=JSON.stringify({...c,lang:['ko','vi'].includes(l)?l:'en'})}catch{}
+}
+// 주소의 # 뒤로 화면을 정함: 없음=홈(조건 고르기), list=추천 매물 목록, map=지도
 // 주소로 바로 열거나 새로 고치면 홈부터. 그 뒤에는 조건을 고르지 않아도 추천과 지도 메뉴로 광주 전체를 볼 수 있음
 let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 // 지금 화면에 맞는 메뉴와 제목을 표시
 function dock(){
   const P=document.body.dataset.page,now=P==='map'?(onMap()?'map':'list'):P==='start'?'':P,p=PAGES.find(p=>p[0]===now);
-  $('#title').textContent=$('#st').textContent=p[1];
+  $('#title').textContent=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
 function route(){
   let h=location.hash.slice(1);const L=h==='map'||h==='list';
   if(L&&first&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}else if(L&&!asked){asked=true;tab='dong'}
   first=false;
-  const page=h&&L?'map':PAGES.find(p=>p[0]===h)?.[0]||'start';
+  const page=h&&L?'map':'start';
   document.body.dataset.page=page;
-  $('#hero').hidden=page!=='start';$('#soon').hidden=page==='start'||page==='map';
+  $('#hero').hidden=page!=='start';
   // 덮여 있는 지도와 목록은 키보드로도 못 가게 함
   ['#bar','#tabs','aside','#stage','#chat'].forEach(q=>$(q).inert=page!=='map');
   $('#bar').open&&$('#bar').close();
@@ -714,10 +718,13 @@ function result(){stale=asked=true;location.hash='list'}
 $('#run').onclick=()=>{if(!picked){$('#warn').hidden=false;return $('#uni').focus()}result()};
 $('#skip').onclick=()=>{limit=Infinity;limits();choose(null);if(!$('#run').disabled)result()};
 // 나라를 바꿔 화면 언어가 달라지면 새 언어로 다시 엶. 고른 대학과 조건은 그대로 둠
-function reopen(){
-  try{sessionStorage.keep=JSON.stringify({u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,mode,asked,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
-  location.reload();
+function reopen(){keep();location.reload()}
+// 고른 것을 적어 둠. 커뮤니티에 다녀와도 보던 화면(at)과 조건으로 돌아옴
+function keep(){
+  try{sessionStorage.keep=JSON.stringify({at:location.hash,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,mode,asked,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
 }
+// 뒤로 가기로 화면이 그대로 살아 돌아오면 적어 둔 것은 필요 없음
+addEventListener('pageshow',e=>{if(e.persisted)try{sessionStorage.removeItem('keep')}catch{}});
 try{
   const k=JSON.parse(sessionStorage.keep||'null');sessionStorage.removeItem('keep');
   if(k){
@@ -726,6 +733,7 @@ try{
     (k.extra||[]).forEach(c=>(YES[c[0]]||VAL[c[0]])&&extra.set(...c));order=k.order||'cheap';
     ['fee','dep'].forEach((q,i)=>slide(q,k.most[i]??Infinity));
     choose(U.find(u=>u.name===k.u)||null);
+    if(k.at&&!location.hash)history.replaceState(null,'',k.at);
   }
 }catch{}
 window.onhashchange=route;
