@@ -101,12 +101,27 @@ body[data-pane=list] #near{padding:0 16px 24px}
 @media (max-width:760px){.towns{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(78%,270px);margin-inline:-16px;padding-inline:16px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px}}
 #cheap .aim{margin-bottom:6px;font-size:13px;font-weight:700}
 .aim i{display:inline-block;margin-right:4px;padding:2px 9px;border-radius:11px;background:var(--text);color:#fff;font-style:normal}
+/* 조건에 더 잘 맞는 매물 */
+body[data-pane=list] #cheap li:has(.best){align-content:start}
+.best{margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:#e8f6ee;font-size:14px}
+#cheap .best b{display:block;margin:0;color:#0b7a4b;font-size:14px}
+.best p{margin:2px 0 0}
+/* 조금만 양보하면 더 좋은 집 */
+.offer{margin:4px 0 20px;padding:14px 16px;border-radius:16px;background:var(--tint)}
+.offer article{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.offer article>b{font-size:15px}
+.offer p{margin:4px 0 0;font-size:14px}
+.offer .chips{margin-top:10px}
 #cheap .off{margin-bottom:6px;color:#9a3412;font-size:13px;font-weight:700}
 #cheap .why{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:4px;font-size:13px}
 .why i{font-style:normal;color:#0b7a4b;font-weight:700}
 #cheap .rest{grid-column:1/-1}
 body[data-pane=list] #cheap .rest button{align-items:center;padding:14px;font-weight:700}
 @media (min-width:761px){
+.offer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.offer article:nth-child(2):last-child{grid-column:1/-1}
+.offer .head{grid-column:1/-1}
+.offer article{margin:0}
 body[data-pane=list] aside{border:0}
 body[data-pane=list] aside:not(:has(#sheet:not([hidden]))) #cheap{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* 매물 상세는 결과 오른쪽 칸에 */

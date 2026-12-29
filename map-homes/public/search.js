@@ -125,6 +125,7 @@ function rec(){
   }
   if(!T.length)out.push(...fixes((t,go)=>go()).slice(picks.off&&!onMap()?1:0));
   else{
+    if(picks.offers?.length&&!onMap())low.push(offerBox(picks.offers));
     askOne();
     if(!extra.has('place')||T.length>1){const g=el('div','towns');g.append(...T.slice(0,3).map(card));low.push(el('b','head',tr('추천 동네')),el('small','dim',tr`맞는 동네 ${T.length}곳 중 ${tr(ORDER[order][0])}`),g)}
   }
@@ -143,7 +144,73 @@ const fails=o=>[...adds].filter(([id,v])=>!addOK(o,id,v));
 // 안 맞는 매물 대신 보여 줄 매물: 더 바라는 점과 처음 조건에서 어긋나는 것이 가장 적은 집. 비슷하면 그 자리의 기준(가격, 거리, 바로 살기)대로
 function better(o,A,shown){
   const T=terms(),n=fails(o).length,far=h=>fails(h).length+T.filter(t=>t.bad(h)).reduce((s,t)=>s+t.w(h),0);
-  return HOMES.filter(h=>!shown.includes(h)&&!(window.male&&h.has.includes('women'))&&fails(h).length<n).map(h=>[far(h),fails(h).length,h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||A[1](a[2],b[2])||a[2].id-b[2].id)[0]?.[2];
+  return HOMES.filter(h=>!shown.includes(h)&&!(window.male&&h.has.includes('women'))&&fails(h).length<n).map(h=>[far(h),fails(h).length,h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||plainFit(a[2])-plainFit(b[2])||A[1](a[2],b[2])||a[2].id-b[2].id)[0]?.[2];
+}
+// ---- 조건에 맞아도 더 잘 맞는 매물: 세 매물을 견주어 카드에 '더 추천해요'로 적음(README '더 추천하는 까닭') ----
+// 가게까지 걷는 시간(분). 조건은 5분 안이면 모두 맞음
+const SHOPS={conv:'편의점',laundry:'빨래방',mart:'마트',pill:'약국',bank:'은행',park:'공원',gym:'헬스장',library:'도서관',study:'스터디카페'},walkTo=(o,id)=>Math.max(1,Math.round(nearest(o,SHOPS[id])*1.3/67));
+const under=(n,val,step)=>[(o,v)=>val(o),step,(o,v)=>v-val(o)>=step&&tr`${tr(n)}: 한도보다 ${won(v-val(o))} 낮아요.`],MORE=['closet','microwave'],moreOf=o=>MORE.filter(k=>yes(k,o));
+// 조건 → [값(낮을수록 잘 맞음), 이만큼은 차이가 나야 적음, 적을 말(그 집에 해당하지 않으면 빈 값), 남과 견주지 않아도 아주 잘 맞는지]
+const GRADE={
+  safe:[o=>-count(SECURE,o),1,o=>count(SECURE,o)>1&&tr('공동현관 잠금과 CCTV가 모두 있어서 보안이 더 좋아요.'),o=>count(SECURE,o)>1],
+  ...Object.fromEntries(Object.keys(SHOPS).map(id=>[id,[o=>walkTo(o,id),2,o=>tr`${tr(SHOPS[id])}까지 걸어서 약 ${walkTo(o,id)}분이라 더 가까워요.`,o=>walkTo(o,id)<=2]])),
+  full:[o=>-moreOf(o).length,1,o=>moreOf(o).length>0&&tr`풀옵션에 ${moreOf(o).map(k=>tr(YES[k][0])).join(', ')}까지 있어요.`,o=>moreOf(o).length===MORE.length],
+  sunny:[o=>o.face==='S'?0:1,1,o=>o.face==='S'&&tr('남동향이나 남서향이 아니라 정남향이에요.'),o=>o.face==='S'],
+  rent:under('월세',o=>o.rent,3),total:under('월세+관리비',cost,3),fee:under('관리비',o=>o.fee,2),dep:under('보증금',o=>o.dep,100),
+  time:[o=>tripTo(o)?.[0]??999,5,(o,v)=>v-tripTo(o)[0]>=5&&tr`학교까지 걸리는 시간이 한도보다 ${v-tripTo(o)[0]}분 짧아요.`],
+  walk:[o=>onFoot(o),5,(o,v)=>v-onFoot(o)>=5&&tr`학교까지 걸어서 가는 시간이 한도보다 ${v-onFoot(o)}분 짧아요.`],
+  areaMin:[o=>-o.area,3,o=>tr`${o.area}㎡라 더 넓어요.`],floorMin:[o=>-o.floor,2,o=>tr`${o.floor}층이라 더 높아요.`],age:[o=>-o.year,3,o=>tr`${o.year}년에 지어서 더 새 건물이에요.`],
+  stay:[o=>o.stay,2,(o,v)=>o.stay<v&&tr`${o.stay}개월만 계약할 수도 있어요.`],move:[o=>nowIn(o)?0:1,1,(o,v)=>v>today()&&nowIn(o)&&tr('기다리지 않고 바로 입주할 수 있어요.')]
+};
+// 견줄 조건 모두: 더 바라는 점, 검색 조건, 있으면 좋은 것
+function asked3(){
+  const L=new Map(adds),put=(k,v)=>L.has(k)||L.set(k,v);
+  extra.forEach((v,k)=>put(k,v));wants.forEach(k=>put(k,true));
+  if(SECURE.every(k=>L.has(k)))put('safe',true);
+  if(most.fee<Infinity)put('rent',most.fee);if(most.dep<Infinity)put('dep',most.dep);if(picked&&limit<Infinity)put('time',limit);
+  return[...L].filter(([k])=>GRADE[k]);
+}
+// 매물 → 적을 말(많아야 3개). 조건에 맞고, 세 매물 가운데 가장 앞서며, 뒤진 매물과 차이가 뚜렷할 때만
+function praise(L){
+  const m=new Map(L.map(o=>[o,[]]));
+  if(L.length>1)for(const[id,v]of asked3()){
+    const[val,step,say]=GRADE[id],V=L.map(o=>addOK(o,id,v)?val(o,v):Infinity),top=Math.min(...V);
+    if(top<Infinity&&Math.max(...V)-top>=step)L.forEach((o,i)=>{const t=V[i]===top&&m.get(o).length<3&&say(o,v);if(t)m.get(o).push(t)});
+  }
+  return m;
+}
+// 아주 잘 맞는 정도까지는 아닌 조건의 수. 매물을 바꿀 때 같은 값이면 더 잘 맞는 집을 고름
+const plainFit=o=>[...adds.keys()].filter(id=>GRADE[id]?.[3]&&!GRADE[id][3](o)).length;
+// ---- 조금만 양보하면 더 좋은 집: 숫자 한도 하나를 조금 넘기면, 조건 안의 어느 매물보다도 뚜렷하게 나은 집(README '조금만 양보하면') ----
+// 5만원, 10분, 보증금 200만원을 같은 크기로 봄. 양보는 그 안에서만, 얻는 것은 양보보다 크고 [적어도 이만큼]이어야 함
+const GIVE={money:5,fee:3,time:10,dep:200},GAIN={
+  time:[o=>tripTo(o)?.[0]??999,8,10,d=>tr`학교까지 ${d}분 덜 걸려요.`,(a,b)=>tr`지금 조건에서 가장 가까운 매물은 약 ${a}분, 이 매물은 약 ${b}분`],
+  money:[cost,4,5,d=>tr`매달 ${won(d)} 덜 내요.`,(a,b)=>tr`지금 조건에서 월세+관리비가 가장 싼 매물은 ${won(a)}, 이 매물은 ${won(b)}`],
+  dep:[o=>o.dep,100,200,d=>tr`보증금이 ${won(d)} 낮아져요.`,(a,b)=>tr`지금 조건에서 보증금이 가장 낮은 매물은 ${won(a)}, 이 매물은 ${won(b)}`]
+};
+function offers(T){
+  const all=rents(),C=terms(),out=[];if(T.off||all.length<FEW)return out;
+  for(const h of HOMES){
+    if(T.L.includes(h)||window.male&&h.has.includes('women')||fails(h).length)continue;
+    const bad=C.filter(t=>t.bad(h)),t=bad[0];if(bad.length!==1||!t.val)continue;
+    const d=t.val(h)-t.cap;if(d>GIVE[t.g])continue;
+    for(const g in GAIN){
+      if(g===t.g||g==='money'&&t.g==='fee'||g==='time'&&!picked)continue;
+      const[val,least,unit,say,than]=GAIN[g],best=Math.min(...all.map(val)),up=best-val(h),worth=up/unit-d/GIVE[t.g];
+      if(up>=least&&worth>0)out.push({h,g,worth,text:`${t.ask(d,t.val(h))} ${say(up)}`,than:than(best,val(h)),off:[t.off(h)],go:()=>t.raise(t.val(h))});
+    }
+  }
+  // 얻는 것마다 하나씩, 많아야 둘
+  out.sort((a,b)=>b.worth-a.worth||cost(a.h)-cost(b.h)||a.h.id-b.h.id);const two=[];
+  for(const x of out)if(two.length<2&&!two.some(y=>y.g===x.g||y.h===x.h))two.push(x);
+  return two;
+}
+// 제안 칸. 세 매물 바로 아래에 나옴
+function offerBox(L){
+  const d=el('section','offer');d.append(el('b','head',tr('조금만 양보하면 더 좋은 집이 있어요')));
+  L.forEach(x=>{const a=el('article'),h=x.h;a.append(el('b','',x.text),el('p','dim',x.than),el('p','',`${titleOf(h)} · ${tr`월세 ${won(h.rent)}`} · ${h.fee?tr`관리비 ${won(h.fee)}`:tr('관리비 없음')} · ${tr`보증금 ${won(h.dep)}`}`),
+    row([chip(tr('이 매물 보기'),()=>show(h)),chip(tr('이 조건으로 바꾸기'),()=>{x.go();refresh();top0()})]));d.append(a)});
+  return d;
 }
 // 검색 결과(trio)에 바꾼 매물을 넣음. was: 지금 매물 → 처음 매물
 function tailor(T){
@@ -152,6 +219,7 @@ function tailor(T){
   now.forEach((h,i)=>{const o=three[i],A=T.aim.get(o);T.was.set(h,o);if(h===o)return;
     T.aim.set(h,[tr('바꾼 매물'),A[1],A[2]]);const off=terms().filter(t=>t.bad(h)).map(t=>t.off(h));if(off.length)T.diff.set(h,off)});
   T.L=[...now,...[...(T.off?[]:three),...T.L.slice(FEW)].filter(o=>!now.includes(o))];
+  T.best=praise(now);T.offers=offers(T);T.offers.forEach(x=>T.diff.set(x.h,x.off));
 }
 // 바꾸기 전 매물과 견준 말. 같은 것은 적지 않음
 function versus(h,o){
@@ -163,10 +231,11 @@ function versus(h,o){
 }
 // 카드 아래쪽: 더 바라는 점에 맞는지, 안 맞으면 이 매물만 바꿀지 물음
 function checkCard(li,o,T){
+  const best=T.best.get(o);if(best?.length){const b=el('div','best');b.append(el('b','',tr('더 추천해요')),...best.map(t=>el('p','',t)));li.append(b)}
   const was=T.was.get(o);if(!was||!adds.size&&was===o)return;
   const d=el('div','check'),i=[...T.was.keys()].indexOf(o),bad=fails(o),good=[...adds].filter(([id,v])=>addOK(o,id,v)),go=id=>()=>{id===undefined?delete swap.to[i]:swap.to[i]=id;open=null;cheap();$('#cheap').querySelectorAll('.check')[i]?.closest('li').querySelector('button').focus({preventScroll:true})};
   const line=(cls,t,L)=>{const p=el('p',cls);p.append(el('b','',t),' '+L.join(', '));d.append(p)};
-  if(good.length)line('yes',tr('조건 충족'),good.map(([id,v])=>addName(id,v)+(id==='safe'?` (${SECURE.filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).join(', ')})`:'')));
+  if(good.length)line('yes',tr('조건 충족'),good.map(([id,v])=>addName(id,v)+(id==='safe'?` (${SECURE.filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).join(', ')})`:SHOPS[id]?` (${tr`약 ${walkTo(o,id)}분`})`:'')));
   if(bad.length)line('no',tr('충족 안 됨'),bad.map(([id,v])=>addName(id,v)));
   if(was!==o){const t=versus(o,was);if(t)d.append(el('p','dim',tr`바꾸기 전 매물보다: ${t}`))}
   if(bad.length){const h=better(o,T.aim.get(o),[...T.was].flat());
