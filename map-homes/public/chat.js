@@ -110,19 +110,16 @@ function cards(L){
   const d=el('div','cards');d.append(...talked.map((o,i)=>homeBtn(o,`${i+1}. ${tr`월세 ${won(o.rent)}`} · ${tr`보증금 ${won(o.dep)}`}`)));return d;
 }
 // 챗봇 조건이 바뀌면 목록과 지도를 다시 그림
-function refresh(){changed();strip()}
-function strip(){
-  const on=[...extra].map(([id,v])=>{const b=chip(nameOfCond(id,v)+' ×',()=>{extra.delete(id);refresh()});b.className='on';b.setAttribute('aria-label',tr`${nameOfCond(id,v)} 조건 빼기`);return b});
-  const tips=['3개월 계약','월세+관리비 45만원 이하','학교까지 걸어서 10분','공원과 헬스장 가까운 방','침대 있는 방'].map(s=>chip(tr(s),()=>hear(tr(s))));
-  $('#tips').replaceChildren(...on,chip(tr('조건 모두 보기'),menu),...tips);
-}
-// 있다/없다 조건을 모두 눌러서 고르는 칸. 검색 결과의 '조건 더 고르기'도 씀
+const refresh=()=>changed();
+// 예문: 버튼 모양이 아니라 글로만 보임(chat.css의 #chat .chips). 누르면 그대로 물어봄
+const samples=(L,go=hear)=>row(L.map(s=>chip(tr(s),()=>go(tr(s)))));
+// 있다/없다 조건을 모두 눌러서 고르는 칸. 검색 화면의 '조건 더 고르기'에서 씀
 function picker(after){
   const g={};Object.entries(YES).forEach(([id,c])=>id!=='foreign'&&id!=='passport'&&(g[c[1]]||=[]).push(id));
   const box=el('div','menu'),draw=()=>box.replaceChildren(...Object.entries(g).flatMap(([n,L])=>[el('b','',tr(n)),row(L.map(id=>chip(tr(YES[id][0]),()=>{wants.delete(id);extra.has(id)?extra.delete(id):extra.set(id,true);after(draw)},extra.has(id))))]),el('p','n',tr`맞는 매물 ${rents().length}개`));
   draw();return box;
 }
-function menu(){bot(tr('누르면 바로 걸러져요. 숫자는 적어 주세요. 예: 관리비 5만원 이하, 7평 이상, 2층 이상, 2월 입주, 6개월 계약, 베트남어 상담, 용봉동'),picker(draw=>{refresh();draw()}))}
+const help=()=>bot(tr('이렇게 적어 보세요'),samples(['월세+관리비 45만원 이하','학교까지 걸어서 10분','공원과 헬스장 가까운 방','침대 있는 방','3개월 계약']));
 const seeAll=()=>chip(tr`맞는 매물 ${rents().length}개 모두 보기`,()=>leave());
 // first: 답하기 바로 전에 할 일(적은 말을 대화에 올리기)
 function answer(o,t,first){
@@ -258,7 +255,7 @@ function hear(text,shown){
     const about=/이\s*(?:집|방|매물|곳)|여기|\bthis\b|(?:nha|phong|can) nay/.test(t),quiz=/[?？]\s*$|얼마|언제|몇|되나|돼요?\s*$|있나|있어요?\s*$|bao nhieu|khi nao/.test(t)&&!/찾|보여|추천|있는|가능한|show|find|any|\btim\b/.test(t);
     if(now&&(about||quiz)&&answer(now,t,say))return;
     if(about&&!now){say();return bot(tr('먼저 지도나 목록에서 매물을 하나 눌러 주세요.'))}
-    if(/도움|뭐\S*\s*(?:물어|검색|할\s*수)|무엇|help|what can|giup/.test(t)){say();return menu()}
+    if(/도움|뭐\S*\s*(?:물어|검색|할\s*수)|무엇|help|what can|giup/.test(t)){say();return help()}
   }
   const f=folkIn(t),r=parse(f?f.rest:text),miss=MISS.filter(m=>m[1].test(t)).map(m=>tr(m[0]));direct(t,r);
   if(/동네\s*(?:상관\s*없|아무)/.test(t)&&extra.has('place'))r.del.add('place');
@@ -288,23 +285,23 @@ async function guess(text,miss){
   const what=g?.ai?apply(g):{did:[],off:[]};g?.wants.forEach(w=>{if(!extra.has(w)){wants.add(w);what.did.push(tr`${tr(YES[w][0])} (있으면 좋음)`)}});
   if(what.did.length||what.off.length){refresh();return reply(g,what,{miss:g.unknown})}
   const lost=[...new Set([...miss,...(g?.unknown||[])])];
-  bot(lost.length?tr`${lost.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),row(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약'].map(s=>chip(tr(s),()=>hear(tr(s)))).concat(chip(tr('조건 모두 보기'),menu))));
+  bot(lost.length?tr`${lost.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']));
 }
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음
 function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}}
 // ---- 화면마다 챗봇 자리 ----
 // float: 지도 위에 뜨는 창(닫으면 동그란 버튼), side: 커뮤니티 오른쪽 칸, bar: 휴대폰 커뮤니티의 한 줄, none: 없음
 const BOT={
-  map:['지도 챗봇','지도에 나오는 매물을 말로 걸러 드려요. 매물을 연 뒤 “관리비 얼마예요?”처럼 물어봐도 돼요.','예: 침대 있고 40만원 이하',['월세+관리비 45만원 이하','학교까지 걸어서 10분','가까운 병원 어디예요?']],
-  town:['커뮤니티 챗봇','커뮤니티에 올라온 글을 찾아 드려요. 궁금한 것을 적어 주세요.','예: 보증금을 못 돌려받으면?',['계약 전에 뭘 확인해요?','보증금을 못 돌려받으면 어떻게 해요?']]
+  map:['지도 챗봇','예: 침대 있고 40만원 이하',['월세+관리비 45만원 이하','학교까지 걸어서 10분','가까운 병원 어디예요?']],
+  town:['커뮤니티 챗봇','예: 보증금을 못 돌려받으면?',['계약 전에 뭘 확인해요?','보증금을 못 돌려받으면 어떻게 해요?']]
 };
 function seat(){
   const at=here(),spot=at==='map'?'float':at==='community'?small.matches?'bar':'side':'none',w=at==='community'?'town':'map',was=chat.dataset.at;
   document.body.dataset.chat=chat.dataset.at=spot;
   if(w!==who||!was){save();who=w;talk=TALKS[w];for(const k in TALKS)TALKS[k].hidden=k!==w;line.value='';talked=[];put=null;look(false);chat.classList.toggle('on',!!talk.children.length)}
-  const[name,hello,hint,L]=BOT[w];
+  const[name,hint,L]=BOT[w];
   chat.setAttribute('aria-label',tr(name));$('#who b').textContent=$('#log .top b').textContent=tr(name);line.placeholder=tr(hint);
-  $('#hello').replaceChildren(el('p','',tr(hello)),row(L.map(s=>chip(tr(s),()=>listen(tr(s))))));
+  $('#hello').replaceChildren(el('b','',tr('이렇게 적어 보세요')),samples(L,listen));
   if(spot!==was)openLog(spot==='side');
 }
 small.addEventListener('change',()=>seat());
@@ -399,4 +396,4 @@ line.onfocus=()=>{if(logBox.hidden)openLog()};
 $('#shut').onclick=()=>{openLog(false);$('#who').focus()};$('#who').onclick=()=>{openLog(logBox.hidden);if(!logBox.hidden&&!small.matches)line.focus()};
 $('#old').onclick=()=>look($('#past').hidden);$('#fresh').onclick=fresh;
 chat.onkeydown=e=>{if(e.key==='Escape'&&chat.dataset.at!=='side'){openLog(false);$('#who').focus()}};
-strip();seat();
+seat();

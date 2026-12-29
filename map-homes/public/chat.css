@@ -13,7 +13,6 @@ body[data-chat=none] #chat{display:none}
 #log .top [aria-pressed=true]{background:#fff;color:var(--link);font-weight:700}
 #log .top #shut{width:36px;padding:0;border:0;font-size:22px}
 #hello{padding:16px;font-size:15px}
-#hello p{margin:0}
 #chat.on #hello,#chat.past :is(#hello,.talk),#chat:not(.on) .talk{display:none}
 .talk{position:relative;flex:1;min-height:0;padding:14px;overflow:auto;font-size:15px}
 /* 질문과 답 한 묶음. 접으면 질문만 한 줄로 */
@@ -60,10 +59,15 @@ body[data-chat=none] #chat{display:none}
 .say dd{margin:0}
 .say .n,.menu .n{font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}
-#tips button,.chips button{flex:none;min-height:36px;max-width:100%;padding:6px 14px;border:1px solid #8db9d8;border-radius:18px;background:#fff;font-size:14px;text-align:left;cursor:pointer}
-#tips button:hover,.chips button:hover{background:var(--up)}
-#tips .on,.chips [aria-pressed=true]{border-color:#0f1419;background:#0f1419;color:#fff;font-weight:700}
+.chips button{flex:none;min-height:36px;max-width:100%;padding:6px 14px;border:1px solid #8db9d8;border-radius:18px;background:#fff;font-size:14px;text-align:left;cursor:pointer}
+.chips button:hover{background:var(--up)}
+.chips [aria-pressed=true]{border-color:#0f1419;background:#0f1419;color:#fff;font-weight:700}
 .chips button:disabled{border-color:var(--line);color:var(--dim);cursor:default}
+/* 챗봇의 예문과 고를 답은 버튼 모양 없이 한 줄씩 글로. 많으면(대학교, 나라) 두 줄로 나눔 */
+#chat .chips{display:grid;gap:0;margin-top:6px}
+#chat .chips:has(:nth-child(7)){grid-template-columns:1fr 1fr;column-gap:16px}
+#chat .chips button{min-height:44px;padding:10px 0;border:0;border-top:1px solid #cfe0ec;border-radius:0;background:none;font-size:15px}
+#chat .chips button:enabled:hover{color:var(--link)}
 .menu{margin-top:10px}
 .menu>b{display:block;margin-top:10px}
 .cards{display:grid;gap:6px;margin-top:9px}
@@ -72,18 +76,14 @@ body[data-chat=none] #chat{display:none}
 .cards b,.cards small{display:block}
 .cards small{color:var(--dim)}
 .cards .cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--dim)}
-#tips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-#tips button{white-space:nowrap}
-body:not([data-chat=float]) #tips{display:none}
 /* 지도 위에 뜨는 창 */
 body[data-chat=float] #chat{position:fixed;right:20px;bottom:20px;width:min(390px,calc(100vw - 40px));border-radius:18px;box-shadow:0 6px 28px #0004;overflow:hidden}
 body[data-chat=float] #chat:has(#log[hidden]){width:auto;border-radius:30px;background:var(--link)}
-body[data-chat=float] #chat:has(#log[hidden]) :is(#tips,#ask2){display:none}
+body[data-chat=float] #chat:has(#log[hidden]) #ask2{display:none}
 body[data-chat=float] #who{padding:8px 20px 8px 8px;color:#fff;font-size:15px}
 body[data-chat=float] #who i{background:#fff;color:var(--link)}
 body[data-chat=float] #chat:not(:has(#log[hidden])) #who{display:none}
 body[data-chat=float] #log{height:min(480px,calc(100dvh - 260px))}
-body[data-chat=float] #tips{padding:8px 12px 0}
 body[data-chat=float] #ask2{padding:10px 12px 12px}
 /* 커뮤니티: 글은 왼쪽, 챗봇은 오른쪽 */
 body[data-page=community] :is(#bar,aside,#stage,#find),body[data-page=me] :is(#bar,aside,#stage,#find),body[data-page=start] :is(#bar,aside,#stage){display:none}
