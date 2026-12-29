@@ -82,6 +82,7 @@ const VAL={
   walk:[v=>tr`대학까지 걸어서 ${v}분 이내`,(o,v)=>!picked||onFoot(o)<=v],
   time:[v=>tr`통학 ${v}분 이내`,(o,v)=>!picked||(tripTo(o)?.[0]??999)<=v],
   talk:[v=>tr`${tr(TALK[v][0])} 상담 가능`,(o,v)=>o.talk.includes(v)],
+  nowomen:[()=>tr('여성 전용 빼기'),o=>!o.has.includes('women')],
   house:[v=>nameIn(KINDS,v),(o,v)=>kindOf(o)===v],
   place:[v=>v,(o,v)=>[o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
 };
@@ -90,14 +91,29 @@ const today=()=>{const d=new Date;return new Date(d-d.getTimezoneOffset()*6e4).t
 const extra=new Map();
 const nameOfCond=(id,v)=>YES[id]?tr(YES[id][0]):VAL[id][0](v);
 const meets=(o,skip)=>[...extra].every(([id,v])=>id===skip||(YES[id]?yes(id,o):VAL[id][1](o,v)));
-// 순서: 기본은 월세 낮은 순
+// 있으면 좋은 것(검색에서 AI가 읽음). 매물을 거르지 않고 잘 맞는 순서에만 씀
+const wants=new Set();
+// 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈
+// 통학은 5분이면 만점, 60분이면 0점. 돈은 한도(없으면 80만원)보다 쌀수록 높음. 고른 나라 말로 상담되면 3점을 더함
+function score(o){
+  const P=[],t=tripTo(o),cost=o.rent+o.fee,cap=extra.get('total')||(most.fee<Infinity?most.fee+10:80),in01=v=>Math.max(0,Math.min(1,v));
+  if(wants.size)P.push([50,[...wants].filter(id=>yes(id,o)).length/wants.size]);
+  if(t)P.push([30,in01(1-(t[0]-5)/55)]);
+  P.push([20,in01((1-cost/cap)*2)]);
+  return P.reduce((s,[w,v])=>s+w*v,0)/P.reduce((s,[w])=>s+w,0)*100+(speaks(o)?3:0);
+}
+const speaks=o=>!!nation&&nation.id!=='ALL'&&o.talk.includes(({VN:'vi',CN:'zh',UZ:'uz',NP:'ne',MN:'mn'})[nation.id]||'en');
+// 매물 카드에 적을 까닭: 있으면 좋은 것 가운데 있는 것과 없는 것
+const whyHTML=o=>wants.size?`<span class="why">${[...wants].sort((a,b)=>yes(b,o)-yes(a,o)).slice(0,6).map(id=>`<i class="${yes(id,o)?'y':'n'}">${tr(YES[id][0])}</i>`).join('')}</span>`:'';
+// 순서: 기본은 잘 맞는 순
 const ORDER={
+  fit:['잘 맞는 순',(a,b)=>score(b)-score(a)],
   cheap:['월세 낮은 순',(a,b)=>a.rent-b.rent||a.dep-b.dep],
   near:['대학에서 가까운 순',(a,b)=>onFoot(a)-onFoot(b)],
   area:['넓은 순',(a,b)=>b.area-a.area],
   fresh:['새 건물 순',(a,b)=>b.year-a.year]
 };
-let order='cheap';
+let order='fit';
 // 대학까지. 걷는 시간은 직선거리에 1.3배, 1분 67m로 어림. 20분 넘으면 그 동 행정복지센터 기준 대중교통 시간
 const onFoot=o=>picked?Math.max(1,Math.ceil(Math.hypot((o.y-picked.lat)*111000,(o.x-picked.lng)*90750)*1.3/67)):0;
 const tripTo=o=>{if(!picked)return;const w=onFoot(o),t=window.COMMUTE?.[picked.name]?.[o.code];return w<=20?[w,'도보',0,w]:t&&[t[0],t[1],t[2],0]};

@@ -4,18 +4,46 @@
 if (top === self) {
   // 주소로 바로 열거나 구글 로그인에서 돌아오면 사이트 안의 커뮤니티 화면으로 보냄
   try { sessionStorage.town = location.search + location.hash; } catch {}
-  location.replace(new URL('../#community', location.href));
+  let back = 'community';
+  try { back = sessionStorage.townBack || back; sessionStorage.removeItem('townBack'); } catch {}
+  location.replace(new URL(`../#${back}`, location.href));
 } else {
   // 구글 로그인은 안쪽 틀에서 열리지 않아 전체 창에서 엶
-  document.addEventListener('click', async (e) => {
-    if (!e.target.closest?.('#google') || !db) return;
-    e.stopImmediatePropagation();
+  // back: 로그인한 뒤 돌아갈 사이트 화면
+  const google = async (back) => {
+    sessionStorage.townBack = back;
     sessionStorage.setItem('gj-community.back', location.hash);
     const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('./', location.href).href, skipBrowserRedirect: true } });
-    if (error) return failed(error);
+    if (error) { failed(error); return false; }
     parent.keep?.();
     top.location.href = data.url;
+    return true;
+  };
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('#google') || !db) return;
+    e.stopImmediatePropagation();
+    google('community');
   }, true);
+  // 사이트의 '내 정보' 화면이 로그인 상태를 보고 바꾸는 길
+  window.account = async () => {
+    if (!db || status === 'error') return { error: true };
+    const { data } = await db.auth.getSession(), user = data.session?.user;
+    return { on: !!user, guest: !!user?.is_anonymous, mail: user?.email || '', name: state.name };
+  };
+  window.login = () => db ? google('me') : false;
+  window.rename = async (name) => {
+    if (!me || !name) return 'fail';
+    try { await server.saveName(me, name, !state.name); } catch (e) { return { 23505: 'taken', 23514: 'bad' }[e.code] || 'fail'; }
+    await refresh();
+    return 'ok';
+  };
+  window.logout = async () => {
+    const { error } = await db.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    state.viewed = [];
+    store.save(state);
+    render();
+  };
   // 챗봇은 사이트 것 하나만 씀. 여기 채팅 칸은 숨기고, 글 찾기(로그인하면 AI 답변)만 빌려줌
   // app.js가 늦게 오면 status가 브라우저의 빈 window.status라서, 끝난 상태인지 확인
   window.townReady = () => ['ready', 'error'].includes(status);
@@ -81,6 +109,7 @@ if (top === self) {
       const to = state.lang;
       if (status === 'ready') for (const { n, posts, v } of groups()) if (saved[`${to} ${n}`]?.v === v) put(posts, saved[`${to} ${n}`].items, to);
       draw();
+      if (!parent.document.hidden) parent.accountChanged?.();
       if (status === 'ready') work();
     };
     async function work() {
