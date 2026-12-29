@@ -47,7 +47,7 @@ if (top === self) {
     return h.toString(36);
   };
   function autoTranslate() {
-    const kept = 'gj-translated.v1', tried = new Map();
+    const kept = 'gj-translated.v2', tried = new Map();
     let saved = {}, busy = false, off = false;
     try { saved = JSON.parse(localStorage.getItem(kept)) || {}; } catch {}
     const parts = (p) => [[`post ${p.id}`, p], ...[...p.comments].sort((a, b) => a.id - b.id).map((c) => [`comment ${c.id}`, c])];
@@ -95,9 +95,10 @@ if (top === self) {
           if (res.status === 503 || res.status === 404) { off = true; break; } // 키가 아직 없음
           if (res.status === 429) break;
           if (!res.ok) continue;
-          const { items } = await res.json();
-          saved[`${to} ${g.n}`] = { v: g.v, items };
-          try { localStorage.setItem(kept, JSON.stringify(saved)); } catch {}
+          const { items, partial } = await res.json();
+          saved[`${to} ${g.n}`] = { v: g.v, items, partial };
+          if (partial) tried.set(`${to} ${g.n} ${g.v}`, Infinity); // 다 번역되지 않은 묶음은 다음에 들어올 때 다시
+          try { localStorage.setItem(kept, JSON.stringify(Object.fromEntries(Object.entries(saved).filter(([, x]) => !x.partial)))); } catch {}
           // 글을 쓰거나 고르는 중에 화면이 튀지 않게, 붙일 것이 있을 때만 다시 그림
           if (Object.keys(items).length && to === state.lang) render();
         }
