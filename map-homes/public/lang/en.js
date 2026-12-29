@@ -418,6 +418,8 @@ window.TEXT={
  "학교에서 가까운": "closest to campus",
  "월세가 싼": "with the lowest rent",
  "매물은 모두 시험용 예시예요.": "All listings are test examples.",
+ "번역하는 중이에요…": "Translating…",
+ "Gemini 번역: {0}": "Translated by Gemini: {0}",
  "괜찮아요": "No thanks",
  "갈아타지 않는 곳만": "Only without transfers",
  "방 구조도 고를까요?": "Want to choose a room layout?",
