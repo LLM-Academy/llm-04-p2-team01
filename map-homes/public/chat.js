@@ -251,7 +251,10 @@ async function posts(text,file){
   if(A?.posts.length){const c=el('div','cards');c.append(...A.posts.map(p=>{const b=el('button');b.type='button';b.dataset.post=p.id;b.append(el('b','',p.by),el('span','cut',p.text));return b}));d.append(c)}
   save(mineTalk);if(mineTalk==='town')keepTurn(qa,by,at);
 }
-async function openPost(id){location.hash='community';if(small.matches)openLog(false);const w=await inTown().catch(()=>{});w?.openTown(id)}
+async function openPost(id){location.hash='community';if(small.matches)openLog(false);const w=await inTown().catch(()=>{});
+  // 커뮤니티 화면이 아직 숨어 있으면 글의 자리를 잴 수 없어 엉뚱한 글이 보임. 화면이 나온 다음에 염
+  for(let i=0;i<20&&$('#town')?.hidden;i++)await new Promise(r=>setTimeout(r,20));
+  await new Promise(r=>setTimeout(r,20));w?.openTown(id)}
 // 자료가 없어 못 찾는 말. 못 알아들은 척하지 않고 알려 줌
 const SPOKEN=/(?:영|베트남|중국|우즈베?크?|우즈벡|네팔|몽골|외국|모국)어(?!\s*(?:학원|수업|공부|과외))|통역|(?:(?<!\bi (?:can )?)speaks?|speaking|\bin) (?:my language|english|vietnamese|chinese|mandarin|uzbek|nepali|mongolian)|(?:english|vietnamese|chinese|mandarin|uzbek|nepali|mongolian)[- ](?:speak\w*|spoken|ok\b)|interpreter|tieng (?:anh|viet|trung|uzbek|nepal|mong co)|phien dich/;
 // 실제 매물 글에 거의 적혀 있지 않아 자료에 넣지 않은 것: [이름, 알아듣는 말, AI가 이미 알렸는지 볼 말]
