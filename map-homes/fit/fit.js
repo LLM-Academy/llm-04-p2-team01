@@ -57,14 +57,67 @@ if (top === self) {
     const from = was, now = location.hash.slice(1);
     was = page;
     if (which && which !== 'card') shelf = which;
-    // 보던 글을 그대로 둘 때, 사이트의 다른 메뉴를 다녀왔으면 브라우저 기록의 바로 앞은 그 메뉴라서 글의 뒤로 단추가 기록을 쓰지 않게 함
-    if (page === 'community' && !again && (page === from || (!INNER[from] && !Object.values(INNER).includes(now)))) {
-      if (from && history.state?.inApp) history.replaceState({ inApp: false }, '');
-      return;
-    }
+    if (page === from && page === 'community' && !again) return listBelow();
+    if (page === 'community' && !again && !INNER[from] && !Object.values(INNER).includes(now)) return;
     history.replaceState(null, '', which === 'card' ? '#user/me' : `#${INNER[page] || 'home'}`);
     route();
+    settle();
   };
+  // 글(프로필, 대화)을 연 채 지도나 홈에 다녀오면 '바로 전 화면'이 지도라서, 뒤로 가기가 커뮤니티 밖으로 나감.
+  // 처음 열 때의 방문 기록 수(pos)보다 지금 수가 많으면 다녀온 것으로 보고, 바로 앞에 그 전에 보던 화면을 한 번 끼워 넣음
+  // len은 이 화면에 올 때마다 새로 적음. 글에서 프로필에 들어갔다 나와도 기록 수가 늘어 있기 때문
+  const inside = () => ['post', 'user', 'talk'].includes(view); // 뒤로 단추가 있는 화면
+  // 그 전에 보던 화면으로 주소를 바꿈. trail은 app.js가 적어 둔 보던 화면들
+  const toLast = () => { const to = trail.at(-1); history.replaceState(to?.id ? { inApp: false } : null, '', `#${!to ? 'home' : to.id ? `${to.view}/${to.id}` : to.view}`); };
+  const wentOut = () => history.length !== history.state?.len || history.length >= 50; // 50: 브라우저가 기록을 더 늘리지 않는 수
+  const opened = () => { if (inside() && history.state?.inApp) history.replaceState({ ...history.state, pos: history.state.pos ?? history.length, len: history.length }, ''); };
+  const listBelow = () => {
+    if (!inside() || !(history.length > history.state?.pos)) return;
+    const here = location.hash;
+    toLast();
+    history.pushState({ inApp: true }, '', here);
+    opened();
+  };
+  const leave = () => {
+    if (history.state?.inApp && !wentOut()) return history.back();
+    toLast();
+    route();
+    settle();
+  };
+  // 글에서 목록으로 돌아오면 누른 글이 누를 때와 같은 자리에 보이게 함.
+  // app.js는 스크롤 높이(px)로 되돌리는데, 사진이 아직 안 떠 목록이 짧으면 훨씬 아래 글이 보임
+  let spot = null, letGo = () => {};
+  const cardTop = (id) => document.querySelector(`.post[data-id="${id}"]`)?.getBoundingClientRect().top;
+  const mark = (id) => { letGo(); spot = { id, view, top: cardTop(id) }; };
+  const settle = () => {
+    if (view === 'post') return;
+    const at = spot;
+    spot = null;
+    if (!at || at.view !== view || at.top === undefined) return;
+    const put = () => { const now = cardTop(at.id); if (now !== undefined && Math.abs(now - at.top) >= 1) scrollBy(0, now - at.top); };
+    // 사진이 뜨며 길이가 바뀌는 동안 자리를 지키다가, 직접 움직이거나 5초가 지나면 놓음
+    const watch = new ResizeObserver(put), moves = ['wheel', 'touchstart', 'mousedown', 'keydown'];
+    letGo();
+    letGo = () => { watch.disconnect(); clearTimeout(timer); moves.forEach((m) => removeEventListener(m, letGo, true)); letGo = () => {}; };
+    const timer = setTimeout(letGo, 5000);
+    moves.forEach((m) => addEventListener(m, letGo, { capture: true, passive: true }));
+    put();
+    watch.observe(document.body);
+  };
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest?.('.post[data-id]');
+    if (card && view !== 'post') mark(Number(card.dataset.id));
+  }, true);
+  // 앞으로 가기처럼 누르지 않고 글이 열릴 때. app.js의 route보다 먼저 불림
+  addEventListener('hashchange', () => {
+    const id = /^#post\/(\d+)$/.exec(location.hash)?.[1];
+    if (id && typeof openId !== 'undefined' && view !== 'post') mark(Number(id));
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('#back')) return;
+    e.stopImmediatePropagation();
+    leave();
+  }, true);
   // 프로필 꾸미기에서 고를 대학교와, 이 브라우저의 내 정보(처음 꾸밀 때 미리 채움)
   window.siteInfo = () => {
     let uni, nation;
@@ -112,6 +165,8 @@ if (top === self) {
     b.remove();
   };
   document.addEventListener('DOMContentLoaded', () => {
+    leavePost = leave; // 연 글을 지우거나 숨겼을 때
+    addEventListener('hashchange', () => { opened(); settle(); }); // app.js의 route 다음에 불림
     // 글 목록(저장한 글 등) 위에 프로필로 돌아가는 단추
     const up = document.createElement('a');
     up.className = 'view-title back';

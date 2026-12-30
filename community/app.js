@@ -1628,7 +1628,7 @@ $('chatLog').addEventListener('click', (e) => {
   tab = 'all';
   if (view !== 'home') history.pushState(null, '', '#home');
   view = 'home';
-  openId = null;
+  openId = openUser = openTalk = null;
   render();
   const post = document.querySelector(`.post[data-id="${hit.dataset.post}"]`);
   scrollTo(0, post.getBoundingClientRect().top + scrollY - 55);
