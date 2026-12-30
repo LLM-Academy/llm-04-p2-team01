@@ -42,13 +42,15 @@ function clean(o, q) {
 const HAN = /[가-힣]/g, count = (s) => (s.match(HAN) || []).length;
 const tongue = (q) => count(q) ? 'Korean (해요체)' : /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q) || /\b(?:khong|the nao|lam sao|lam gi|o dau|bao nhieu|khi nao|tai sao|duoc|phai|tien coc|hop dong|xin phep)\b/i.test(q) ? 'Vietnamese (with diacritics)' : /[\u3400-\u9fff]/.test(q) ? 'Chinese (the same script as the message)' : 'the language of the message (not Korean)';
 const wrong = (o, q) => { const s = [].concat(o?.points || []).join(' '); return !!s && (count(q) ? !count(s) : count(s) > s.length * 0.3); };
+// 다른 언어의 답에 한글이 낱말에 붙어 나옴("nước외국인등록증")
+const glued = (o, q) => !count(q) && /\p{Script=Latin}[가-힣]|[가-힣]\p{Script=Latin}/u.test([].concat(o?.points || []).join(' '));
 module.exports = serve(async (req) => {
   if (req.method !== 'POST') throw new Stop(405, 'method');
   const { q, today } = body(req), text = typeof q === 'string' ? q.trim() : '';
   if (!text || text.length > 300 || !/^20\d\d-\d\d-\d\d$/.test(today)) throw new Stop(400, 'q');
   const ask = (left) => quick((ms) => gemini(RULE, { today, message: text, answer_language: tongue(text) }, SCHEMA, ms, false), Math.min(5000, left), left);
   const from = Date.now(); let o = await ask(14000);
-  if (wrong(o, text) && Date.now() - from < 8000) o = await ask(14000 - (Date.now() - from)); // 다른 말로 답했으면 한 번만 다시
+  if ((wrong(o, text) || glued(o, text)) && Date.now() - from < 8000) o = await ask(14000 - (Date.now() - from)).catch(() => o); // 다른 말로 답했거나 글이 깨졌으면 한 번만 다시
   if (!o || typeof o !== 'object' || wrong(o, text)) throw new Stop(502, 'shape');
   return clean(o, text);
 });
