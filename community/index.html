@@ -26,12 +26,16 @@
     <main class="feed">
       <h1 class="view-title" id="viewTitle" hidden></h1>
       <button type="button" class="view-title back" id="back" data-t-label="back" hidden><span data-icon="back"></span><b data-t="post"></b></button>
+      <div class="tabs shelf" id="noticeTabs" hidden>
+        <button type="button" class="tab" data-notice="all"><span data-t="allNotices"></span></button>
+        <button type="button" class="tab" data-notice="mention"><span data-t="mentions"></span></button>
+      </div>
       <div class="tabs shelf" id="shelf" hidden>
         <button type="button" class="tab" data-shelf="saved"><span data-t="saved"></span></button>
-        <button type="button" class="tab" data-shelf="viewed"><span data-t="viewed"></span></button>
         <button type="button" class="tab" data-shelf="liked"><span data-t="liked"></span></button>
+        <button type="button" class="tab" data-shelf="mine"><span data-t="mine"></span></button>
+        <button type="button" class="tab" data-shelf="follows"><span data-t="follows"></span></button>
       </div>
-      <button type="button" class="clear" id="clearViewed" data-t="clearViewed" hidden></button>
 
       <section class="profile" id="profileCard" data-t-label="myProfile" hidden>
         <div class="profile-top">
@@ -69,38 +73,29 @@
           <div class="composer-body">
             <textarea id="draft" rows="1" maxlength="1000" data-t-hint="draft" data-t-label="draftLabel"></textarea>
             <div class="extra">
-              <div class="chips" role="group" data-t-label="category">
-                <label class="chip"><input type="radio" name="cat" value="home" required><span data-t="catHome"></span></label>
-                <label class="chip"><input type="radio" name="cat" value="life"><span data-t="catLife"></span></label>
-                <label class="chip"><input type="radio" name="cat" value="free"><span data-t="catFree"></span></label>
-                <button type="button" class="cancel" id="cancelPost" data-t="cancel"></button>
-              </div>
-              <fieldset class="chips" id="kindBox" hidden disabled data-t-label="kind">
-                <label class="chip"><input type="radio" name="kind" value="review" required><span data-t="review"></span></label>
-                <label class="chip"><input type="radio" name="kind" value="ask"><span data-t="question"></span></label>
-              </fieldset>
-              <fieldset class="review-form" id="reviewBox" hidden disabled data-t-label="reviewForm">
-                <p data-t="reviewNote"></p>
-                <label><span data-t="areaReq"></span><select name="area" required></select></label>
-                <label><span data-t="typeReq"></span><select name="type" required></select></label>
-                <label><span data-t="rentIn"></span><input name="rent" type="number" min="0" max="9999" inputmode="numeric"></label>
-                <label><span data-t="depositIn"></span><input name="deposit" type="number" min="0" max="99999" inputmode="numeric"></label>
-                <label><span data-t="howIn"></span><select name="how"></select></label>
-                <label><span data-t="yearIn"></span><input name="year" type="number" min="2000" inputmode="numeric"></label>
-                <label class="full"><span data-t="good"></span><textarea name="good" rows="2" maxlength="300"></textarea></label>
-                <label class="full"><span data-t="bad"></span><textarea name="bad" rows="2" maxlength="300"></textarea></label>
-              </fieldset>
+              <button type="button" class="cancel" id="cancelPost" data-t="cancel"></button>
             </div>
             <div class="preview" id="preview" hidden>
               <img data-t-alt="photoPreview">
               <button type="button" id="removePhoto" data-t-label="removePhoto" data-icon="x"></button>
+            </div>
+            <div class="poll-maker" id="pollBox" role="group" data-t-label="poll" hidden>
+              <div id="pollOptions"></div>
+              <fieldset class="poll-time">
+                <legend data-t="pollTime"></legend>
+                <label><span data-t="pollDays"></span><select id="pollDays"></select></label>
+                <label><span data-t="pollHours"></span><select id="pollHours"></select></label>
+                <label><span data-t="pollMinutes"></span><select id="pollMinutes"></select></label>
+              </fieldset>
+              <button type="button" class="poll-drop" id="dropPoll" data-t="dropPoll"></button>
+              <input type="file" id="pollPhoto" accept="image/*" hidden>
             </div>
             <div class="emojis" id="emojiBox" hidden></div>
             <div class="composer-bar">
               <input type="file" id="photo" accept="image/*" hidden>
               <button type="button" class="tool" id="pickPhoto" data-t-label="photo" data-icon="image"></button>
               <button type="button" class="tool" data-soon data-t-label="gif" data-icon="gif"></button>
-              <button type="button" class="tool" data-soon data-t-label="poll" data-icon="poll"></button>
+              <button type="button" class="tool" id="pickPoll" aria-expanded="false" data-t-label="poll" data-icon="poll"></button>
               <button type="button" class="tool" id="pickEmoji" aria-expanded="false" data-t-label="emoji" data-icon="smile"></button>
               <button type="button" class="tool" data-soon data-t-label="schedule" data-icon="schedule"></button>
               <button type="button" class="tool" data-soon data-t-label="place" data-icon="pin"></button>
@@ -113,12 +108,6 @@
       </div>
       <button type="button" class="new-posts" id="newPosts"></button>
 
-      <div class="chips filter" id="filter" role="group" data-t-label="byCategory">
-        <button type="button" class="chip" data-cat="all"><span data-t="all"></span></button>
-        <button type="button" class="chip" data-cat="home"><span data-t="catHome"></span></button>
-        <button type="button" class="chip" data-cat="life"><span data-t="catLife"></span></button>
-        <button type="button" class="chip" data-cat="free"><span data-t="catFree"></span></button>
-      </div>
       <section id="posts" data-t-label="posts"></section>
 
       <section class="comments" id="comments" data-t-label="comments" hidden>

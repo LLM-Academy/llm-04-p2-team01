@@ -2,6 +2,7 @@
 //   POST {q, today}  →  {lang, uni, rent, dep, total, ..., must, want, unknown}. 금액은 만원
 // 회원 정보(나라, 대학교 등)는 보내지 않음. 화면이 뒤에 합침
 const { Stop, gemini, S, body, serve } = require('./_gemini.js');
+const member = require('./_member.js');
 // public/data/universities.js와 같은 이름
 const UNI = ['전남대학교', '서영대학교', '호남대학교', '광주대학교', '송원대학교', '광주여자대학교', '조선대학교', '남부대학교', '조선이공대학교', '동강대학교', '광주과학기술원', '광신대학교', '호남신학대학교', '광주보건대학교', '광주교육대학교'];
 // public/room.js의 YES와 같은 이름. 조건을 더하면 두 곳을 같이 고침
@@ -106,6 +107,7 @@ module.exports = serve(async (req) => {
   if (req.method !== 'POST') throw new Stop(405, 'method');
   const { q, today } = body(req), text = typeof q === 'string' ? q.trim() : '';
   if (!text || text.length > 300 || !/^20\d\d-\d\d-\d\d$/.test(today)) throw new Stop(400, 'q');
+  await member(req); // 로그인한 사람만
   const o = await quick((ms) => gemini(RULE, { today, message: text }, SCHEMA, ms, false));
   if (!o || typeof o !== 'object') throw new Stop(502, 'shape');
   return clean(o, text);

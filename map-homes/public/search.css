@@ -1,11 +1,12 @@
-/* 검색 첫 화면(data-page=start)과 결과(data-pane=list), 내 정보(#me) */
+/* 검색 첫 화면(data-page=start)과 결과(data-pane=list), 프로필(#me) */
 #find{grid-area:find;z-index:45;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
-body[data-pane=map]:not([data-page=start]) #find{display:none}
 /* 대학교를 정하지 않았으면 검색창은 내 정보로 가는 안내만 보여 줌 */
 #want:read-only{cursor:pointer}
 #want:read-only::placeholder{color:var(--text)}
-body[data-pane=list] #filter{display:none!important}
 #seek{position:relative;max-width:760px}
+body[data-page=map] #find{display:flex;align-items:center;gap:8px}
+body[data-page=map] #seek{flex:1}
+body[data-pane=map]:not([data-page=start]) #find{display:none}
 #want{display:block;width:100%;height:48px;padding:11px 60px 11px 20px;border:2px solid var(--text);border-radius:24px;background:#fff;font:inherit;font-size:16px;line-height:22px;resize:none}
 #want::placeholder{color:var(--dim)}
 #want:placeholder-shown,body:not([data-page=start]) #want:not(:focus){white-space:nowrap;overflow:hidden}
@@ -21,16 +22,18 @@ body:not([data-page=start]) #seek button{box-shadow:0 0 0 5px #fff}
 #seek.fill .put{display:block}
 @media (hover:none),(pointer:coarse){#ghost .rest{pointer-events:auto;cursor:pointer}}
 body[data-page=start] #ghost{top:18px;right:70px;height:68px;font-size:17px;line-height:1.5}
-body:not([data-page=start]) #find .lead{display:none}
+body:not([data-page=start]) #find :is(.lead,#mine){display:none}
 .dim{color:var(--dim)}
 /* 첫 화면 */
-body[data-page=start] #find{grid-row:2/-1;grid-column:2/-1;padding:clamp(20px,7vh,72px) 20px 28px;border:0;overflow:auto}
+body[data-page=start] #find{grid-row:1/-1;grid-column:2/-1;padding:clamp(20px,7vh,72px) 20px 28px;border:0;overflow:auto}
 body[data-page=start] #find>*{width:min(100%,640px);max-width:none;margin-inline:auto}
 .lead h2{margin:0;font-size:28px;font-weight:800;line-height:1.3}
 .lead p{margin:6px 0 16px;color:var(--dim)}
 body[data-page=start] #want{height:104px;padding:16px 68px 16px 20px;border-radius:22px;font-size:17px;line-height:1.5}
 body[data-page=start] #want:placeholder-shown{white-space:pre-wrap}
 body[data-page=start] #seek button{right:12px;bottom:12px;width:46px;height:46px}
+#mine{margin-top:22px;font-size:14px}
+#mine p{margin:0}
 .lines{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
 .line{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 16px;border:0;background:none;font-size:15px;cursor:pointer}
 .line+.line{border-top:1px solid var(--line)}
@@ -113,13 +116,16 @@ body[data-pane=list] aside:not(:has(#sheet:not([hidden]))) #cheap{grid-template-
 body[data-pane=list] aside #sheet{left:auto;width:460px;border-left:1px solid var(--line)}
 body[data-pane=list] aside:has(#sheet:not([hidden])) #roll{margin-right:460px}
 }
-/* 내 정보 */
+/* 프로필 */
 #me .wrap{width:min(100%,600px);margin:0 auto;padding:24px 20px 40px}
 #me section{margin-bottom:28px}
 #me h2{margin:0;font-size:19px;font-weight:800}
 #me p{margin:4px 0 0}
 #me .fine{color:var(--dim);font-size:13px}
 #account{margin-top:8px}
+#me a.line{color:var(--text);text-decoration:none}
+#me .line+.line{border-top:1px solid var(--line)}
+#me :is(a,button).line:hover{background:var(--up)}
 .btn,.google{min-height:42px;padding:8px 18px;border:1px solid #8b98a5;border-radius:21px;background:#fff;font-weight:700;cursor:pointer}
 .google{display:flex;align-items:center;gap:10px;margin-top:10px}
 :is(.btn,.google):hover{background:var(--up)}
@@ -141,8 +147,7 @@ body[data-pane=list] #bar:not([open]){display:none}
 #back span{position:absolute;clip-path:inset(50%)}
 #bar[open]>*{flex:none}
 .lead h2{font-size:24px}
-body[data-page=start] #find{grid-area:2/1/-2/2;padding:20px 16px 24px}
-.page{grid-area:2/1/-2/2}
+body[data-page=start] #find{grid-area:1/1/-2/2;padding:20px 16px 24px}
 #find{padding:8px 12px}
 }
 /* 질문의 답 */
