@@ -1,0 +1,184 @@
+'use strict';
+
+const COLORS = ['#8a3b4f', '#2f6b57', '#3d5a94', '#7a5a1e', '#6a4694', '#9a4a2c', '#4a5f6b'];
+const colorOf = (id) => COLORS[[...String(id)].reduce((sum, c) => sum + c.codePointAt(0), 0) % COLORS.length];
+
+// 이 브라우저에만 두는 것: 언어
+const store = {
+  key: 'gj-community.v2',
+  load() {
+    try {
+      const { lang } = JSON.parse(localStorage.getItem(this.key)) || {};
+      return { lang };
+    } catch { /* 읽을 수 없으면 처음 상태로 시작합니다. */ }
+    return { lang: '' };
+  },
+  save({ lang }) {
+    try { localStorage.setItem(this.key, JSON.stringify({ lang })); } catch { /* 저장하지 못해도 화면은 계속 씁니다. */ }
+  },
+};
+
+// 나머지는 서버(Supabase)에 저장합니다. 권한은 supabase/schema.sql에서 정합니다.
+const db = SUPABASE.url && SUPABASE.key ? supabase.createClient(SUPABASE.url, SUPABASE.key, { auth: { flowType: 'pkce' } }) : null;
+const photos = db && db.storage.from('photos');
+
+const POST_COLUMNS = '*,author:profiles!posts_author_id_fkey(name),comments(*,author:profiles!comments_author_id_fkey(name))';
+
+async function ask(request) {
+  const { data, error } = await request;
+  if (error) throw error;
+  return data;
+}
+
+const person = (row, me) => ({
+  id: row.id,
+  author: row.author_id,
+  mine: !!me && row.author_id === me,
+  sample: !!row.sample,
+  name: row.sample ? row.sample.name : row.author.name,
+  color: colorOf(row.author_id || row.sample.name),
+  at: Date.parse(row.created_at),
+  text: row.body,
+  lang: row.lang,
+  translated: row.translated,
+});
+
+// result: poll_results()가 준 값. 투표하지 않았고 끝나지도 않았으면 counts는 null입니다.
+function toPoll(row, result) {
+  return {
+    options: row.poll.map((text, i) => ({ text, photo: row.poll_photos?.[i] && photos.getPublicUrl(row.poll_photos[i]).data.publicUrl })),
+    files: (row.poll_photos || []).filter(Boolean),
+    ends: Date.parse(row.created_at) + row.poll_minutes * 60000,
+    known: !!result, total: result?.total || 0, mine: result?.mine || null, closed: !!result?.closed, counts: result?.counts || null,
+  };
+}
+
+function toPost(row, me, marks, polls) {
+  const marked = (kind) => marks.some((m) => m.post_id === row.id && m.kind === kind);
+  return {
+    ...person(row, me),
+    cat: row.cat,
+    kind: row.kind,
+    paper: row.sample?.paper,
+    review: row.kind === 'review' ? {
+      area: row.sample ? row.sample.area : `${row.gu} ${row.dong}`,
+      type: row.home_type, rent: row.rent, deposit: row.deposit, how: row.found_by, year: row.lived_year, good: row.good, bad: row.bad,
+    } : null,
+    photo: row.photo,
+    photoUrl: row.photo && photos.getPublicUrl(row.photo).data.publicUrl,
+    poll: row.poll ? toPoll(row, polls.find((x) => x.post_id === row.id)) : null,
+    comments: row.comments.map((c) => person(c, me)).sort((a, b) => a.at - b.at),
+    repost: row.repost_count,
+    like: row.like_count,
+    liked: marked('like'),
+    saved: marked('save'),
+    repostd: marked('repost'),
+    hidden: marked('hide'),
+    edited: !!row.edited_at,
+  };
+}
+
+function toRow({ text, photo, cat, kind, review }) {
+  const number = (value) => (value || value === 0 ? Number(value) : null);
+  const [gu, dong] = review ? review.area.split(' ') : [null, null];
+  return {
+    cat, kind: kind || null, body: text, photo, gu, dong,
+    home_type: review?.type || null, rent: number(review?.rent), deposit: number(review?.deposit),
+    found_by: review?.how || null, lived_year: number(review?.year), good: review?.good || null, bad: review?.bad || null,
+  };
+}
+
+// 있으면 좋지만 없어도 글은 보여 줘야 하는 것. 실패하면 빈 값으로 둡니다.
+const optional = (request, empty) => ask(request).catch((error) => { console.error(error); return empty; });
+const newName = (me) => `${me}/${crypto.randomUUID()}.jpg`;
+
+const server = {
+  // 로그인 없이 쓰는 사람에게 이 브라우저에서만 쓰는 익명 계정을 만듭니다. Supabase에서 Anonymous sign-ins를 켜야 합니다.
+  async joinAsGuest() {
+    const { data, error } = await db.auth.signInAnonymously();
+    if (error) throw error;
+    return data.user.id;
+  },
+  // 최근 글 300개를 가져옵니다. 글이 더 많아지면 나눠 불러오는 방식으로 바꿉니다.
+  async load(me) {
+    const [rows, marks, profile, follows, followed] = await Promise.all([
+      ask(db.from('posts').select(POST_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(300)),
+      me ? ask(db.from('post_marks').select('post_id,kind').order('created_at', { ascending: false })) : [],
+      me ? ask(db.from('profiles').select('name').eq('id', me).maybeSingle()) : null,
+      me ? optional(db.from('follows').select('id:followee_id,person:profiles!follows_followee_id_fkey(name)').order('created_at', { ascending: false }), []) : [],
+      me ? optional(db.rpc('followed_posts').select(POST_COLUMNS), []) : [],
+    ]);
+    // 최근 300개에 없는, 팔로우한 사람의 예전 글(extra)은 팔로잉 탭에만 보입니다.
+    const known = new Set(rows.map((row) => row.id));
+    const older = followed.filter((row) => !known.has(row.id));
+    const withPoll = [...rows, ...older].filter((row) => row.poll).map((row) => row.id);
+    const polls = withPoll.length ? await optional(db.rpc('poll_results', { ids: withPoll }), []) : [];
+    return {
+      posts: [...rows.map((row) => toPost(row, me, marks, polls)), ...older.map((row) => ({ ...toPost(row, me, marks, polls), extra: true }))],
+      name: profile?.name || '',
+      follows: follows.map((f) => ({ id: f.id, name: f.person.name, color: colorOf(f.id) })),
+    };
+  },
+  async saveName(me, name, isNew) {
+    if (isNew) {
+      const { error } = await db.from('profiles').insert({ name });
+      if (!error) return;
+      if (!error.message.includes('profiles_pkey')) throw error; // 다른 탭에서 먼저 정했으면 아래에서 바꿉니다.
+    }
+    await ask(db.from('profiles').update({ name }).eq('id', me));
+  },
+  // 저장한 글의 번호를 돌려줍니다. 고칠 글이 이미 지워졌으면 undefined입니다.
+  // poll: 새 글에 넣을 투표 { options: [{ text, photo: 사진 파일이나 null }], minutes }. 올린 뒤에는 고칠 수 없습니다.
+  async savePost(me, content, id, newPhoto, poll) {
+    let { photo } = content;
+    const added = []; // 이번에 올린 사진. 글을 저장하지 못하면 지웁니다.
+    const upload = async (file) => {
+      const name = newName(me);
+      await ask(photos.upload(name, file, { contentType: 'image/jpeg' }));
+      added.push(name);
+      return name;
+    };
+    try {
+      if (newPhoto) photo = await upload(newPhoto);
+      const row = toRow({ ...content, photo });
+      if (poll) {
+        const names = [];
+        for (const option of poll.options) names.push(option.photo ? await upload(option.photo) : null);
+        Object.assign(row, { poll: poll.options.map((option) => option.text), poll_photos: names.some(Boolean) ? names : null, poll_minutes: poll.minutes });
+      }
+      const saved = await ask(id ? db.from('posts').update(row).eq('id', id).select('id') : db.from('posts').insert(row).select('id'));
+      if (!saved.length) added.forEach(this.removePhoto);
+      return saved[0]?.id;
+    } catch (error) {
+      added.forEach(this.removePhoto);
+      throw error;
+    }
+  },
+  removePost: (id) => ask(db.from('posts').delete().eq('id', id)),
+  // 사진 파일을 지우지 못해도 글 처리는 끝난 것이므로 오류로 보지 않습니다.
+  removePhoto: (photo) => photos.remove([photo]).catch(() => {}),
+  mark: (me, id, kind, on) => ask(on
+    ? db.from('post_marks').upsert({ post_id: id, kind }, { onConflict: 'user_id,post_id,kind', ignoreDuplicates: true })
+    : db.from('post_marks').delete().match({ user_id: me, post_id: id, kind })),
+  showHidden: (me) => ask(db.from('post_marks').delete().match({ user_id: me, kind: 'hide' })),
+  async report(id, reason) {
+    const { error } = await db.from('reports').insert({ post_id: id, reason });
+    if (error && error.code !== '23505') throw error; // 이미 신고한 글
+  },
+  // done, already(이미 투표함), closed(끝난 투표)
+  vote: (post, pick) => ask(db.rpc('vote', { post, pick })),
+  follow: (me, id, on) => ask(on
+    ? db.from('follows').upsert({ followee_id: id }, { onConflict: 'follower_id,followee_id', ignoreDuplicates: true })
+    : db.from('follows').delete().match({ follower_id: me, followee_id: id })),
+  addComment: async (id, body) => (await ask(db.from('comments').insert({ post_id: id, body }).select('id')))[0].id,
+  removeComment: (id) => ask(db.from('comments').delete().eq('id', id)),
+  // AI 답변: { answer, posts: 근거가 된 글 번호 }. 오류의 context.status가 429면 오늘 횟수를 다 쓴 것입니다.
+  answer: (question, file) => ask(db.functions.invoke('ai', { body: { question, file }, signal: AbortSignal.timeout(110000) })),
+  // 게시글 검색의 지난 세션. Google로 로그인한 계정만 씁니다(supabase/social.sql).
+  chats: () => ask(db.from('chat_sessions').select('id,title,turns,asked_at,pinned').order('asked_at', { ascending: false })),
+  addTurn: (chat, turn) => ask(db.rpc('add_chat_turn', { chat, turn })),
+  pinChat: (chat, pin) => ask(db.rpc('pin_chat', { chat, pin })),
+  removeChat: (id) => ask(db.from('chat_sessions').delete().eq('id', id)),
+  // kind: post 또는 comment. 번역은 서버가 글에 저장합니다.
+  translate: (kind, id) => ask(db.functions.invoke('ai', { body: { [kind]: id }, signal: AbortSignal.timeout(110000) })),
+};

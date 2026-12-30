@@ -1,0 +1,25 @@
+/* 커뮤니티를 지도 사이트와 같은 모양으로 맞춤. 왼쪽(아래) 메뉴는 사이트 것 하나만 둠 */
+html { scrollbar-gutter: auto; }
+body { font-family: 'Be Vietnam Pro', 'Noto Sans KR', sans-serif; font-weight: 500; word-break: keep-all; }
+/* 커뮤니티 메뉴와 화면 제목은 사이트 메뉴와 겹쳐 숨김. 글쓰기 단추도 맨 위 글쓰기 칸과 겹쳐 숨김 */
+body .side, #switchLang, .settings, body:not([data-view="notifications"]) #viewTitle { display: none; }
+body[data-view="notifications"] #viewTitle { position: static; padding-bottom: 6px; border-bottom: 0; }
+#toProfile { color: var(--text); text-decoration: none; }
+body:not([data-view="bookmarks"]) #toProfile { display: none; }
+body .layout { grid-template-columns: minmax(0, 1fr); max-width: none; }
+body .feed { min-height: 100dvh; padding-bottom: 80px; border-left: 0; }
+/* 알림은 넓은 화면에서 가운데 한 줄로 좁힘 */
+@media (min-width: 601px) {
+  body[data-view="notifications"] .feed { width: 100%; max-width: 600px; margin-inline: auto; border-inline: 1px solid var(--line); }
+}
+/* 챗봇은 사이트 것 하나만 씀 */
+body .chat, body .chat-open { display: none; }
+body.asking .feed { display: block; }
+@media (max-width: 1000px) {
+  body .layout { grid-template-columns: minmax(0, 1fr); }
+  body .feed { border: 0; }
+}
+@media (max-width: 760px) {
+  body .layout { display: block; padding-bottom: 0; }
+  body .toast { bottom: 84px; }
+}
