@@ -47,17 +47,18 @@ if (top === self) {
   // 챗봇은 사이트 것 하나만 씀. 여기 채팅 칸은 숨기고, 글 찾기(로그인하면 AI 답변)만 빌려줌
   // app.js가 늦게 오면 status가 브라우저의 빈 window.status라서, 끝난 상태인지 확인
   window.townReady = () => ['ready', 'error'].includes(status);
-  // ai: AI 답변도 쓸지. 돌려주는 값: 안내 글(notes)과 찾은 글(posts)
-  window.askTown = async (text, ai) => {
+  // ai: AI 답변도 쓸지. given: 동네 추천이 이미 찾은 글 {answer, posts}. 돌려주는 값: 안내 글(notes)과 찾은 글(posts)
+  window.askTown = async (text, ai, given) => {
     const box = document.createElement('template');
     const member = !!me && !(typeof guest !== 'undefined' && guest);
     if (status === 'error') return null;
-    box.innerHTML = ai && member ? await aiResult(text) : wordResult(text, ai && db ? 'aiLogin' : '');
+    box.innerHTML = given ? await aiResult(text, given) : ai && member ? await aiResult(text) : wordResult(text, ai && db ? 'aiLogin' : '');
     return {
       notes: [...box.content.querySelectorAll('p')].map((p) => p.textContent),
       posts: [...box.content.querySelectorAll('.hit')].map((b) => ({ id: b.dataset.post, by: `${b.querySelector('b').textContent} · ${b.querySelector('small').textContent}`, text: b.querySelector('.hit-text').textContent })),
     };
   };
+  window.loginTown = () => { if (!me || (typeof guest !== 'undefined' && guest)) showDialog('login'); };
   // 찾은 글로 가기: 원래 채팅 칸의 글 버튼을 누른 것과 같게
   window.openTown = (id) => {
     const b = document.createElement('button');
@@ -78,7 +79,9 @@ if (top === self) {
     // 후기에 짝지은 매물이 있으면(사이트의 data/review.js) 그 매물로 가는 버튼을 붙임
     const HOME = Object.fromEntries(Object.entries(parent.REVIEW || {}).map(([home, r]) => [r.post, home])), post = postHtml;
     const go = { ko: '이 후기의 집 보기 (예시 매물)', vi: 'Xem phòng này (phòng ví dụ)', en: 'See this home (example listing)' };
-    postHtml = (p) => HOME[p.id] ? post(p).replace('</dl></div>', `</dl><button type="button" class="btn-line to-home" data-home="${HOME[p.id]}">${go[state.lang] || go.ko}</button></div>`) : post(p);
+    // 남성이면 여성 전용 매물로 가는 버튼은 붙이지 않음
+    const shown = (id) => { const o = (parent.HOMES || []).find((o) => o.id === +id); return !!o && !(parent.sex === 'm' && o.has.includes('women')); };
+    postHtml = (p) => HOME[p.id] && shown(HOME[p.id]) ? post(p).replace('</dl></div>', `</dl><button type="button" class="btn-line to-home" data-home="${HOME[p.id]}">${go[state.lang] || go.ko}</button></div>`) : post(p);
     document.addEventListener('click', (e) => {
       const b = e.target.closest?.('.to-home');
       if (!b) return;
@@ -94,6 +97,7 @@ if (top === self) {
       if (!parent.document.hidden) parent.accountChanged?.();
     };
     ICONS.home = '<rect x="3" y="4" width="18" height="6.5" rx="2"/><rect x="3" y="13.5" width="18" height="6.5" rx="2"/>';
+    window.redraw = () => render(); // 내 정보의 성별이 바뀌면 사이트가 부름
     render();
   });
 }

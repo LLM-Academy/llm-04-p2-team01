@@ -899,9 +899,9 @@ const wordResult = (text, why) => {
   return `${why ? `<p>${t(why)}</p>` : ''}<p>${found.length ? t('found', found.length) : t('notFound')}</p>${found.map(hitHtml).join('')}<p class="note">${t('notAi')}</p>`;
 };
 
-async function aiResult(text) {
+async function aiResult(text, given) { // given: 이미 찾아 둔 답과 글. 있으면 AI를 다시 쓰지 않습니다.
   try {
-    const { answer, posts } = await server.answer(text);
+    const { answer, posts } = given || await server.answer(text);
     if (!posts.length) return `<p>${t('aiNone')}</p>`;
     const pick = () => posts.map((id) => [...state.queued, ...state.posts].find((p) => p.id === id && visible(p))).filter(Boolean);
     if (pick().length < posts.length) await refresh(true); // 화면에 아직 없는 새 글

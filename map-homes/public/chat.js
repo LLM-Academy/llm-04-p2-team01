@@ -1,4 +1,4 @@
-// 챗봇 두 개(지도, 커뮤니티). 정해 둔 말(room.js)은 여기서 바로 읽고, 지도에서 못 읽은 말은 AI(search.js의 understand)에 물어봄. 맨 아래에 자동 번역
+// 챗봇 두 개(지도, 커뮤니티). 정해 둔 말(room.js)은 여기서 바로 읽고, 지도에서 못 읽은 말은 AI(search.js의 understand)에, 매물 자료에 없는 바람은 커뮤니티 글(story.js)에 물어봄. 맨 아래에 자동 번역
 const plain=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').normalize('NFC');
 const MONEY='(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d,]*\\d|\\s*(?:개월|개|평|층|분|년|월|일|인|번|min|month|m2|m²|㎡|phut|thang|year|people|nguoi)|(?<=\\d{3})\\s*m\\b)\\s*(만|k\\b|m\\b|nghin|million|trieu)?\\s*(?:원|won)?';
 const toMan=(n,u)=>{n=+n.replace(/,/g,'');return u==='만'?n:u==='k'||u==='nghin'?n/10:u?n*100:n>=10000?n/10000:n};
@@ -105,6 +105,8 @@ function leave(place,o){
   asked=true;if(place&&!extra.has('place'))extra.set('place',put=place);window.sought=true;refresh();save();location.hash='list';if(o)setTimeout(()=>show(o));
 }
 function homeBtn(o,head){const b=el('button'),t=tripTo(o);b.type='button';b.dataset.home=o.id;b.append(el('b','',head),el('small','',`${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}`+(t?` · ${tr(t[1])} ${tr`${t[0]}분`}`:'')));return b}
+// 지난 대화에 남은 매물 버튼 가운데 남성에게 보여 주면 안 되는 것(여성 전용)을 감춤
+function veil(){for(const k in TALKS)TALKS[k].querySelectorAll('[data-home]').forEach(b=>{const o=(window.HOMES||[]).find(o=>o.id===+b.dataset.home);b.hidden=!!o&&window.sex==='m'&&o.has.includes('women')})}
 function cards(L){
   talked=L.slice(0,3);if(!talked.length)return;
   const d=el('div','cards');d.append(...talked.map((o,i)=>homeBtn(o,`${i+1}. ${tr`월세 ${won(o.rent)}`} · ${tr`보증금 ${won(o.dep)}`}`)));return d;
@@ -154,16 +156,18 @@ function folkIn(t){
 function folk(id,go,see){
   if(!id)return{lines:[tr('어느 나라 사람이 많은 동네가 궁금하세요?')],chips:row(Object.entries(FROM).map(([k,[n]])=>chip(tr(n),()=>go(k,tr(n)))))};
   const{dong,gu}=NATION[id],n=tr(FROM[id][0]),list=L=>L.map(([d,c])=>tr`${d} ${c.toLocaleString()}명`).join(', '),top=dong.slice(0,3),
-    L=top.map(([d])=>[d,(window.HOMES||[]).filter(o=>o.p[3]===d).length]).filter(d=>d[1]);
+    L=top.map(([d])=>[d,(window.HOMES||[]).filter(o=>o.p[3]===d&&!barred(o)).length]).filter(d=>d[1]);
   return{lines:[tr`${n} 사람이 많은 구: ${list(gu.slice(0,3))}`,tr`광산구 안에서는: ${list(top)}`,tr('동별 자료는 광산구만 공개돼 있어요. 유학생만이 아니라 등록외국인 전체이고, 추천 순서에는 쓰지 않아요.')],chips:L.length?row(L.map(([d])=>chip(tr`${d} 매물 보기`,()=>see(d)))):null}}
 function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n));folkSay(k)},d=>{freeze();leave(d)});bot(...f.lines.map((s,i)=>i===2?el('p','n',s):s),f.chips)}
 // 읽은 조건을 화면에 반영. did: 더한 조건, off: 뺀 조건
 function apply(r){
   const did=[],off=[];
-  if(r.reset){extra.clear();wants.clear();order='fit';limit=Infinity;forms.clear();limits();kinds();slide('fee',Infinity);slide('dep',Infinity);off.push(tr('모든 조건'))}
+  if(r.reset){session='';extra.clear();wants.clear();feels.clear();adds.clear();tale=null;order='fit';limit=Infinity;forms.clear();limits();kinds();slide('fee',Infinity);slide('dep',Infinity);off.push(tr('모든 조건'))}
   if(r.uni&&r.uni!==picked){pick(r.uni);did.push(nick(r.uni))}else if(r.uni)did.push(nick(r.uni));
   if(r.forms){forms.clear();r.forms.forEach(f=>forms.add(f));kinds();forms.size?FORMS.forEach(f=>forms.has(f[0])&&did.push(f[1])):off.push(tr('방 구조'))}
   [['fee','월세'],['dep','보증금']].forEach(([k,n])=>{if(r[k]===undefined)return;slide(k,r[k]);r[k]<Infinity?did.push(k==='fee'?tr`월세 ${won(r[k])} 이하`:tr`보증금 ${won(r[k])} 이하`):off.push(tr(n))});
+  // 통학 시간은 하나만 둠: 새로 말한 것이 앞의 것을 대신함
+  if(r.set.has('time'))limit=Infinity,limits();else if(r.limit!==undefined)extra.delete('time');
   if(r.limit!==undefined){limit=r.limit;limits();limit<Infinity?did.push(tr(limit+'분 이내')):off.push(tr('통학 시간'))}
   if(r.order){order=r.order;did.push(tr(ORDER[order][0]))}
   r.del.forEach(id=>{if(extra.has(id)){off.push(nameOfCond(id,extra.get(id)));extra.delete(id)}});
@@ -209,7 +213,7 @@ function towns(){
 function reply(r,{did,off},{all,miss}){
   const L=rents(),out=[],near=inView().length,at=here(),n=k=>el('p','n',k);
   // 동네를 말하면 그 동네로. 지금 지도 안에 맞는 매물이 없으면 고른 대학교의 도보권으로(대학교가 없으면 매물이 모두 보이게)
-  const move=!r.uni&&(L.length&&r.set.has('place')||!near);if(move)picked&&!(L.length&&r.set.has('place'))?later('select',picked):L.length&&later('fit',L);
+  const move=!showing()&&!r.uni&&(L.length&&r.set.has('place')||!near);if(move)picked&&!(L.length&&r.set.has('place'))?later('select',picked):L.length&&later('fit',L);
   if(did.length)out.push(tr`찾은 조건: ${did.join(', ')}`);
   if(off.length)out.push(tr`뺀 조건: ${off.join(', ')}`);
   if(miss.length)out.push(tr`${miss.join(', ')}: 아직 자료가 없어서 빼고 찾았어요.`);
@@ -218,7 +222,7 @@ function reply(r,{did,off},{all,miss}){
     const c=f=>{const keep=[...forms];forms.clear();forms.add(f);const c=rents().length;forms.clear();keep.forEach(k=>forms.add(k));return c};
     out.push(tr('studio라고 해도 주방이 따로 있는 1.5룸일 때가 많아서 둘 다 찾았어요.'),row(['1','1.5'].map(f=>chip(tr`${nameIn(FORMS,f)}만 보기 (${c(f)}개)`,()=>{forms.clear();forms.add(f);kinds();refresh();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}))));
   }
-  if(at==='map'&&!move&&!r.uni&&near<L.length)out.push(tr`지금 지도 안에는 ${near}개 있어요.`);
+  if(at==='map'&&!showing()&&!move&&!r.uni&&near<L.length)out.push(tr`지금 지도 안에는 ${near}개 있어요.`);
   if(all&&L.length){const m=k=>Math.round(L.reduce((s,o)=>s+o[k],0)/L.length);out.push(tr`예시 매물 평균: 월세 ${won(m('rent'))}, 보증금 ${won(m('dep'))}, 관리비 ${won(m('fee'))}`)}
   if(L.length)out.push(cards(L));
   else out.push(...fixes((t,go)=>{freeze();add(el('div','said tap',t));go();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}));
@@ -250,7 +254,7 @@ function hear(text,shown){
   if(!town){
     // 보여 준 매물을 번호로
     const nth=t.match(/^\s*([1-3])\s*번|^\s*(?:show|open|xem)?\s*(?:number|no\.?|so|#)?\s*([1-3])\s*$/);
-    if(nth&&talked[(nth[1]||nth[2])-1]){const o=talked[(nth[1]||nth[2])-1];say();leave(null,o);return answer(o,t.replace(nth[0],' '))}
+    if(nth&&talked[(nth[1]||nth[2])-1]&&!barred(talked[(nth[1]||nth[2])-1])){const o=talked[(nth[1]||nth[2])-1];say();leave(null,o);return answer(o,t.replace(nth[0],' '))}
     // 열어 둔 매물에 대한 질문
     const about=/이\s*(?:집|방|매물|곳)|여기|\bthis\b|(?:nha|phong|can) nay/.test(t),quiz=/[?？]\s*$|얼마|언제|몇|되나|돼요?\s*$|있나|있어요?\s*$|bao nhieu|khi nao/.test(t)&&!/찾|보여|추천|있는|가능한|show|find|any|\btim\b/.test(t);
     if(now&&(about||quiz)&&answer(now,t,say))return;
@@ -275,7 +279,7 @@ function hear(text,shown){
     return bot(tr('대학까지 걸리는 시간을 보려면 먼저 대학교를 골라 주세요.'),row(U.map(u=>chip(nick(u),()=>hear(`${nick(u)} ${text}`)))))}
   say(r.hits);
   const what=apply(r),all=/평균|average|trung binh/.test(t),count=/몇\s*(?:개|곳)|how many|bao nhieu (?:phong|nha)|보여|찾아|추천|매물|show|find|list|\btim\b/.test(t);
-  if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();return reply(r,what,{all,miss})}
+  if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();const m=miss.length&&member();reply(r,what,{all,miss:m?[]:miss});return m?void dream(shown||text,miss):undefined}
   guess(shown||text,miss);
 }
 // 정해 둔 말로 못 읽은 말은 AI에 물어봄. 그래도 조건이 없으면 예시를 보여 줌
@@ -283,8 +287,9 @@ async function guess(text,miss){
   const id=job,d=bot(tr('AI가 읽는 중이에요…')),at=who,g=await window.understand?.(text);
   d.remove();if(id!==job||at!==who)return save(at);
   const what=g?.ai?apply(g):{did:[],off:[]};g?.wants.forEach(w=>{if(!extra.has(w)){wants.add(w);what.did.push(tr`${tr(YES[w][0])} (있으면 좋음)`)}});
-  if(what.did.length||what.off.length){refresh();return reply(g,what,{miss:g.unknown})}
+  if(what.did.length||what.off.length){refresh();const m=g.unknown.length&&member();reply(g,what,{miss:m?[]:g.unknown});return m?void dream(text,g.unknown):undefined}
   const lost=[...new Set([...miss,...(g?.unknown||[])])];
+  if(lost.length&&member())return void dream(text,lost);
   bot(lost.length?tr`${lost.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']));
 }
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음
@@ -363,7 +368,7 @@ function save(k=who){
 // 적어 둔 대화를 다시 엶
 function resume(k,id){
   const c=shelf()[k].find(c=>c.id===id);if(!c)return;
-  const t=TALKS[k];t.innerHTML=c.html;now2[k]=id;t.querySelectorAll('.turn.wait').forEach(e=>e.remove());t.querySelectorAll('.chips button').forEach(b=>b.disabled=true);
+  const t=TALKS[k];t.innerHTML=c.html;now2[k]=id;t.querySelectorAll('.turn.wait').forEach(e=>e.remove());t.querySelectorAll('.chips button').forEach(b=>b.disabled=true);veil();
   if(k===who){tongue=answerIn(c.tongue);talked=c.talked.map(i=>HOMES.find(o=>o.id===i)).filter(Boolean);chat.classList.add('on')}
   try{sessionStorage.chats=JSON.stringify(now2)}catch{}
 }

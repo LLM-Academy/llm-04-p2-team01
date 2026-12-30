@@ -76,6 +76,8 @@ body[data-chat=float] #chat .chips button:enabled:hover{color:var(--link)}
 .cards button:hover{border-color:var(--blue)}
 .cards b,.cards small{display:block}
 .cards small{color:var(--dim)}
+#chat .cards .clue{border-left:3px solid #0b7a4b}
+#chat .cards .clue.no{border-left-color:#b91c1c}
 .cards .cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--dim)}
 /* 지도 위에 뜨는 창 */
 body[data-chat=float] #chat{position:fixed;right:20px;bottom:20px;width:min(390px,calc(100vw - 40px));border-radius:18px;box-shadow:0 6px 28px #0004;overflow:hidden}
