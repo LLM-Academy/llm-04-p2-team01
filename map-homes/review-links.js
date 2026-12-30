@@ -21,7 +21,7 @@ module.exports = [
   [null, 157, { dep: 200, rent: 27, del: ['loft'] }],
   [null, 337, { dep: 300, rent: 29, kind: 'villa', add: ['kitchen'] }],                              // 빌라, 분리형 주방
   [null, 327, { dep: 300, rent: 32, y: 35.16576, x: 126.90571, del: ['kitchen'] }],     // 광주역 근처
-  [38, 46, { dep: 300, rent: 31, by: 'agent' }],                                      // 마트 가까움
+  [38, 46, { dep: 300, rent: 31, by: 'agent' }],                                      // 편의점 가까움, 마트는 걸어감
   [null, 55, { dep: 300, rent: 32 }],
   [null, 36, { dep: 500, rent: 48 }],
   [88, 215, { dep: 200, rent: 30, year: 2022 }],                                      // 새 건물

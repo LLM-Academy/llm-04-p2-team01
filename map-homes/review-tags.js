@@ -9,7 +9,7 @@ module.exports = {
   71: { quiet: -1, fun: 1 },    // 식당 골목 위층
   80: { night: 1 },
   83: { quiet: 1 },
-  88: { quiet: 1, fun: -1 },    // 주말에 여는 식당이 적음
+  88: { quiet: -1, fun: 1 },    // 바로 밑에 식당과 술집이 많아 밤에 시끄러움
   90: { same: 1 },
   92: { job: 1 },
   93: { quiet: 1 },
