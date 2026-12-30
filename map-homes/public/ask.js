@@ -48,7 +48,7 @@ async function solve(text){
   if(!r)try{const a=await askAI('api/ask',{q:text,today:today()},21000);why=a.status;if(a.ok)answers.set(text,r=await a.json())}catch{}
   if(r?.kind==='room')return null;
   if(r?.kind==='place'){const places=r.places.filter(canShow);return places.length?{...r,places}:{kind:'fail',points:[],topics:['help'],places:[]}}
-  return r||{out:why===401,kind:why===429?'busy':'fail',points:[],topics:['help'],places:[]};
+  return r||{kind:why===429?'busy':'fail',points:[],topics:['help'],places:[]};
 }
 // 답을 그림. 결과 위쪽(#picks)에 넣음
 function ansBox(a){

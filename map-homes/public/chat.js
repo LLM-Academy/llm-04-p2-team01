@@ -308,8 +308,8 @@ async function guess(text,miss){
   const what=g?.ai?apply(g):{did:[],off:[]};g?.wants.forEach(w=>{if(!extra.has(w)){wants.add(w);what.did.push(tr`${tr(YES[w][0])} (있으면 좋음)`)}});
   if(what.did.length||what.off.length){refresh();const m=noPass(g.unknown).length&&member();reply(g,what,{miss:m?g.unknown.filter(isPass):g.unknown});return m?void dream(text,noPass(g.unknown)):undefined}
   const lost=[...new Set([...miss,...(g?.unknown||[])])];
-  if(noPass(lost).length&&member()&&!g?.out){if(lost.some(isPass))bot(tr(PASS));return void dream(text,noPass(lost))}
-  bot(...lost.length?lacks(lost,n=>tr`${n}: 아직 자료가 없어서 찾을 수 없어요.`):[tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.')],samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']),...(signedIn()&&!g?.out?[]:[el('p','n',tr(g?.out?'로그인하지 못했어요. 다시 해 주세요.':'둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.')),row([chip(tr('로그인하기'),()=>askLogin(''))])]));
+  if(noPass(lost).length&&member()){if(lost.some(isPass))bot(tr(PASS));return void dream(text,noPass(lost))}
+  bot(...lost.length?lacks(lost,n=>tr`${n}: 아직 자료가 없어서 찾을 수 없어요.`):[tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.')],samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']));
 }
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음
 function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}}

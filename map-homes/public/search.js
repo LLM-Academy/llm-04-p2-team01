@@ -43,27 +43,19 @@ const MISSED={quiet:'조용한 곳',job:'아르바이트',fun:'카페나 놀 곳
 const read=new Map(); // 같은 말을 다시 찾으면 AI를 또 부르지 않음
 // 최근 검색: 문장(q)과 그때의 조건, 더 바라는 점, 바꾼 매물(snap). 예전에 문장만 적어 둔 것도 읽음
 const past=()=>{try{return JSON.parse(localStorage['gj-seeks']).map(s=>typeof s==='string'?{q:s}:s).filter(s=>typeof s?.q==='string')}catch{return[]}},keepPast=L=>{try{localStorage['gj-seeks']=JSON.stringify(L.slice(0,8))}catch{}};
-// AI 검색은 로그인한 사람만 쓸 수 있어 로그인 증명을 같이 보냄. 브라우저에 적힌 것이 1분 안에 끝나면 커뮤니티 화면에서 새로 받음
 // 로그인에 쓸 커뮤니티 화면. 글 목록(inTown)은 기다리지 않음
 async function inAuth(){
   if(!$('#town'))town(true);
   for(let i=0;i<150;i++){const w=$('#town').contentWindow;if(w?.authReady?.())return w;await new Promise(r=>setTimeout(r,100))}
 }
-async function bearer(fresh){
-  if(!fresh)try{const s=JSON.parse(localStorage[Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k))]);if(s.expires_at*1000>Date.now()+6e4)return s.access_token}catch{}
-  return Promise.race([inAuth().then(w=>w?.token(fresh)).catch(()=>{}),new Promise(r=>setTimeout(r,8000))]);
-}
-// AI 서버에 물어봄. 로그인 증명이 끝났으면 새로 받아 한 번 더 물어봄. 그래도 401이면 로그인이 끊긴 것
-async function askAI(path,body,ms){
-  const go=async fresh=>fetch(path,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+await bearer(fresh)},body:JSON.stringify(body),signal:AbortSignal.timeout(ms)});
-  const r=await go();return r.status===401?go(true):r;
-}
+// AI 서버에 물어봄. 로그인하지 않아도 쓸 수 있음
+const askAI=(path,body,ms)=>fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(ms)});
 // 돌려주는 값: parse와 같은 모양 + ai(AI가 읽었는지), wants(있으면 좋은 것), unknown(자료가 없는 말), skip, lang
 async function understand(text){
-  let g=read.get(text),out=false; // out: 로그인이 끊김
-  if(!g&&signedIn())try{const r=await askAI('api/find',{q:text,today:today()},18000);out=r.status===401;if(r.ok)read.set(text,g=await r.json())}catch{}
+  let g=read.get(text);
+  if(!g)try{const r=await askAI('api/find',{q:text,today:today()},18000);if(r.ok)read.set(text,g=await r.json())}catch{}
   const t=plain(text),p=parse(text);
-  if(!g){direct(t,p);const safe=wantSafe(t),R=moods(Object.assign(p,{ai:false,out,wants:[],unknown:MISS.filter(m=>m[1].test(t)&&!(safe&&m[0]==='안전한 곳')).map(m=>tr(m[0])),skip:[]}),t);return safe?safer(R,t):R}
+  if(!g){direct(t,p);const safe=wantSafe(t),R=moods(Object.assign(p,{ai:false,wants:[],unknown:MISS.filter(m=>m[1].test(t)&&!(safe&&m[0]==='안전한 곳')).map(m=>tr(m[0])),skip:[]}),t);return safe?safer(R,t):R}
   const r={set:new Map(),del:new Set(g.no),hits:[],ai:true,wants:g.want,unknown:[...g.unknown],skip:g.skip,lang:g.lang,ask:g.ask};
   const S=(k,v)=>v!==undefined&&r.set.set(k,v);
   if(g.uni)r.uni=U.find(u=>u.name===g.uni);
@@ -92,16 +84,13 @@ let query='',missed=[],byAI=true,told='',turn=0,session='',note=''; // told: 결
 const want=$('#want');
 // 대학교는 내 정보에서만 정함. 아직 없으면 결과 대신 내 정보로 보냄(검색창에도 그렇게 적혀 있음, hintBox)
 const noUni=()=>!my.uni,toMe=()=>{location.hash='me'};
-// AI 검색과 질문은 로그인한 사람만. 가게와 병원 위치, 검색창이 권하는 말(TIPS)은 우리 자료와 낱말 읽기로 답하므로 누구나
-const needLogin=text=>!signedIn()&&!whereIs(text)&&!TIPS.some(([id,t])=>tr(t)===text&&(id!=='safe'||onResults())); // 치안은 결과 화면에서만 낱말로 읽음(refine)
 // room: 매물을 찾는 말이 분명함(질문인지 다시 보지 않음)
 async function seek(text,room){
   if(noUni())return toMe();
   text=text.trim();const eg=examples().find(e=>e.text===text);
-  if(text&&!eg&&needLogin(text))return askLogin(text); // 예문과 조건 고르기는 AI를 쓰지 않으므로 로그인하지 않아도 됨
   if(text&&!room&&(whereIs(text)||isAsk(text)))return inquire(text,false);
   ans=null;const id=++turn;query=text;want.value=note='';window.wide=false;asked=window.sought=true;missed=[];told='';byAI=true;session='';
-  open=null;baseline();$('#picks').className='busy';let out=false;
+  open=null;baseline();$('#picks').className='busy';
   if(location.hash!=='#list')location.hash='list';
   if(text){
     // 예문은 조건을 이미 알고 있으므로 AI를 부르지 않고 바로 보여 줌
@@ -110,11 +99,10 @@ async function seek(text,room){
     const found=await lookUp(text,r);if(id!==turn)return;reading=false;
     if(r.skip.includes('uni')&&!r.uni)choose(null);
     apply(r);r.wants.forEach(w=>{if(!extra.has(w)&&YES[w])wants.add(w)});
-    r.feels?.forEach(k=>feels.add(k));missed=useTale(found,r);byAI=r.ai||!signedIn();out=r.out;told=r.lang==='other'?'':answerIn(r.lang);
+    r.feels?.forEach(k=>feels.add(k));missed=useTale(found,r);byAI=r.ai;told=r.lang==='other'?'':answerIn(r.lang);
     keepPast(past().filter(s=>s.q!==text));session=text; // 아래 refresh가 맨 위에 새로 적음(saveSeek)
   }
   $('#picks').className='';stale=true;refresh();top0();recent();
-  if(out)askLogin(text);
 }
 let reading=false;
 // 궁금한 것을 물었으면 매물 대신 답을 보여 줌(ask.js). 매물 결과에서 물었으면(onResults) 결과는 그대로 두고 그 위에 답함
@@ -124,7 +112,6 @@ async function inquire(text,over=onResults()){
   $('#picks').className='busy';$('#picks').replaceChildren(el('p','reading',tr('답을 찾는 중이에요…')));reading=true;if(location.hash!=='#list')location.hash='list';
   const a=await solve(text);if(id!==turn)return;reading=false;
   if(!a)return over?refine(text,true):seek(text,true); // 매물을 찾는 말이었음
-  if(a.out){showAns({q:text,kind:'fail',points:[],topics:['help'],places:[]});recent();return askLogin(text)}
   showAns({q:text,...a});
   if(a.kind!=='fail'&&a.kind!=='busy')keepPast([{q:text,ans:a,at:Date.now()},...past().filter(s=>s.q!==text)]);recent();
 }
@@ -242,7 +229,7 @@ const adds=new Set(),onResults=()=>!!window.sought&&document.body.dataset.page==
 const nowOf=id=>{const n=v=>v<Infinity?v:undefined;return id==='rent'?n(most.fee):id==='dep'?n(most.dep):id==='time'?n(Math.min(limit,extra.get('time')??Infinity)):id==='form'?forms.size?[...forms]:undefined:VOICES[id]?feels.has(id)||undefined:extra.get(id)??(wants.has(id)||undefined)};
 const added=()=>[...adds].map(id=>[id,nowOf(id)]).filter(a=>a[1]!==undefined);
 async function refine(text,room){
-  text=text.trim();if(noUni())return toMe();if(!text)return;if(needLogin(text))return askLogin(text);if(!room&&(whereIs(text)||isAsk(text)))return inquire(text);
+  text=text.trim();if(noUni())return toMe();if(!text)return;if(!room&&(whereIs(text)||isAsk(text)))return inquire(text);
   ans=null;const id=++turn;want.value=note='';open=null;window.wide=false;$('#picks').className='busy';$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;
   const r=await understand(text);if(id!==turn)return;if(r.ask&&!room){reading=false;return inquire(text)}
   const found=await lookUp(text,r);if(id!==turn)return;
@@ -258,10 +245,9 @@ async function refine(text,room){
   if(r.fee<Infinity)adds.add('rent');if(r.dep<Infinity)adds.add('dep');if(r.limit<Infinity)adds.add('time');if(r.forms?.size)adds.add('form');
   [...r.set.keys(),...r.wants,...r.feels].forEach(k=>adds.add(k));
   if(!picked&&['time','walk','flat'].some(k=>r.set.has(k))||!picked&&r.limit<Infinity)note=tr('통학 시간은 대학교를 먼저 골라야 확인할 수 있어요.');
-  missed=useTale(found,r);byAI=r.ai||!signedIn();if(r.lang&&r.lang!=='other')told=answerIn(r.lang);
+  missed=useTale(found,r);byAI=r.ai;if(r.lang&&r.lang!=='other')told=answerIn(r.lang);
   if(!any&&!what.did.length&&!what.off.length&&!r.wants.length&&!r.feels.size&&!r.lack.length)note=tr('확인할 수 있는 조건을 찾지 못했어요. 다르게 적어 주세요.');
   reading=false;$('#picks').className='';stale=true;refresh();top0();recent();
-  if(r.out)askLogin(text);
 }
 // 매물 자료에도 준비한 후기에도 없는 바람은, 로그인했으면 커뮤니티 글에서 찾음(story.js). 늦으면 빼고 보여 줌
 const lookUp=async(text,r)=>noPass(r.lack||[]).length&&member()?story(text,15000):null;
@@ -373,20 +359,13 @@ function checkCard(li,o,T){
   const d=el('div','check'),p=el('p','yes');p.append(el('b','',tr('조건 충족')),' '+good.map(([id,v])=>addName(id,v)+(id==='safe'?` (${SECURE.filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).join(', ')})`:SHOPS[id]?` (${tr`약 ${walkTo(o,id)}분`})`:'')).join(', '));
   d.append(p);li.append(d);
 }
-// ---- 첫 화면: 로그인 알림, 예시, 최근 검색. 내 정보를 묻는 칸은 내 정보 화면에만 있음 ----
+// ---- 첫 화면: 예시, 최근 검색. 내 정보를 묻는 칸은 내 정보 화면에만 있음 ----
 const pickOne=(id,label,L,now,go)=>{const w=el('label','line'),s=el('select');w.append(el('b','',label),s);s.id=id;L.forEach(([v,n])=>{const o=el('option','',n);o.value=v;s.append(o)});s.value=now??'';s.onchange=()=>go(s.value);return w};
 const uniOne=id=>pickOne(id,tr('대학교'),[['',tr('고르기')],...U.map(u=>[u.name,full(u)])],my.uni||'',v=>setMine('uni',v||undefined));
 const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않을래요']];
 const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(([v,n])=>[v,tr(n)])],my.gender,v=>setMine('gender',v||undefined));
 function natOne(){const b=el('button','line'),v=el('span',nation?'set':'',nation?nation.own:tr('고르기'));b.type='button';b.append(el('b','','나라 · Country'),v);if(nation?.lang)v.lang=nation.lang;b.setAttribute('aria-haspopup','dialog');b.onclick=()=>$('#start').showModal();return b}
-function myBox(){guestBox();drawEg();hintBox();if(!$('#me').hidden)mePage()}
-// 로그인하지 않았으면(닉네임만 정한 사람 포함) AI 검색은 로그인해야 한다고 알림
-function guestBox(){
-  const M=$('#mine'),on=signedIn();if(on===!M.children.length)return;
-  drawEg(); // 질문 예문은 AI가 답하므로 로그인한 사람에게만 보임
-  M.className=on?'':'guest';if(on)return M.replaceChildren();
-  const b=el('button','',tr('로그인하기'));b.type='button';b.onclick=()=>askLogin('');M.replaceChildren(el('p','',tr('둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.')),b);
-}
+function myBox(){drawEg();hintBox();if(!$('#me').hidden)mePage()}
 // 예문: 조건 두 개짜리 짧은 보기. 누르거나 그대로 적으면 바로 매물 3개가 나옴
 // [숫자 조건, 처음 값, 더할 조건, 문장]. 고른 대학과 성별에 맞는 매물이 3개가 안 되면 숫자를 조금씩 늘려 적음
 const EG=[
@@ -402,7 +381,7 @@ function examples(){
     return{text:say(v),r:{ai:true,set:new Map([[id,x]]),del:new Set,hits:[],[k]:v,wants:[],unknown:[],skip:[]}};
   })}finally{picked=was}
 }
-function drawEg(){$('#eg').replaceChildren(el('b','',tr('이렇게 적어 보세요')),...(noUni()?[]:[el('p','dim',tr('누르면 바로 보여 드려요.'))]),...[...examples().map(e=>e.text),...(signedIn()?[tr('보증금을 못 돌려받으면 어떻게 해요?')]:[])].map(t=>chip(t,()=>seek(t))))}
+function drawEg(){$('#eg').replaceChildren(el('b','',tr('이렇게 적어 보세요')),...(noUni()?[]:[el('p','dim',tr('누르면 바로 보여 드려요.'))]),...[...examples().map(e=>e.text),tr('보증금을 못 돌려받으면 어떻게 해요?')].map(t=>chip(t,()=>seek(t))))}
 function recent(){
   const L=past(),R=$('#recent');R.replaceChildren();if(!L.length)return;
   R.append(el('b','',tr('최근 검색')),...L.slice(0,5).map(s=>{
@@ -440,8 +419,7 @@ async function account(){
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
-window.accountChanged=()=>{door();guestBox();window.ownerChanged?.();if(!$('#me').hidden)account()};
-addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))guestBox()});
+window.accountChanged=()=>{door();window.ownerChanged?.();if(!$('#me').hidden)account()};
 function mePage(){
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
   const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);

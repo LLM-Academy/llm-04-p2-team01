@@ -22,7 +22,7 @@ body:not([data-page=start]) #seek button{box-shadow:0 0 0 4px #fff}
 #seek.fill .put{display:block}
 @media (hover:none),(pointer:coarse){#ghost .rest{pointer-events:auto;cursor:pointer}}
 body[data-page=start] #ghost{top:18px;right:70px;height:68px;font-size:17px;line-height:1.5}
-body:not([data-page=start]) #find :is(.lead,#mine){display:none}
+body:not([data-page=start]) #find .lead{display:none}
 .dim{color:var(--dim)}
 /* 첫 화면 */
 body[data-page=start] #find{grid-row:1/-1;grid-column:2/-1;padding:clamp(20px,7vh,72px) 20px 28px;border:0;overflow:auto}
@@ -32,8 +32,6 @@ body[data-page=start] #find>*{width:min(100%,640px);max-width:none;margin-inline
 body[data-page=start] #want{height:104px;padding:16px 68px 16px 20px;border-radius:22px;font-size:17px;line-height:1.5}
 body[data-page=start] #want:placeholder-shown{white-space:pre-wrap}
 body[data-page=start] #seek button{right:12px;bottom:12px;width:46px;height:46px}
-#mine{margin-top:22px;font-size:14px}
-#mine p{margin:0}
 .lines{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
 .line{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 16px;border:0;background:none;font-size:15px;cursor:pointer}
 .line+.line{border-top:1px solid var(--line)}

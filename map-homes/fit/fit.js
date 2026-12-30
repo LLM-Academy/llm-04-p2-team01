@@ -33,8 +33,6 @@ if (top === self) {
   window.login = async (back = 'me') => db ? google(back) : false;
   // 로그인만 할 때는 글 목록까지 기다리지 않게, data.js를 읽었는지만 알려 줌
   window.authReady = () => { try { return !!db; } catch { return false; } };
-  // AI 검색(api/find)에 붙일 로그인 증명. 오래됐으면 새로 받아 옴
-  window.token = async (fresh) => (await (fresh ? db?.auth.refreshSession() : db?.auth.getSession()))?.data.session?.access_token;
   window.rename = async (name) => {
     if (!me || !name) return 'fail';
     try { await server.saveName(me, name, !state.name); } catch (e) { return { 23505: 'taken', 23514: 'bad' }[e.code] || 'fail'; }

@@ -1,5 +1,5 @@
-// 처음 시작: 로그인 화면 → 대학교 고르기 → 홈 안내 세 장. 그리고 로그인하지 않고 AI 검색을 할 때 뜨는 로그인 창
-// 어디까지 했는지는 이 브라우저에만 적음(gj-start): 없음=로그인 화면, uni=대학교, guide=안내, done=끝
+// 처음 시작: 로그인 화면 → 내 정보(언어, 대학교, 성별) 고르기 → 홈 안내 세 장. 로그인하지 않아도 똑같이 거침
+// 어디까지 했는지는 이 브라우저에만 적음(gj-start): 없음=로그인 화면, uni=내 정보, guide=안내, done=끝
 {
 const KEY='gj-start';
 let step='';try{step=localStorage[KEY]||''}catch{}
@@ -7,11 +7,11 @@ const go=s=>{step=s;try{localStorage[KEY]=s}catch{}draw()};
 const button=(cls,text,fn)=>{const b=el('button',cls,text);b.type='button';b.onclick=fn;return b};
 const line=(d)=>`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const W=el('dialog');W.id='welcome';document.body.append(W);
-// 로그인과 대학교 화면은 Esc로 닫히지 않음. 안내에서 Esc는 건너뛰기
+// 로그인과 내 정보 화면은 Esc로 닫히지 않음. 안내에서 Esc는 건너뛰기
 let closing=false;
 W.oncancel=e=>{e.preventDefault();if(step==='guide')go('done')};
 W.onclose=()=>{if(!closing&&step!=='done')step==='guide'?go('done'):W.showModal()};
-// 휴대폰의 뒤로 가기로도 로그인과 대학교 화면은 닫히지 않음(사이트를 나감)
+// 휴대폰의 뒤로 가기로도 로그인과 내 정보 화면은 닫히지 않음(사이트를 나감)
 const shut=()=>{closing=true;W.close();closing=false};
 
 // 구글 로그인. 로그인하는 코드는 커뮤니티 화면(fit.js)에 있음. 돌아올 화면은 지금 보던 화면
@@ -27,6 +27,8 @@ function google(msg){
   addEventListener('pageshow',e=>{if(e.persisted){b.disabled=false;msg.textContent=''}});
   return b;
 }
+// 내 정보를 이미 골라 두었으면 바로 안내로
+const after=()=>my.uni&&my.gender?'guide':'uni';
 const status=()=>{const p=el('p','say2');p.setAttribute('role','status');return p};
 
 // ---- 1. 로그인 화면 ----
@@ -50,25 +52,35 @@ function langMenu(){
 }
 function login(){
   const msg=status(),box=el('div','in'),or=el('div','or',tr('또는'));
-  const g=google(msg),look=button('cta line2',tr('로그인 없이 둘러보기'),()=>go(my.uni?'guide':'uni'));
+  const g=google(msg),look=button('cta line2',tr('로그인 없이 둘러보기'),()=>go(after()));
   box.append(el('h2','',tr('광주에서 살 방, 내 말로 찾으세요')),el('p','dim',tr('유학생을 위한 동네 추천, 지도, 커뮤니티')),g,or,look,msg);
   W.replaceChildren(langMenu(),box);
   return{g,look,msg};
 }
-// ---- 2. 대학교 ----
+// ---- 2. 내 정보: 언어, 대학교, 성별 ----
 function uni(){
-  const f=el('form','in unis'),L=el('div','list'),foot=el('div','foot'),next=el('button','cta',tr('다음'));let v='';
-  L.setAttribute('role','radiogroup');L.setAttribute('aria-labelledby','wh');
-  L.append(...U.map(u=>{const l=el('label'),r=el('input');r.type='radio';r.name='uni';r.value=u.name;r.onchange=()=>{v=u.name;next.disabled=false};l.append(r,el('span','',full(u)));return l}));
-  next.disabled=true;foot.append(button('later',tr('나중에'),()=>go('guide')),next);
-  f.onsubmit=e=>{e.preventDefault();if(v){setMine('uni',v);go('guide')}};
-  const h=el('h2','',tr('어느 대학교에 다녀요?'));h.id='wh';
-  f.append(h,el('p','dim',tr('학교까지 걸리는 시간으로 방을 찾아 드려요. 이 브라우저에만 저장되고, 나중에 바꿀 수 있어요.')),L,foot);
-  W.replaceChildren(f);
+  const f=el('form','in unis'),foot=el('div','foot'),next=el('button','cta',tr('다음')),ready=()=>{next.disabled=!(my.uni&&my.gender)};
+  // 하나만 고르는 칸. 고르는 대로 적어 두므로 언어를 바꿔 화면을 새로 불러와도 남음
+  const pick=(id,cls,title,L,now,go)=>{
+    const box=el('div',cls),h=el('h3','',title);h.id='w-'+id;box.setAttribute('role','radiogroup');box.setAttribute('aria-labelledby',h.id);
+    box.append(...L.map(([v,n,code])=>{const l=el('label'),r=el('input');r.type='radio';r.name=id;r.value=v;r.checked=v===now;r.onchange=()=>go(v);if(code)l.lang=code;l.append(r,el('span','',n));return l}));
+    return[h,box];
+  };
+  const tongues=pick('lang','seg','Language',[['ko','한국어','ko'],...(window.LANGS||[]).map(([k,n])=>[k,n,k])],lang,v=>{try{localStorage['gj-lang']=v}catch{}reopen()});
+  // 언어는 고르면 화면을 새로 불러오므로, 화살표로는 옮겨 가기만 하고 스페이스로 고름
+  tongues[1].onkeydown=e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const L=[...tongues[1].querySelectorAll('input')];L[(L.indexOf(e.target)+d+L.length)%L.length].focus()};
+  const h=el('h2','',tr('내 정보를 골라 주세요'));h.id='wh';
+  foot.append(button('later',tr('나중에'),()=>go('guide')),next);
+  f.onsubmit=e=>{e.preventDefault();if(!next.disabled)go('guide')};
+  f.append(h,el('p','dim',tr('학교와 성별에 맞는 방을 찾아 드려요. 이 브라우저에만 저장되고, 나중에 바꿀 수 있어요.')),
+    ...tongues,
+    ...pick('uni','list',tr('대학교'),U.map(u=>[u.name,full(u)]),my.uni,v=>{setMine('uni',v);ready()}),
+    ...pick('gender','seg',tr('성별'),GENDER.map(([v,n])=>[v,tr(n)]),my.gender,v=>{setMine('gender',v);ready()}),foot);
+  ready();W.replaceChildren(f);f.querySelector('.list :checked')?.scrollIntoView({block:'nearest'});
 }
 // ---- 3. 안내: 홈의 실제 버튼을 하나씩 가리킴 ----
 const TIPS=[
-  [()=>$('#want'),()=>tr(noUni()?'여기를 눌러 대학교부터 정하세요':signedIn()?'여기에 문장으로 적으세요':'로그인하면 여기에 문장으로 적어서 찾아요'),tr('원하는 조건을 문장으로 적으면 AI가 읽고 맞는 매물을 보여 드려요.')],
+  [()=>$('#want'),()=>tr(noUni()?'여기를 눌러 대학교부터 정하세요':'여기에 문장으로 적으세요'),tr('원하는 조건을 문장으로 적으면 AI가 읽고 맞는 매물을 보여 드려요.')],
   [()=>$('#dock').children[1],()=>tr('지도는 여기 있어요'),tr('학교까지 걸리는 시간과 고향 음식점, 식료품점을 확인할 수 있어요.')],
   [()=>$('#dock').children[2],()=>tr('커뮤니티는 여기 있어요'),tr('다른 언어로 쓴 글도 번역해서 보여 드려요.')]
 ];
@@ -109,7 +121,7 @@ function draw(){
 }
 // 구글 로그인에서 돌아왔으면 커뮤니티 화면을 뒤에서 열어 로그인을 마침
 const back=()=>{try{return /[?&#](code|error)=/.test(sessionStorage.town||'')}catch{return false}};
-async function finish(tried){
+async function finish(){
   const now=step?null:draw();
   if(now){now.g.disabled=now.look.disabled=true;now.msg.textContent=tr('로그인하는 중이에요…')}
   // 글 목록이 늦거나 못 와도 로그인만 되면 넘어감. 로그인하지 않은 것이 확실하거나 20초가 지나면 실패
@@ -117,37 +129,17 @@ async function finish(tried){
   for(let i=0;i<200&&!signedIn()&&!(a&&!a.error);i++)await new Promise(r=>setTimeout(r,100));
   window.accountChanged?.();
   if(signedIn())entered();
-  else if(tried!==null)askLogin(tried,tr('로그인하지 못했어요. 다시 해 주세요.'));
   else if(now&&!step){now.g.disabled=now.look.disabled=false;now.msg.textContent=tr('로그인하지 못했어요. 다시 해 주세요.')}
 }
 
 // 로그인이 늦게 끝나거나 다른 탭에서 로그인해도 로그인 화면에서 넘어감
-const entered=()=>{if(!step&&W.open&&signedIn())go(my.uni?'guide':'uni')};
+const entered=()=>{if(!step&&W.open&&signedIn())go(after())};
 const changed=window.accountChanged;window.accountChanged=()=>{changed();entered()};
 addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))entered()});
 
-// ---- 로그인하지 않고 AI 검색을 하면 뜨는 창 ----
-const A=el('dialog');A.id='askLogin';document.body.append(A);A.setAttribute('aria-labelledby','ah');
-A.onclick=e=>{if(e.target===A)A.close()};
-window.askLogin=(text,said='')=>{
-  const msg=status(),h=el('h2','',tr('AI로 찾으려면 로그인하세요')),g=google(msg),x=button('x','×',()=>A.close());h.id='ah';x.setAttribute('aria-label',tr('닫기'));msg.textContent=said;
-  // 적던 말은 로그인하고 돌아왔을 때 다시 채움
-  g.addEventListener('click',()=>{try{sessionStorage['gj-typed']=text}catch{}});
-  A.replaceChildren(x,h,el('p','dim',tr('로그인하지 않아도 조건을 직접 골라서 찾을 수 있어요.')),g,button('cta line2',tr('조건 골라서 찾기'),()=>{
-    A.close();if(noUni())return toMe(); // 대학교를 먼저 정해야 매물을 고를 수 있음
-    if(onResults())return openBar(); // 보던 결과의 조건은 그대로 두고 더 고름
-    // 화면이 바뀌면 조건 창이 닫히므로 바뀐 뒤에 엶
-    if(location.hash!=='#list')addEventListener('hashchange',openBar,{once:true});
-    seek('');if(location.hash==='#list'&&document.body.dataset.page==='map')openBar();
-  }),msg);
-  if(!A.open)A.showModal();
-};
-
-let tried=null; // 로그인 창에서 구글로 갔다가 돌아왔으면 그때 적던 말
-try{tried=sessionStorage.getItem('gj-typed');sessionStorage.removeItem('gj-typed');if(tried)want.value=tried}catch{}
 const home=document.body.dataset.page==='start';
-if(back())finish(tried);
-else if(home&&!step&&signedIn())go(my.uni?'guide':'uni');
+if(back())finish();
+else if(home&&!step&&signedIn())go(after());
 else if(home&&step!=='done')draw();
 document.documentElement.classList.remove('wait');
 }
