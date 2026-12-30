@@ -38,9 +38,9 @@ function clean(o, q) {
   if ((r.kind === 'facts' || r.kind === 'general') && !r.points.length) throw new Stop(502, 'empty');
   return r;
 }
-// 물은 말과 답의 언어. 한글이 있으면 한국어, 베트남어 글자가 있으면 베트남어, 나머지는 AI가 봄
+// 물은 말과 답의 언어. 한글이 있으면 한국어, 베트남어 글자나 부호 없이 적은 흔한 말이 있으면 베트남어, 한자면 중국어, 나머지는 AI가 봄
 const HAN = /[가-힣]/g, count = (s) => (s.match(HAN) || []).length;
-const tongue = (q) => count(q) ? 'Korean (해요체)' : /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q) ? 'Vietnamese' : 'the language of the message (not Korean)';
+const tongue = (q) => count(q) ? 'Korean (해요체)' : /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q) || /\b(?:khong|the nao|lam sao|lam gi|o dau|bao nhieu|khi nao|tai sao|duoc|phai|tien coc|hop dong|xin phep)\b/i.test(q) ? 'Vietnamese (with diacritics)' : /[\u3400-\u9fff]/.test(q) ? 'Chinese (the same script as the message)' : 'the language of the message (not Korean)';
 const wrong = (o, q) => { const s = [].concat(o?.points || []).join(' '); return !!s && (count(q) ? !count(s) : count(s) > s.length * 0.3); };
 module.exports = serve(async (req) => {
   if (req.method !== 'POST') throw new Stop(405, 'method');
