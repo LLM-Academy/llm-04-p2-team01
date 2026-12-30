@@ -146,7 +146,7 @@ if (top === self) {
       draw();
       document.body.dataset.view = view;
       document.body.toggleAttribute('data-card', openUser === 'me');
-      parent.showUnread?.(findNotices().filter((n) => n.fresh).length);
+      parent.showUnread?.(unreadCount());
       // 저장한 글에서 '수정'을 누르면 글 쓰는 칸이 있는 커뮤니티 메뉴로
       if (view === 'home' && INNER[was]) { was = 'community'; parent.location.hash = 'community'; }
       if (!parent.document.hidden) parent.accountChanged?.();

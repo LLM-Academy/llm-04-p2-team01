@@ -206,13 +206,15 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .group { margin: 0; padding: 16px 16px 6px; font-size: 16px; }
 .user-card { position: relative; padding: 0 16px 14px; border-bottom: 1px solid var(--line); }
 .cover { height: 96px; margin: 0 -16px; background: var(--c); }
-.card-top { display: flex; justify-content: space-between; gap: 12px; }
+.cover.with-image { height: auto; aspect-ratio: 3; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-top { position: relative; display: flex; justify-content: space-between; gap: 12px; }
 .card-top .avatar { width: 84px; height: 84px; margin-top: -42px; border: 4px solid #fff; font-size: 32px; }
 .card-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; padding-top: 10px; }
 .card-acts .btn-dark { min-height: 36px; padding: 6px 16px; }
 .card-menu { order: -1; width: 36px; height: 36px; padding: 8px; border: 1px solid #cfd9de; border-radius: 50%; }
 .card-menu:hover { background: #f7f9f9; }
-.user-card .pop { top: 146px; }
+.user-card .pop { top: 50px; right: 0; }
 .pop [data-user-act] { color: #c0143c; }
 .user-card h2 { margin: 6px 0 0; font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
 .user-card .bio { margin: 8px 0 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -228,7 +230,9 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .edit-card { width: min(94vw, 480px); }
 .edit-card .user-card { overflow: hidden; margin-bottom: 12px; border: 1px solid #dfe3e6; border-radius: 12px; }
 .edit-card .cover { height: 64px; }
-.edit-photo { display: flex; gap: 8px; }
+.edit-card .cover.with-image { height: auto; }
+.edit-photo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.field small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
 .swatches { margin: 14px 0; padding: 0; border: 0; }
 .swatches legend { padding: 0; font-weight: 700; }
 .swatches div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
@@ -252,6 +256,33 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .report .show-note { margin: 16px 0 0; }
 .report .edit-error { margin: 8px 0 0; color: #c0143c; }
 .report .edit-error:empty { display: none; }
+
+/* 메시지 */
+.talk { display: flex; flex-direction: column; min-height: calc(100dvh - 55px); }
+.talk-who { display: flex; align-items: center; gap: 10px; padding: 12px 16px 0; }
+.talk-who:empty { display: none; }
+.talk-who .who { min-width: 0; border-radius: 50%; overflow-wrap: anywhere; }
+.talk-who .who + .who { border-radius: 4px; }
+.talk-who .who + .who:hover { text-decoration: underline; }
+.talk-note { margin: 0; padding: 8px 16px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.talk ul { display: flex; flex: 1; flex-direction: column; gap: 10px; margin: 0; padding: 12px 16px; list-style: none; }
+.talk .day { align-self: center; color: var(--muted); font-size: 13px; }
+.talk-act { align-self: center; }
+.message { display: flex; flex-direction: column; align-items: flex-start; align-self: flex-start; max-width: 80%; }
+.message.mine { align-items: flex-end; align-self: flex-end; }
+.bubble { max-width: 100%; padding: 8px 14px; border-radius: 18px; background: #eff3f4; }
+.mine .bubble { background: #0f6cab; color: #fff; }
+.bubble .link { color: #0f6cab; text-decoration: underline; }
+.mine .bubble .link { color: #fff; }
+.bubble .translated { flex-wrap: wrap; margin: 0 0 2px; }
+.bubble .translated button { min-height: 24px; color: #0f6cab; font-weight: 500; }
+.message small { padding: 2px 6px; color: var(--muted); font-size: 12px; }
+.message small button { padding: 4px 6px; color: var(--muted); font-size: 12px; text-decoration: underline; }
+.message small button:hover { color: #c0143c; }
+.talk-stop { position: sticky; bottom: 0; margin: 0; padding: 14px 16px; border-top: 1px solid var(--line); background: #fff; color: var(--muted); }
+.talk form { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); background: #fff; }
+.talk textarea { flex: 1; min-width: 0; min-height: 42px; max-height: 40vh; padding: 9px 14px; border: 1px solid #cfd9de; border-radius: 20px; resize: none; font-size: 16px; line-height: 22px; }
+.talk form button { flex: none; height: 42px; padding: 0 16px; }
 
 /* 글 메뉴, 댓글, 프로필, 신고 */
 .btn-line { min-height: 36px; padding: 6px 14px; border: 1px solid #cfd9de; border-radius: 999px; font-weight: 500; }

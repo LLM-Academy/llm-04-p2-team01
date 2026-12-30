@@ -96,6 +96,14 @@ function toRow({ text, photo, cat, kind, review }) {
 
 // 있으면 좋지만 없어도 글은 보여 줘야 하는 것. 실패하면 빈 값으로 둡니다.
 const optional = (request, empty) => ask(request).catch((error) => { console.error(error); return empty; });
+// 주고받은 메시지 한 개
+const toMessage = (row, me) => ({ dm: true, id: row.id, mine: row.sender_id === me, at: Date.parse(row.created_at), text: row.body, lang: row.lang, translated: row.translated });
+// 시간이 지나면 요청을 멈춥니다. AbortSignal.timeout()은 iOS 15에 없습니다.
+function after(ms) {
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), ms);
+  return stop.signal;
+}
 const newName = (me) => `${me}/${crypto.randomUUID()}.jpg`;
 
 const server = {
@@ -107,8 +115,9 @@ const server = {
   },
   // 최근 글 300개를 가져옵니다. 글이 더 많아지면 나눠 불러오는 방식으로 바꿉니다.
   // who: 프로필을 보고 있는 사람. 그 사람의 예전 글도 함께 가져옵니다.
-  async load(me, who) {
-    const [allRows, marks, profile, follows, followed, followers, blocks, reported, notice, cards, theirs] = await Promise.all([
+  // member: Google로 로그인했는지. 메시지는 로그인한 사람만 씁니다.
+  async load(me, who, member) {
+    const [allRows, marks, profile, follows, followed, followers, blocks, reported, notice, inbox, cards, theirs] = await Promise.all([
       ask(db.from('posts').select(POST_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(300)),
       me ? ask(db.from('post_marks').select('post_id,kind').order('created_at', { ascending: false })) : [],
       me ? ask(db.from('profiles').select('id,name,photo,color').eq('id', me).maybeSingle()) : null,
@@ -118,6 +127,7 @@ const server = {
       me ? ask(db.from('blocks').select('person:profiles!blocks_blocked_id_fkey(id,name,photo,color)').order('created_at', { ascending: false })) : [],
       me ? optional(db.from('comment_reports').select('comment_id'), []) : [],
       me ? ask(db.from('notice_state').select('seen_at,read').maybeSingle()) : null,
+      member ? this.inbox() : [],
       who ? ask(db.rpc('profile_card', { who })) : [],
       who ? ask(db.from('posts').select(POST_COLUMNS).eq('author_id', who).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100)) : [],
     ]);
@@ -141,9 +151,20 @@ const server = {
       blocks: blocks.map((b) => toPerson(b.person)),
       seen: notice ? Date.parse(notice.seen_at) : 0,
       read: notice?.read || [],
-      card: cards[0] ? { ...cards[0], ...toPerson(cards[0]) } : null,
+      inbox,
+      card: cards[0] ? { ...cards[0], ...toPerson(cards[0]), coverUrl: urlOf(cards[0].cover) } : null,
     };
   },
+  // 메시지를 주고받은 사람 목록 { 사람, last: 마지막 메시지, unread: 안 읽은 수 }(supabase/message.sql)
+  // 불러오지 못하면 null, message.sql을 실행하기 전이면 빈 목록입니다.
+  inbox: async () => (await ask(db.rpc('my_inbox')).catch((error) => { console.error(error); return error.code === 'PGRST202' ? [] : null; }))?.map((row) => ({ ...toPerson(row), unread: row.unread, last: { mine: row.mine, at: Date.parse(row.sent_at), text: row.body, translated: row.translated } })) ?? null,
+  // 한 사람과의 메시지. 오래된 것부터 most개까지
+  talk: async (me, who, most) => (await ask(db.rpc('my_talk', { who, most }))).map((row) => toMessage(row, me)).reverse(),
+  talkMark: (who) => ask(db.rpc('talk_mark', { who })),
+  sendMessage: (who, body) => ask(db.rpc('send_message', { who, body })),
+  removeMessage: (id) => ask(db.from('direct_messages').delete().eq('id', id)),
+  readTalk: (who, upto) => ask(db.rpc('read_talk', { who, upto })),
+  reportMessage: (message, reason) => ask(db.rpc('report_message', { message, reason })),
   async saveName(me, name, isNew) {
     if (isNew) {
       const { error } = await db.from('profiles').insert({ name });
@@ -210,26 +231,33 @@ const server = {
   readAllNotices: (at) => ask(db.rpc('read_all_notices', { until: new Date(at).toISOString() })),
   // 내 프로필에서 공개하지 않은 것까지. 아직 저장한 적이 없으면 null입니다.
   details: () => ask(db.from('profile_details').select('*').maybeSingle()),
-  // newPhoto: 새로 올릴 사진 파일. 서버가 거절하면 올린 사진을 지웁니다. 응답만 끊겼을 때는 저장됐을 수 있어 남겨 둡니다.
-  async saveProfile(me, profile, newPhoto) {
-    const photo = newPhoto ? newName(me) : profile.photo;
-    if (newPhoto) await ask(photos.upload(photo, newPhoto, { contentType: 'image/jpeg' }));
+  // files: 새로 올릴 사진 파일 { photo: 프로필 사진, cover: 배경 사진 }. 서버가 거절하면 올린 사진을 지웁니다. 응답만 끊겼을 때는 저장됐을 수 있어 남겨 둡니다.
+  async saveProfile(me, profile, files) {
+    const row = { ...profile };
+    const added = [];
     try {
-      await ask(db.rpc('save_profile', { ...profile, photo }));
+      for (const [key, file] of Object.entries(files)) {
+        if (!file) continue;
+        const name = newName(me);
+        await ask(photos.upload(name, file, { contentType: 'image/jpeg' }));
+        added.push(name);
+        row[key] = name;
+      }
+      await ask(db.rpc('save_card', row));
     } catch (error) {
-      if (newPhoto && error.code) this.removePhoto(photo);
+      if (error.code || added.length < Object.values(files).filter(Boolean).length) added.forEach(this.removePhoto);
       throw error;
     }
   },
   addComment: async (id, body) => (await ask(db.from('comments').insert({ post_id: id, body }).select('id')))[0].id,
   removeComment: (id) => ask(db.from('comments').delete().eq('id', id)),
   // AI 답변: { answer, posts: 근거가 된 글 번호 }. 오류의 context.status가 429면 오늘 횟수를 다 쓴 것입니다.
-  answer: (question, file) => ask(db.functions.invoke('ai', { body: { question, file }, signal: AbortSignal.timeout(110000) })),
+  answer: (question, file) => ask(db.functions.invoke('ai', { body: { question, file }, signal: after(110000) })),
   // 게시글 검색의 지난 세션. Google로 로그인한 계정만 씁니다(supabase/social.sql).
   chats: () => ask(db.from('chat_sessions').select('id,title,turns,asked_at,pinned').order('asked_at', { ascending: false })),
   addTurn: (chat, turn) => ask(db.rpc('add_chat_turn', { chat, turn })),
   pinChat: (chat, pin) => ask(db.rpc('pin_chat', { chat, pin })),
   removeChat: (id) => ask(db.from('chat_sessions').delete().eq('id', id)),
-  // kind: post 또는 comment. 번역은 서버가 글에 저장합니다.
-  translate: (kind, id) => ask(db.functions.invoke('ai', { body: { [kind]: id }, signal: AbortSignal.timeout(110000) })),
+  // kind: post, comment, message. 번역은 서버가 저장합니다.
+  translate: (kind, id) => ask(db.functions.invoke('ai', { body: { [kind]: id }, signal: after(110000) })),
 };

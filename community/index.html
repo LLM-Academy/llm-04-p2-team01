@@ -30,6 +30,7 @@
       <div class="tabs shelf" id="noticeTabs" hidden>
         <button type="button" class="tab" data-notice="all"><span data-t="allNotices"></span><em class="count" data-count="all" hidden></em></button>
         <button type="button" class="tab" data-notice="mention"><span data-t="mentions"></span><em class="count" data-count="mention" hidden></em></button>
+        <button type="button" class="tab" data-notice="messages"><span data-t="messages"></span><em class="count" data-count="messages" hidden></em></button>
       </div>
       <div class="tabs shelf" id="shelf" hidden>
         <button type="button" class="tab" data-shelf="saved"><span data-t="saved"></span></button>
@@ -108,6 +109,17 @@
       <section class="user-card" id="userCard" data-t-label="profile" hidden></section>
       <section id="posts" data-t-label="posts"></section>
 
+      <section class="talk" id="talk" data-t-label="talk" hidden>
+        <div class="talk-who" id="talkWho"></div>
+        <p class="talk-note" id="talkNote" data-t="talkNote"></p>
+        <ul id="talkList" role="log" data-t-label="talkLog"></ul>
+        <p class="talk-stop" id="talkStop" hidden></p>
+        <form id="talkForm" autocomplete="off">
+          <textarea id="talkText" rows="1" maxlength="500" required data-t-hint="talkIn" data-t-label="talkIn"></textarea>
+          <button type="submit" class="btn-dark" data-t="talkSend"></button>
+        </form>
+      </section>
+
       <section class="comments" id="comments" data-t-label="comments" hidden>
         <form id="commentForm" autocomplete="off">
           <span class="avatar" aria-hidden="true" data-me="avatar"></span>
@@ -153,9 +165,15 @@
         <button type="button" class="btn-line" id="pickFace" data-t="pickFace"></button>
         <button type="button" class="btn-line" id="dropFace" data-t="dropFace"></button>
       </div>
+      <div class="edit-photo">
+        <input type="file" id="coverPhoto" accept="image/*" hidden>
+        <button type="button" class="btn-line" id="pickCover" data-t="pickCover"></button>
+        <button type="button" class="btn-line" id="dropCover" data-t="dropCover"></button>
+      </div>
       <fieldset class="swatches"><legend data-t="cardColor"></legend><div id="swatches"></div></fieldset>
       <label class="field"><span data-t="name"></span><input id="cardName" maxlength="20" required></label>
       <label class="field"><span data-t="bio"></span><textarea id="cardBio" rows="3" maxlength="150" data-t-hint="bioHint"></textarea></label>
+      <label class="field"><span data-t="dmWho"></span><select id="cardDm"></select><small data-t="dmNote"></small></label>
       <p class="show-note" data-t="showNote"></p>
       <div class="field" id="uniField"><label for="cardUni" data-t="uni"></label><select id="cardUni"></select><label class="show"><input type="checkbox" id="showUni"><span data-t="show"></span></label></div>
       <div class="field"><label for="cardNation" data-t="nation"></label><select id="cardNation"></select><label class="show"><input type="checkbox" id="showNation"><span data-t="show"></span></label></div>

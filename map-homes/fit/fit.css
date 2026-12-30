@@ -14,8 +14,10 @@ body .feed { min-height: 100dvh; padding-bottom: 80px; border-left: 0; }
 .tab[aria-pressed="true"] > span::after { background: var(--text); }
 /* 알림과 유저 프로필은 넓은 화면에서 가운데 한 줄로 좁힘 */
 @media (min-width: 601px) {
-  body:is([data-view="notifications"], [data-view="user"]) .feed { width: 100%; max-width: 600px; margin-inline: auto; border-inline: 1px solid var(--line); }
+  body:is([data-view="notifications"], [data-view="user"], [data-view="talk"]) .feed { width: 100%; max-width: 600px; margin-inline: auto; border-inline: 1px solid var(--line); }
 }
+/* 메시지 쓰는 칸은 아래 끝에 붙임 */
+body[data-view="talk"] .feed { padding-bottom: 0; }
 /* 챗봇은 사이트 것 하나만 씀 */
 body .chat, body .chat-open { display: none; }
 body.asking .feed { display: block; }
