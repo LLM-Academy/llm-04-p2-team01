@@ -127,8 +127,55 @@ function dropSeek(){
 function bringSeek(){const s=!window.sought&&dropped&&past().find(s=>s.q===dropped);dropped='';if(s?.homes)openSeek(s)}
 function unpack(k){missed=k.missed;byAI=k.byAI;wants.clear();k.wants.forEach(w=>YES[w]&&wants.add(w));feels.clear();(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));adds.clear();(k.adds||[]).forEach(([id])=>(ADD[id]||YES[id]||VAL[id])&&adds.add(id));tale=k.tale||null}
 want.onclick=()=>noUni()&&toMe();
-$('#seek').onsubmit=e=>{e.preventDefault();want.blur();onResults()?refine(want.value):seek(want.value)};
-want.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#seek').requestSubmit()}};
+$('#seek').onsubmit=e=>{e.preventDefault();if(e.submitter&&$('#seek').classList.contains('fill'))return take(tip());want.blur();onResults()?refine(want.value):seek(want.value)};
+want.onkeydown=e=>{if(tabKey(e))return;if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#seek').requestSubmit()}};
+// ---- 추천 문구 채우기: 빈 칸이면 안내에 적힌 예문을, 적는 중이면 이어질 말을 흐리게 보여 줌 ----
+// 컴퓨터는 Tab, 휴대폰은 빈 칸일 때 검색 단추(화살표로 바뀜), 적는 중일 때 흐린 글자를 누르면 채워짐. AI를 부르지 않음
+// [조건, 문장]. 앞에 있는 것부터 권함. 문장은 AI가 없을 때의 낱말 읽기(parse, FEEL)로도 읽혀야 함
+const TIPS=[['safe','치안이 좋은 집'],['conv','편의점이 가까운 집'],['full','풀옵션 방'],['sunny','햇빛이 잘 드는 방'],['quiet','조용한 동네'],['kitchen','분리형 주방이 있는 방'],['mart','마트가 가까운 집'],['move','바로 입주할 수 있는 방'],['bed','침대 있는 방'],['elev','엘리베이터 있는 건물'],['report','전입신고 가능한 집'],['passport','여권으로 계약할 수 있는 집'],['net','인터넷 포함된 방'],['bills','공과금 포함된 방'],['washer','세탁기 있는 방'],['desk','책상 있는 방'],['park','공원이 가까운 집'],['pill','약국이 가까운 집'],['laundry','빨래방이 가까운 집'],['library','도서관이 가까운 집'],['gym','헬스장이 가까운 집'],['study','스터디카페가 가까운 집'],['two','친구랑 둘이 살 수 있는 집'],['pet','반려동물 키울 수 있는 집'],['women','여성 전용 건물']];
+const onStart=()=>document.body.dataset.page==='start',tipsNow=()=>TIPS.filter(([id])=>nowOf(id)===undefined&&!(id==='women'&&window.male));
+// 빈 칸에 권할 문장. 결과에서는 아직 넣지 않았고, 더해도 매물이 3개 이상 남고, 결과가 달라질 수 있는 조건
+function tip(){
+  if(noUni())return'';if(onStart())return examples()[0].text;
+  const L=rents(),T=tipsNow().map(([id,s])=>[s,L.filter(o=>addOK(o,id,id==='move'?today():true)).length]),f=n=>T.find(([,c])=>c>=n&&c<L.length);
+  return tr((f(3)||f(1)||T[0]||TIPS[0].slice(1))[0]);
+}
+const pen=el('canvas').getContext('2d'),fits=s=>{const c=getComputedStyle(want);pen.font=c.font;return want.clientWidth&&pen.measureText(s).width>want.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)?'':s};
+// 한글은 받침을 적기 전에도 이어지게 자모로 풀어서 견줌
+const JAMO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',loose=s=>plain(s).replace(/[ㄱ-ㅎ]$/,c=>JAMO.includes(c)?String.fromCharCode(0x1100+JAMO.indexOf(c)):c).normalize('NFD');
+let hush=false,took=0; // hush: Esc로 추천을 끔(다시 적으면 켜짐)
+// 돌려주는 값: [채운 뒤의 글 모두, 뒤에 흐리게 보여 줄 글자]
+function foresee(){
+  const v=want.value;if(hush||noUni())return null;if(!v.trim())return[tip(),''];
+  if(want.selectionStart!==v.length||want.selectionEnd!==v.length)return null;
+  const eg=onStart()?examples().map(e=>e.text):[],T=tipsNow().map(t=>tr(t[1])),from=v.search(/[^,，、\n]*$/),last=v.slice(from).trimStart(),at=v.length-last.length;
+  const f=(head,L)=>{const h=loose(head);return head&&L.find(s=>s.length>head.length&&loose(s).startsWith(h))};
+  const whole=f(v,eg);if(whole)return[whole,whole.slice(v.length)];
+  const s=f(last,[...T,...eg]);return s?[v.slice(0,at)+s,s.slice(last.length)]:null;
+}
+const touch=matchMedia('(hover:none),(pointer:coarse)');
+function ghost(){
+  const G=$('#ghost'),g=foresee(),empty=!want.value.trim(),fill=touch.matches&&empty&&!onStart()&&!noUni(),B=$('#seek button');
+  $('#seek').classList.toggle('fill',fill);B.setAttribute('aria-label',tr(fill?'예문 넣기':'찾기'));
+  G.replaceChildren();if(!g||empty&&(touch.matches||want.value))return;
+  const rest=el('span','rest',g[1]);if(g[1]){rest.onpointerdown=e=>e.preventDefault();rest.onclick=()=>take(g[0])}
+  G.append(empty?want.placeholder:want.value,rest);
+  if(G.scrollHeight>G.clientHeight+2)return G.replaceChildren(); // 칸에 다 들어가지 않으면 보여 주지 않음
+  (g[1]?rest:G).append(el('kbd','',touch.matches?'→':'Tab'));
+}
+function take(s){took=Date.now();want.value=s;want.setSelectionRange(s.length,s.length);ghost()}
+function tabKey(e){
+  if(e.key==='Escape'&&!e.isComposing&&$('#ghost').childNodes.length){hush=true;ghost();return true}
+  if(e.key!=='Tab'&&e.code!=='Tab'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return false;
+  if(Date.now()-took<80){e.preventDefault();return true} // 한글을 적는 중이면 Tab이 두 번 올 수 있음
+  const g=foresee();if(!g||want.value.trim()&&!$('#ghost').childNodes.length)return false;
+  e.preventDefault();took=Date.now();
+  if(e.isComposing)setTimeout(()=>{want.blur();want.focus();take(g[0])});else take(g[0]); // 적던 글자를 먼저 끝냄
+  return true;
+}
+want.addEventListener('input',()=>{hush=false;ghost()});want.addEventListener('focus',()=>{hush=false;ghost()});
+document.addEventListener('selectionchange',()=>document.activeElement===want&&ghost());
+addEventListener('resize',()=>hintBox());touch.onchange=()=>ghost();
 // ---- 결과 위쪽: 알릴 것이 있을 때만 적음(읽은 조건, 질문, 추천 동네는 보여 주지 않음) ----
 // 조건 창(#bar) 아래쪽: 있다/없다 조건
 function fillMore(){$('#more').replaceChildren(picker(draw=>{refresh();draw()}))}
@@ -147,7 +194,7 @@ function rec(){
   R.replaceChildren(...out);N.replaceChildren(...(picks.offers?.length&&!onMap()?[offerBox(picks.offers)]:[]));
   // 화면 번역이 없는 말로 물었으면 결과 위쪽도 그 말로 바꿔 보여 줌
   clearTimeout(sayWait);R.lang=N.lang='';if(told&&!trOff)sayWait=setTimeout(()=>{R.lang=N.lang=told;speak([R,N],told)},150);
-  saveSeek();
+  saveSeek();hintBox();
 }
 // ---- 결과 화면의 검색창: 적은 말을 지금 조건에 더해 매물을 다시 거름. 앞의 검색은 그대로 둠. 새로 찾으려면 '새 검색'으로 첫 화면에 감 ----
 // adds: 결과에서 더한 조건의 이름. 값은 지금 조건에서 읽음(nowOf). 카드의 '조건 충족'과 최근 검색의 '추가 조건'에 씀
@@ -358,7 +405,7 @@ function mePage(){
   account();
 }
 // ---- 시작 ----
-const hintBox=()=>{const on=document.body.dataset.page==='start';want.readOnly=noUni();want.placeholder=tr(noUni()?'내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.':on?'예: 월세 40만원 이하, 침대 있는 방':'조건 더하기 (예: 치안이 좋은 집)')};
+const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.'):onStart()?tr`예: ${x}`:fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
 window.seekState=()=>({session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent()}else if(document.body.dataset.page==='map')want.value=''});
 MINE.gender(my.gender);

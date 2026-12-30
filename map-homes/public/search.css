@@ -12,6 +12,15 @@ body[data-pane=list] #filter{display:none!important}
 #seek button{position:absolute;right:6px;bottom:6px;display:grid;place-content:center;width:36px;height:36px;border:0;border-radius:50%;background:var(--text);color:#fff;cursor:pointer}
 body:not([data-page=start]) #seek button{box-shadow:0 0 0 5px #fff}
 #seek button .ln{width:22px;height:22px}
+/* 추천 문구: 적은 글자 뒤에 나머지를 흐리게 보여 줌(search.js의 ghost). 글자 자리가 #want와 똑같아야 함 */
+#ghost{position:absolute;top:13px;left:22px;right:62px;height:22px;overflow:hidden;color:transparent;font-size:16px;line-height:22px;white-space:pre-wrap;overflow-wrap:break-word;pointer-events:none}
+#ghost:empty,#want:not(:focus)~#ghost{display:none}
+#ghost .rest{color:var(--dim)}
+#ghost kbd{display:inline-block;margin-left:8px;padding:0 6px;border:1px solid #8b98a5;border-radius:5px;color:var(--dim);font-family:inherit;font-size:11px;font-weight:600;line-height:14px;vertical-align:top;margin-top:3px}
+#seek .put,#seek.fill .ln:not(.put){display:none}
+#seek.fill .put{display:block}
+@media (hover:none),(pointer:coarse){#ghost .rest{pointer-events:auto;cursor:pointer}}
+body[data-page=start] #ghost{top:18px;right:70px;height:68px;font-size:17px;line-height:1.5}
 body:not([data-page=start]) #find .lead{display:none}
 .dim{color:var(--dim)}
 /* 첫 화면 */
