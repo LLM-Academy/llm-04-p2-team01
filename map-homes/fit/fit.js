@@ -5,7 +5,7 @@ if (top === self) {
   // 주소로 바로 열거나 구글 로그인에서 돌아오면 사이트 안의 커뮤니티 화면으로 보냄
   try { sessionStorage.town = location.search + location.hash; } catch {}
   let back = 'community';
-  try { back = sessionStorage.townBack || back; sessionStorage.removeItem('townBack'); } catch {}
+  try { back = sessionStorage.townBack ?? back; sessionStorage.removeItem('townBack'); } catch {}
   location.replace(new URL(`../#${back}`, location.href));
 } else {
   // 구글 로그인은 안쪽 틀에서 열리지 않아 전체 창에서 엶
@@ -30,7 +30,11 @@ if (top === self) {
     const { data } = await db.auth.getSession(), user = data.session?.user;
     return { on: !!user, guest: !!user?.is_anonymous, mail: user?.email || '', name: state.name, hidden: state.posts.filter((p) => p.hidden).length, note: t('publicNote') };
   };
-  window.login = () => db ? google('me') : false;
+  window.login = async (back = 'me') => db ? google(back) : false;
+  // 로그인만 할 때는 글 목록까지 기다리지 않게, data.js를 읽었는지만 알려 줌
+  window.authReady = () => { try { return !!db; } catch { return false; } };
+  // AI 검색(api/find)에 붙일 로그인 증명. 오래됐으면 새로 받아 옴
+  window.token = async (fresh) => (await (fresh ? db?.auth.refreshSession() : db?.auth.getSession()))?.data.session?.access_token;
   window.rename = async (name) => {
     if (!me || !name) return 'fail';
     try { await server.saveName(me, name, !state.name); } catch (e) { return { 23505: 'taken', 23514: 'bad' }[e.code] || 'fail'; }

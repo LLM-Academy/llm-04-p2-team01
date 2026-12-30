@@ -250,6 +250,7 @@ aside{border:0}
 </style>
 <link rel="stylesheet" href="chat.css">
 <link rel="stylesheet" href="search.css">
+<link rel="stylesheet" href="welcome.css">
 </head>
 <body data-pane="list">
 <dialog id="start" aria-labelledby="sh"><h2 id="sh">어느 나라에서 왔나요?</h2><p>고른 나라에 맞춰 화면 언어와 식당, 식료품점을 보여 드려요.<br>그 나라 말로 상담되는 매물은 조금 앞에 나와요.</p><div></div></dialog>
@@ -259,7 +260,7 @@ aside{border:0}
 <a id="back" href="#" aria-label="새 검색" hidden>← <span>새 검색</span></a>
 <div class="lead"><h2>어떤 방을 찾으세요?</h2><p>편한 말로 적어 주세요. AI가 읽고 맞는 동네와 매물을 바로 보여 드려요.</p></div>
 <form id="seek"><textarea id="want" rows="1" autocomplete="off" maxlength="300" enterkeyhint="search" aria-label="찾는 방"></textarea><button aria-label="찾기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button></form>
-<div class="lead" id="eg"></div><div id="mine"></div><div class="lead" id="recent"></div>
+<div id="mine"></div><div class="lead" id="eg"></div><div class="lead" id="recent"></div>
 </section>
 <section class="page" id="me" aria-label="프로필" hidden></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
@@ -280,12 +281,17 @@ aside{border:0}
 <div id="stage"><div id="map"></div><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><button id="filter" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>조건</span><span id="cond"></span></button><div id="msg" role="status"></div><section id="sheet" aria-label="고른 매물" hidden></section></div>
 <script src="lang/list.js" onerror="void 0"></script>
 <script>
-// 화면 언어는 고른 나라를 따름. 그 나라 말 번역(lang/언어.js)이 아직 없으면 영어, 고르지 않았거나 모든 나라면 한국어
+// 화면 언어는 로그인 화면의 Language에서 고른 말(gj-lang), 없으면 고른 나라를 따름. 나중에 나라를 고르면 그 나라 말로 바뀜. 그 나라 말 번역(lang/언어.js)이 아직 없으면 영어, 고르지 않았거나 모든 나라면 한국어
 const SPEAK={VN:'vi',CN:'zh-Hans',UZ:'uz',NP:'ne',MN:'mn',ETC:'en'};
 const langOf=id=>SPEAK[id]&&[SPEAK[id],'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko';
 // 아직 나라를 고르지 않았으면 브라우저 언어를 따름(번역이 있는 말이 아니면 영어)
 const browser=()=>{const n=navigator.language||'ko';return n.startsWith('ko')?'ko':[n.slice(0,2),'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko'};
-let lang='ko';try{lang=localStorage.nation?langOf(localStorage.nation):browser()}catch{}
+let lang='ko';try{const L=localStorage['gj-lang'];lang=L==='ko'||(window.LANGS||[]).some(x=>x[0]===L)?L:localStorage.nation?langOf(localStorage.nation):browser();
+  // 처음 온 사람은 로그인 화면(welcome.js)부터. 그 전에 홈이 비치지 않게 함
+  if(!localStorage['gj-start']&&!location.hash){
+    // 다른 스크립트가 잘못돼도 빈 화면으로 남지 않게 풂
+    const H=document.documentElement,show=()=>H.classList.remove('wait');H.className='wait';addEventListener('error',show);setTimeout(show,6000);
+  }}catch{}
 if(lang!=='ko')document.write(`<script src="lang/${lang}.js"><\/script>`);
 </script>
 <script src="data/dong.js"></script>
@@ -539,7 +545,7 @@ const shops=()=>[...(nation||NATIONS.at(-1)).shops,...COMMON];
 function start(){
   const S=$('#start');
   S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
-    b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;ok=1}catch{}S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();later('nation');cheap();window.myBox?.()};return b}));
+    b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;localStorage.removeItem('gj-lang');ok=1}catch{}S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();later('nation');cheap();window.myBox?.()};return b}));
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
 }
 start();cheap();
@@ -960,5 +966,6 @@ route(); // 지도 화면에서 언어를 바꿔 다시 열면 바로 loadMap을
 </script>
 <script src="chat.js"></script>
 <script src="search.js"></script>
+<script src="welcome.js" onerror="document.documentElement.className=''"></script>
 </body>
 </html>
