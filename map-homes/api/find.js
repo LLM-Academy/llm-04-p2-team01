@@ -30,6 +30,7 @@ const RULE = `You turn one search message, in any language, into filters for a r
 - skip: saved settings the message says to ignore: uni ("any university", "far from school is fine"), money ("price does not matter"), time ("commute does not matter").
 - order: cheap (cheapest), near (closest to school), area (largest), fresh (newest building). Only if they ask for it.
 - feel: what they want the neighbourhood to be like. We look these up in reviews written by former tenants: quiet (little noise), night (streets feel bright and comfortable at night), job (part-time jobs nearby), same (people from their own country nearby), view (a nice view), fun (cafes, restaurants, bars or nightlife nearby). Also use it for a situation they describe: works or comes home late at night → night, and want cctv, lock; first time living in Korea → same, and want full; writes a thesis or studies at home → quiet, and want desk. Asking only for a safe or secure place is not night: that is want cctv, lock, nobase. Things listed in feel never go in unknown.
+- ask: true if the message asks for information or advice instead of describing a room to find, such as how a procedure works, what to do about a problem, or what a word means ("보증금 못 돌려받으면 어떻게 해요?", "how do I throw away trash?", "관리비가 뭐예요?"). A question that looks for a room is false ("침대 있는 방 있어요?", "any cheap rooms near campus?").
 - unknown: requests this site has no data for, each in a few words in the language of the message, such as friendly neighbours, a bathtub, a budget in dollars. Do not repeat anything already covered by a field, and leave out greetings and small talk.
 Examples (null and [] fields left out here):
 "조용하고 안전한 방, 40만원 이하" → {"lang":"ko","rent":400000,"want":["cctv","lock","nobase"],"feel":["quiet"]}
@@ -43,7 +44,7 @@ const can = (o) => ({ ...o, nullable: true });
 const FIELDS = {
   lang: E(LANG), rent: can(N), dep: can(N), total: can(N), fee: can(N), rentMin: can(N), depMin: can(N), uni: can(E(UNI)), place: can(S), walk: can(N), ride: can(N), flat: can(B), stay: can(N), move: can(S),
   must: A(E(IDS)), want: A(E(IDS)), no: A(E(IDS)), feel: A(E(FEEL)), forms: A(E(['1', '1.5', '2', '3'])), house: can(E(['apt', 'officetel'])), area: can(N), floor: can(N), age: can(N),
-  talk: can(E(['en', 'vi', 'zh', 'uz', 'ne', 'mn'])), skip: A(E(['uni', 'money', 'time'])), order: can(E(['cheap', 'near', 'area', 'fresh'])), unknown: A(S),
+  talk: can(E(['en', 'vi', 'zh', 'uz', 'ne', 'mn'])), skip: A(E(['uni', 'money', 'time'])), order: can(E(['cheap', 'near', 'area', 'fresh'])), unknown: A(S), ask: can(B),
 };
 const SCHEMA = { type: 'OBJECT', properties: FIELDS, required: Object.keys(FIELDS), propertyOrdering: Object.keys(FIELDS) };
 // 금액이 적은 글에 정말 있는지: 앞쪽 숫자가 글에 있어야 함. 글에 숫자가 없으면(사십만원) 그대로 믿음
@@ -80,6 +81,7 @@ function clean(o, q) {
   if (/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(o.move)) r.move = o.move;
   if (/^[가-힣0-9]{2,8}$/.test(o.place)) r.place = o.place;
   if (o.flat === true) r.flat = true;
+  if (o.ask === true) r.ask = true; // 매물이 아니라 궁금한 것을 물음(api/ask.js가 답함)
   for (const [k, L] of [['house', ['apt', 'officetel']], ['talk', ['en', 'vi', 'zh', 'uz', 'ne', 'mn']], ['order', ['cheap', 'near', 'area', 'fresh']]]) if (L.includes(o[k])) r[k] = o[k];
   const pick = (k, L) => [...new Set(Array.isArray(o[k]) ? o[k] : [])].filter((x) => L.includes(x));
   r.forms = pick('forms', ['1', '1.5', '2', '3']); r.no = pick('no', IDS); r.feel = pick('feel', FEEL); r.skip = pick('skip', ['uni', 'money', 'time']);

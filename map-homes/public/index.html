@@ -306,7 +306,7 @@ aside{border:0}
 <header><a id="back" href="#" aria-label="새 검색" hidden>← <span>새 검색</span></a><h1><span id="title">검색</span><small id="cond"></small></h1><button id="filter" aria-label="조건 바꾸기" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></header>
 <nav id="dock" aria-label="메뉴"></nav>
 <section id="find" aria-label="검색">
-<div class="lead"><h2>어떤 방을 찾으세요?</h2><p>편한 말로 적어 주세요. AI가 읽고 맞는 매물을 바로 보여 드려요.</p></div>
+<div class="lead"><h2>어떤 방을 찾으세요?</h2><p>편한 말로 적으면 AI가 맞는 매물을 보여 드려요. 집 구하기나 광주 생활도 물어보세요.</p></div>
 <form id="seek"><textarea id="want" rows="1" autocomplete="off" maxlength="300" enterkeyhint="search" aria-label="찾는 방"></textarea><div id="ghost" aria-hidden="true"></div><button aria-label="찾기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><svg class="ln put" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 18 7 7M7 15V7h8"/></svg></button></form>
 <div class="lead" id="eg"></div><div class="lead" id="recent"></div>
 </section>
@@ -393,6 +393,7 @@ function wake(){
   const key=few()?tops().map(o=>o.id).join():'uni:'+(picked?.name||'');
   if(!o&&key!==atKey)view.bare?.(),few()?view.fit?.(tops()):L.select||L.fit||view.select?.(picked);
   atKey=o?'':key;
+  if(L.shop)view.shop?.(...L.shop);
   if(L.clinic)view.clinic?.(); // 위치를 맞춘 뒤에 병원 20곳이 다 보이게 축소함
   view.mark?.();
 }
@@ -687,7 +688,7 @@ function dock(){
   $('#title').textContent=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   // 다른 화면에서 검색을 누르면 보던 결과로, 결과에서 누르면 새 검색으로
-  $('#dock').firstChild.href=window.sought&&(P!=='start'&&!done)?'#list':'#';$('#back').hidden=!done;
+  $('#dock').firstChild.href=(window.sought||window.asking?.())&&(P!=='start'&&!done)?'#list':'#';$('#back').hidden=!done;
   window.seat?.();
 }
 function route(){
@@ -1099,6 +1100,8 @@ function kakaoMap(){
   view.bare=()=>{kinds.clear();clear();view.shops()};
   // 챗봇에서 병원 보기
   view.clinic=()=>{hello=false;unfold(false);const k=shops().find(k=>k.wide);if(!kinds.has(k))[...rail.children].find(b=>b.dataset.wide)?.click()};
+  // 질문의 답에서 가게 보기(ask.js): 그 종류 하나만 고름
+  view.shop=icon=>{if(icon==='heal'){kinds.clear();clear();return view.clinic()}const k=shops().find(k=>k.icon===icon);if(!k)return;hello=false;unfold(false);kinds.clear();kinds.add(just=k);view.shops();search();count()};
   // 나라를 바꾸면 보고 있던 동의 식당도 다시 찾음
   view.nation=()=>zone?(kinds.clear(),load()):(said2='',fit());
   // 카카오맵은 setBounds 안에서 바로 idle을 보내기도 하므로, 위의 값이 모두 준비된 뒤에 연결함
@@ -1135,6 +1138,7 @@ function loadMap(){
 route(); // 지도 화면에서 언어를 바꿔 다시 열면 바로 loadMap을 부르므로 맨 끝에서 시작
 </script>
 <script src="story.js"></script>
+<script src="ask.js"></script>
 <script src="chat.js"></script>
 <script src="search.js"></script>
 </body>
