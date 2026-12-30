@@ -70,9 +70,9 @@ require('./review-links.js').forEach(([post,id,{add=[],del=[],...set}])=>{
   const h=homes.find(h=>h.id===id);if(!h)throw Error(`매물 ${id}이 없음(후기 ${post})`);
   Object.assign(h,set);h.top=Math.max(h.top,h.floor);h.has=[...new Set(h.has.filter(k=>!del.includes(k)).concat(add))];
 });
-// 1개월 계약은 방 1개인 집에만 둠: 방이 2개 이상인 집의 1개월은 가까운 원룸(후기와 짝지은 집은 빼고)과 계약 기간을 바꿈. 개수는 그대로
-const paired=new Set(require('./review-links.js').map(l=>l[1]));
-homes.filter(h=>h.rooms>1&&h.stay===1).forEach(h=>{const o=homes.filter(o=>o.rooms===1&&o.stay===12&&!paired.has(o.id)).sort((a,b)=>Math.hypot(a.y-h.y,a.x-h.x)-Math.hypot(b.y-h.y,b.x-h.x))[0];[h.stay,o.stay]=[o.stay,h.stay]});
+// 1개월 계약은 방 1개인 집에만 둠: 방이 2개 이상인 집의 1개월은 원룸과 계약 기간을 바꿈. 개수는 그대로. 짝은 정해 둠(자리를 옮겨도 값이 바뀌지 않게)
+[[118,92],[158,160],[224,223],[362,361],[378,73]].forEach(P=>{const[h,o]=P.map(id=>homes.find(h=>h.id===id));[h.stay,o.stay]=[o.stay,h.stay]});
+homes.forEach(h=>{if(h.rooms>1&&h.stay===1)throw Error(`매물 ${h.id}: 방이 2개 이상인데 1개월 계약`)});
 fs.writeFileSync(`${__dirname}/public/data/homes.js`,`// 예시 매물 ${homes.length}개. 모두 make-homes.js가 만든 가짜 데이터이며 실제로 계약할 수 있는 집이 아님
 // rent 월세, dep 보증금, fee 관리비(만원). from 입주 가능일(빈칸은 바로). stay 최소 계약 개월.
 // kind: house 단독·다가구, villa 빌라, officetel 오피스텔, apt 아파트(월세는 실거래가가 아니라 동네 가운데 값의 2~3배). bath 욕실 수(없으면 1). rooms가 1이고 has에 kitchen이 있으면 1.5룸

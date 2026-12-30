@@ -19,7 +19,7 @@ module.exports = [
   [77, 4, { dep: 200, rent: 28 }],
   [78, 157, { dep: 200, rent: 27, del: ['loft'] }],
   [34, 337, { dep: 300, rent: 29, kind: 'villa', add: ['kitchen'] }],                              // 빌라, 분리형 주방
-  [79, 327, { dep: 300, rent: 32, y: 35.16531, x: 126.90571, del: ['kitchen'] }],     // 광주역 근처
+  [79, 327, { dep: 300, rent: 32, y: 35.16576, x: 126.90571, del: ['kitchen'] }],     // 광주역 근처
   [38, 46, { dep: 300, rent: 31, by: 'agent' }],                                      // 마트 가까움
   [85, 55, { dep: 300, rent: 32 }],
   [31, 36, { dep: 500, rent: 48 }],
