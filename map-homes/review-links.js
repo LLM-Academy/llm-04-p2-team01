@@ -8,19 +8,19 @@ module.exports = [
   [29, 7, { dep: 300, rent: 32 }],
   [71, 339, { dep: 300, rent: 36, floor: 2 }],                                        // 식당 골목 바로 위층
   [null, 351, { dep: 200, rent: 30, by: 'owner' }],                                     // 집주인이 가까이 삶
-  [null, 352, { dep: 500, rent: 41, floor: 4, year: 2025, del: ['loft'] }],             // 신축, 붙박이장, 맞은편 집이 가까움
-  [32, 303, { dep: 200, rent: 25, floor: 4, del: ['elev'] }],                         // 옥탑, 엘리베이터 없음
+  [null, 352, { dep: 500, rent: 41, floor: 4, year: 2025, add: ['closet'], del: ['loft'] }],             // 신축, 붙박이장, 맞은편 집이 가까움
+  [32, 303, { dep: 200, rent: 25, floor: 4, top: 4, del: ['elev'] }],                         // 옥탑, 엘리베이터 없음
   [83, 304, { dep: 200, rent: 27 }],
   [null, 343, { dep: 500, rent: 45, y: 35.1794, x: 126.8744 }],                         // 집 앞 공원(운암제3공원)
   [null, 22, { dep: 300, rent: 34, y: 35.17515, x: 126.87939 }],                        // 운암시장 5분
   [null, 155, { dep: 200, rent: 29 }],
   [null, 166, { dep: 500, rent: 42, by: 'agent' }],
-  [null, 103, { dep: 300, rent: 35, by: 'agent' }],
+  [null, 103, { dep: 300, rent: 35, by: 'agent', add: ['washer'] }],
   [null, 107, { dep: 500, rent: 43, rooms: 2, area: 44.2 }],
   [null, 4, { dep: 200, rent: 28 }],
   [null, 157, { dep: 200, rent: 27, del: ['loft'] }],
-  [null, 337, { dep: 300, rent: 29, kind: 'villa' }],                                   // 빌라, 분리형 주방
-  [null, 327, { dep: 300, rent: 32, y: 35.16531, x: 126.90571, del: ['kitchen'] }],     // 광주역 근처
+  [null, 337, { dep: 300, rent: 29, kind: 'villa', add: ['kitchen'] }],                              // 빌라, 분리형 주방
+  [null, 327, { dep: 300, rent: 32, y: 35.16576, x: 126.90571, del: ['kitchen'] }],     // 광주역 근처
   [38, 46, { dep: 300, rent: 31, by: 'agent' }],                                      // 마트 가까움
   [null, 55, { dep: 300, rent: 32 }],
   [null, 36, { dep: 500, rent: 48 }],

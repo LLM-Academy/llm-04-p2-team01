@@ -7,8 +7,8 @@ const member = require('./_member.js');
 const UNI = ['전남대학교', '서영대학교', '호남대학교', '광주대학교', '송원대학교', '광주여자대학교', '조선대학교', '남부대학교', '조선이공대학교', '동강대학교', '광주과학기술원', '광신대학교', '호남신학대학교', '광주보건대학교', '광주교육대학교'];
 // public/room.js의 YES와 같은 이름. 조건을 더하면 두 곳을 같이 고침
 const HAS = {
-  passport: 'contract possible with a passport only, no Alien Registration Card yet', report: 'address / residence registration possible', two: 'two people may live there',
-  women: 'women only', split: 'deposit in instalments', insure: 'deposit insurance', direct: 'no agent fee, direct from owner', nego: 'price negotiable',
+  report: 'address / residence registration possible', two: 'two people may live there',
+  women: 'women only', direct: 'no agent fee, direct from owner', nego: 'price negotiable',
   full: 'fully furnished', bed: 'bed', desk: 'desk', closet: 'closet', washer: 'washing machine', fridge: 'fridge', aircon: 'air conditioner', induction: 'induction stove', microwave: 'microwave',
   bills: 'all utilities included', net: 'internet included', water: 'water included', gas: 'gas included', elec: 'electricity included',
   elev: 'elevator', parking: 'parking', cctv: 'CCTV', lock: 'locked main entrance', pet: 'pets allowed', loft: 'loft / duplex', kitchen: 'separate kitchen', sunny: 'south facing, sunny', heat: 'own gas heating', nobase: 'not a semi-basement',
@@ -24,19 +24,18 @@ const RULE = `You turn one search message, in any language, into filters for a r
 - walk: most minutes on foot to school. Only if they give a time on foot, or say near school or walking distance without a time (= 20). ride: most minutes to school by any means. flat: true if they want no transfers.
 - area: least floor area in square metres (1평 = 3.3). floor: lowest acceptable floor. age: building at most this many years old ("new building" = 5).
 - forms: 1 = studio with the kitchen inside the room (원룸), 1.5 = one room with a separate kitchen, 2 = two rooms, 3 = three rooms. "studio" = 1 and 1.5. house: apt or officetel, only if a Korean 아파트 or 오피스텔 is asked for (an English "apartment" alone just means a home).
-- talk: a language they want to speak with the landlord or agent, only if they ask for it.
-- must: things they ask for directly ("need", "with a bed", "침대 있는", "需要床"). want: things they only prefer ("would be nice"), or that would help with a need they describe. Use only these ids: ${IDS.map((k) => `${k} (${HAS[k]})`).join(', ')}. Examples: "need a bed" → must bed. "I cook a lot" → want kitchen, induction, fridge, mart. "safe" → want cctv, lock, nobase. "I have no furniture" → want full, bed, desk. "I like exercise" → want gym, park. "no ARC yet", "only a passport" → must passport. Safety is never unknown.
+- must: things they ask for directly ("need", "with a bed", "침대 있는", "需要床"). want: things they only prefer ("would be nice"), or that would help with a need they describe. Use only these ids: ${IDS.map((k) => `${k} (${HAS[k]})`).join(', ')}. Examples: "need a bed" → must bed. "I cook a lot" → want kitchen, induction, fridge, mart. "safe" → want cctv, lock, nobase. "I have no furniture" → want full, bed, desk. "I like exercise" → want gym, park. Safety is never unknown.
 - The maintenance fee (관리비) and utilities (공과금: water, electricity, gas, internet) are different things. "관리비 포함 45만원" or "including the maintenance fee" → total 450000 and no id. Use bills, net, water, gas, elec only when utilities themselves are asked for ("공과금 포함", "utilities included", "전기세 포함").
 - no: ids they say they do not want or need.
 - skip: saved settings the message says to ignore: uni ("any university", "far from school is fine"), money ("price does not matter"), time ("commute does not matter").
 - order: cheap (cheapest), near (closest to school), area (largest), fresh (newest building). Only if they ask for it.
 - feel: what they want the neighbourhood to be like. We look these up in reviews written by former tenants: quiet (little noise), night (streets feel bright and comfortable at night), job (part-time jobs nearby), same (people from their own country nearby), view (a nice view), fun (cafes, restaurants, bars or nightlife nearby). Also use it for a situation they describe: works or comes home late at night → night, and want cctv, lock; first time living in Korea → same, and want full; writes a thesis or studies at home → quiet, and want desk. Asking only for a safe or secure place is not night: that is want cctv, lock, nobase. Things listed in feel never go in unknown.
 - ask: true if the message asks for information or advice instead of describing a room to find, such as how a procedure works, what to do about a problem, or what a word means ("보증금 못 돌려받으면 어떻게 해요?", "how do I throw away trash?", "관리비가 뭐예요?"). A question that looks for a room is false ("침대 있는 방 있어요?", "any cheap rooms near campus?").
-- unknown: requests this site has no data for, each in a few words in the language of the message, such as friendly neighbours, a bathtub, a budget in dollars. Do not repeat anything already covered by a field, and leave out greetings and small talk.
+- unknown: requests this site has no data for, each in a few words in the language of the message, such as friendly neighbours, a landlord or agent who speaks a certain language, paying the deposit in instalments, deposit insurance, signing with only a passport (no ARC yet), a bathtub, a budget in dollars. Do not repeat anything already covered by a field, and leave out greetings and small talk.
 Examples (null and [] fields left out here):
 "조용하고 안전한 방, 40만원 이하" → {"lang":"ko","rent":400000,"want":["cctv","lock","nobase"],"feel":["quiet"]}
 "보증금 300에 40, 침대 있는 원룸, 3월부터 6개월" → {"lang":"ko","rent":400000,"dep":3000000,"must":["bed"],"forms":["1"],"stay":6,"move":"(year)-03-31"}
-"Near Honam University under 350,000 won with fees, only have a passport" → {"lang":"en","total":350000,"uni":"호남대학교","walk":20,"must":["passport"]}
+"Near Honam University under 350,000 won with fees, only have a passport" → {"lang":"en","total":350000,"uni":"호남대학교","walk":20,"unknown":["only have a passport"]}
 "我在朝鲜大学读书，房租40万以内，押金200万，需要书桌" → {"lang":"zh-Hans","rent":400000,"dep":2000000,"uni":"조선대학교","must":["desk"]}`;
 const FEEL = ['quiet', 'night', 'job', 'same', 'view', 'fun']; // 후기로 찾는 것(public/room.js의 VOICES)
 const N = { type: 'INTEGER' }, B = { type: 'BOOLEAN' }, E = (L) => ({ type: 'STRING', enum: L }), A = (items) => ({ type: 'ARRAY', items });
@@ -45,7 +44,7 @@ const can = (o) => ({ ...o, nullable: true });
 const FIELDS = {
   lang: E(LANG), rent: can(N), dep: can(N), total: can(N), fee: can(N), rentMin: can(N), depMin: can(N), uni: can(E(UNI)), place: can(S), walk: can(N), ride: can(N), flat: can(B), stay: can(N), move: can(S),
   must: A(E(IDS)), want: A(E(IDS)), no: A(E(IDS)), feel: A(E(FEEL)), forms: A(E(['1', '1.5', '2', '3'])), house: can(E(['apt', 'officetel'])), area: can(N), floor: can(N), age: can(N),
-  talk: can(E(['en', 'vi', 'zh', 'uz', 'ne', 'mn'])), skip: A(E(['uni', 'money', 'time'])), order: can(E(['cheap', 'near', 'area', 'fresh'])), unknown: A(S), ask: can(B),
+  skip: A(E(['uni', 'money', 'time'])), order: can(E(['cheap', 'near', 'area', 'fresh'])), unknown: A(S), ask: can(B),
 };
 const SCHEMA = { type: 'OBJECT', properties: FIELDS, required: Object.keys(FIELDS), propertyOrdering: Object.keys(FIELDS) };
 // 금액이 적은 글에 정말 있는지: 앞쪽 숫자가 글에 있어야 함. 글에 숫자가 없으면(사십만원) 그대로 믿음
@@ -83,7 +82,7 @@ function clean(o, q) {
   if (/^[가-힣0-9]{2,8}$/.test(o.place)) r.place = o.place;
   if (o.flat === true) r.flat = true;
   if (o.ask === true) r.ask = true; // 매물이 아니라 궁금한 것을 물음(api/ask.js가 답함)
-  for (const [k, L] of [['house', ['apt', 'officetel']], ['talk', ['en', 'vi', 'zh', 'uz', 'ne', 'mn']], ['order', ['cheap', 'near', 'area', 'fresh']]]) if (L.includes(o[k])) r[k] = o[k];
+  for (const [k, L] of [['house', ['apt', 'officetel']], ['order', ['cheap', 'near', 'area', 'fresh']]]) if (L.includes(o[k])) r[k] = o[k];
   const pick = (k, L) => [...new Set(Array.isArray(o[k]) ? o[k] : [])].filter((x) => L.includes(x));
   r.forms = pick('forms', ['1', '1.5', '2', '3']); r.no = pick('no', IDS); r.feel = pick('feel', FEEL); r.skip = pick('skip', ['uni', 'money', 'time']);
   r.must = pick('must', IDS).filter((x) => !r.no.includes(x)); r.want = pick('want', IDS).filter((x) => !r.no.includes(x) && !r.must.includes(x));
@@ -92,8 +91,6 @@ function clean(o, q) {
   if (!UTIL.test(q)) for (const k of ['must', 'want']) r[k] = r[k].filter((x) => !['bills', 'net', 'water', 'gas', 'elec'].includes(x));
   // 관리비만 말한 금액이 월세나 합계로도 들어가면 버림. 0은 '관리비 없음'
   if (Number.isFinite(o.fee) && FEE.test(q) && (o.fee === 0 || (o.fee >= 1e4 && o.fee <= 5e5 && seen(o.fee, q)))) { r.fee = o.fee / 1e4; for (const k of ['rent', 'total']) if (r[k] === r.fee) delete r[k]; }
-  // 여권만 있으면 다른 집은 계약할 수 없으므로 언제나 꼭 필요한 조건
-  if (r.want.includes('passport')) { r.want = r.want.filter((x) => x !== 'passport'); r.must.push('passport'); }
   // 학교 이야기가 없는데 걷는 시간을 지어낸 것은 버림
   if (r.walk && !r.uni && !SCHOOL.test(q) && !plainDigits(q).match(/\d+/g)?.includes(String(r.walk))) delete r.walk;
   if (SAFE.test(q)) { r.unknown = r.unknown.filter((s) => !SAFE.test(s)); for (const x of ['cctv', 'lock']) if (![...r.must, ...r.want, ...r.no].includes(x)) r.want.push(x); }

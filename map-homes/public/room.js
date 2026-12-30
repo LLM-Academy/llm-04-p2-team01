@@ -21,13 +21,10 @@ const AFTER='(?:(?!통학|학교|대학|편의점|빨래방|마트|약국|은행
 const near5=s=>new RegExp(`(?:${s})(?:${AFTER})?`);
 // [이름, 묶음, 알아듣는 말, 맞는지]
 const YES={
-  passport:['여권으로 계약 가능','유학생',/여권(?:만)?(?:으로)?|(?:외국인\s*)?등록증\s*(?:이|은)?\s*(?:없|전|안|나오기)|(?:no|without|(?:don'?t|do not) have|not have|waiting for|chua co)\s*(?:an?|my|the)?\s*(?:arc\b|alien registration)(?: card)?(?: yet)?|passport|ho chieu/],
   foreign:['외국인 계약 가능','유학생',/외국인|foreigners?|nguoi nuoc ngoai/],
   report:['전입신고·체류지 신고 가능','유학생',/(?:전입|체류지)(?:\s*신고)?(?:·체류지 신고)?|주소\s*(?:신고|등록)|(?:residence|address) regist\w*|register\w* (?:my |the |an )?(?:address|residence)|dang ky (?:dia chi|cu tru|tam tru)/],
   two:['2인 거주 가능','유학생',/룸메\S*|(?:2|두|둘)\s*(?:인|명|이서|이)(?!\s*용)|친구랑|roommates?|(?:two|2) people|hai nguoi|2 nguoi|o ghep/],
   women:['여성 전용','유학생',/여성(?:\s*전용)?|여자만|wom[ae]n\S*|female\S*|\bnu\b/],
-  split:['보증금 나눠 내기 가능','유학생',/(?:보증금\s*)?(?:분납|나눠\s*내\S*|나누어\s*내\S*)|installments?|tra gop|chia nho/],
-  insure:['보증금 보증보험 가능','유학생',/(?:보증금\s*)?보증\s*보험|insurance|bao hiem/],
   direct:['중개수수료 없음 (직거래)','유학생',/직거래|(?:중개\s*수수료|중개비|복비)\s*(?:없\S*|무료)|no (?:agent|broker|agency)\S*(?: fee)?|khong (?:phi )?moi gioi|chinh chu/,o=>o.by==='owner'],
   nego:['금액 조정 가능','유학생',/조정|협의|네고|negotia\w*|thuong luong/],
   full:['풀옵션','가구·가전',/풀\s*옵션|가구\s*(?:가)?\s*(?:다\s*)?(?:있|포함|딸린)\S*|(?:fully )?furnished|day du noi that|noi that/,o=>['fridge','washer','aircon','induction','bed','desk'].every(k=>o.has.includes(k))],
@@ -65,7 +62,6 @@ const YES={
   study:['스터디카페 걸어서 5분','가까운 편의시설',near5('스터디\\s*(?:카페|룸)|독서실|study (?:cafes?|rooms?)|(?:quan )?ca ?phe hoc(?: bai)?|phong tu hoc'),shopBy('스터디카페')]
 };
 const yes=(id,o)=>(YES[id][3]||(id in {net:1,water:1,gas:1,elec:1}?bill(id):has(id)))(o);
-const TALK={ko:['한국어',/한국어/],en:['영어',/영어|english|tieng anh/],vi:['베트남어',/베트남어|vietnamese|tieng viet/],zh:['중국어',/중국어|chinese|mandarin|tieng trung/],uz:['우즈베크어',/우즈베?크?어|우즈벡어|uzbek\w*|tieng uzbek/],ne:['네팔어',/네팔어|nepali|tieng nepal/],mn:['몽골어',/몽골어|mongolian|tieng mong co/]};
 // 값이 있는 조건: [보여 줄 이름, 맞는지]
 const VAL={
   total:[v=>tr`월세+관리비 ${won(v)} 이하`,(o,v)=>o.rent+o.fee<=v],
@@ -81,7 +77,6 @@ const VAL={
   move:[v=>v<=today()?tr('바로 입주 가능'):tr`${v}까지 입주 가능`,(o,v)=>o.from<=v],
   walk:[v=>tr`대학까지 걸어서 ${v}분 이내`,(o,v)=>!picked||onFoot(o)<=v],
   time:[v=>tr`통학 ${v}분 이내`,(o,v)=>!picked||(tripTo(o)?.[0]??999)<=v],
-  talk:[v=>tr`${tr(TALK[v][0])} 상담 가능`,(o,v)=>o.talk.includes(v)],
   house:[v=>nameIn(KINDS,v),(o,v)=>kindOf(o)===v],
   safe:[()=>tr('보안이 좋은 집'),o=>SECURE.some(k=>yes(k,o))], // 공동현관 잠금이나 CCTV 가운데 하나만 있어도 맞음
   place:[v=>v,(o,v)=>[o.town,o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
@@ -106,15 +101,14 @@ const heard=(o,k)=>{const L=voices(o,k),own=L.find(v=>v.home===o.id);return own?
 let tale=null;
 const felt=o=>[...feels].reduce((s,k)=>s+heard(o,k),0)+(tale?taleAt(o):0); // tale: 로그인한 사람이 커뮤니티 글에서 찾은 것(story.js)
 // 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈
-// 통학은 5분이면 만점, 60분이면 0점. 돈은 한도(없으면 80만원)보다 쌀수록 높음. 고른 나라 말로 상담되면 3점을 더함
+// 통학은 5분이면 만점, 60분이면 0점. 돈은 한도(없으면 80만원)보다 쌀수록 높음.
 function score(o){
   const P=[],t=tripTo(o),cost=o.rent+o.fee,cap=extra.get('total')||(most.fee<Infinity?most.fee+10:80),in01=v=>Math.max(0,Math.min(1,v));
   if(wants.size+feels.size)P.push([50,([...wants].filter(id=>yes(id,o)).length+[...feels].filter(k=>heard(o,k)>0).length)/(wants.size+feels.size)]);
   if(t)P.push([30,in01(1-(t[0]-5)/55)]);
   P.push([20,in01((1-cost/cap)*2)]);
-  return P.reduce((s,[w,v])=>s+w*v,0)/P.reduce((s,[w])=>s+w,0)*100+(speaks(o)?3:0);
+  return P.reduce((s,[w,v])=>s+w*v,0)/P.reduce((s,[w])=>s+w,0)*100;
 }
-const speaks=o=>!!nation&&nation.id!=='ALL'&&o.talk.includes(({VN:'vi',CN:'zh',UZ:'uz',NP:'ne',MN:'mn'})[nation.id]||'en');
 // 매물 카드에 적을 까닭: 있으면 좋은 것 가운데 그 집에 있는 것만. 없는 것은 적지 않음
 const whyHTML=o=>{const L=[...wants].filter(id=>yes(id,o)).slice(0,6);return L.length?`<span class="why">${L.map(id=>`<i>${tr(YES[id][0])}</i>`).join('')}</span>`:''};
 // 순서: 기본은 잘 맞는 순
@@ -147,7 +141,7 @@ function trio(L){
 }
 // ---- 맞는 매물이 3개가 안 될 때: 모자라는 만큼 조건을 조금 바꾼 대안으로 채워 늘 3개를 보여 줌(README '대안 매물') ----
 // 지금 조건 하나하나. bad: 안 맞는지, off: 카드에 적을 다른 점, w: 못 맞췄을 때의 무게. 숫자 조건은 val(매물 값), cap(한도), raise(한도 바꾸기)도 있음
-const HARD=['passport','foreign','report','two','women','pet','stay']; // 사정이 있어서 거는 조건이라 웬만하면 지킴
+const HARD=['foreign','report','two','women','pet','stay']; // 사정이 있어서 거는 조건이라 웬만하면 지킴
 // 한도를 이만큼까지만 넘김(보증금 300만원, 돈 절반이나 10만원, 통학 30분). 더 넘기면 권할 만한 대안이 아님
 const SLACK={dep:()=>300,money:c=>Math.max(10,c/2),time:()=>30,fee:()=>10},mild=(t,o)=>t.val(o)<=t.cap+SLACK[t.g](t.cap);
 function terms(){
@@ -236,7 +230,6 @@ const ROWS=[
   ['난방',/난방|heating|suoi/,o=>tr(HEAT[o.heat])],
   ['입주',/입주|언제\s*들어|move[- ]?in|available|vao o/,o=>o.from<=today()?tr('바로 입주 가능'):tr`${o.from}부터`],
   ['최소 계약 기간',/계약\s*기간|최소|몇\s*개월|단기|contract|lease|how long|hop dong/,o=>months(o.stay)],
-  ['상담 언어',/언어|상담|language|speak|ngon ngu|tieng/,o=>o.talk.map(l=>tr(TALK[l][0])).join(', ')],
   ['거래 방식',/중개|직거래|집주인|agent|owner|chu nha/,o=>tr(o.by==='owner'?'집주인과 직접 계약':'공인중개사를 통해 계약')],
   ['대학까지',/대학|학교|통학|거리|멀|가까|campus|university|school|commute|how far|truong|bao xa/,o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`:picked?'':tr('대학교를 고르면 나와요')}],
   ['걸어서 5분 안 편의시설',/가게|편의\s*시설|주변|공원|헬스|도서관|스터디\s*카페|shops?|stores?|nearby|\bparks?\b|\bgyms?\b|librar|cua hang|xung quanh|cong vien|thu vien/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행'],...PLAY.map(k=>[k])].map(([k])=>[tr(k),nearby(o,k)]).filter(q=>q[1]).map(([k,n])=>tr`${k} ${n}곳`).join(', '):''],

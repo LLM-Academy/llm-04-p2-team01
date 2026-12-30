@@ -27,7 +27,7 @@ async function chat({ say, list: L, to }) {
   if (typeof say === 'string') {
     say = say.trim();
     if (!say || say.length > 300) throw new Stop(400, 'say');
-    const o = await gemini(RULE + '\nThe item is one message to a chatbot that finds rooms with keyword rules. lang: its language, exactly one of ko, en, vi, zh-Hans, uz, ne, mn, or other. ko: the message in short plain Korean, using these words where they fit: 월세, 보증금, 관리비, 이하, 이상, 원룸, 1.5룸, 투룸, 아파트, 침대, 책상, 세탁기, 여권으로 계약 가능, N개월 계약, N월 입주, 학교까지 걸어서 N분, N분 이내, 갈아타지 않는 곳, 근처. Write money as N만원. Write university names in Korean: 전남대, 조선대, 호남대, 광주대, 광주교대, 광주여대, 남부대, 송원대, 동강대, GIST=광주과학기술원.',
+    const o = await gemini(RULE + '\nThe item is one message to a chatbot that finds rooms with keyword rules. lang: its language, exactly one of ko, en, vi, zh-Hans, uz, ne, mn, or other. ko: the message in short plain Korean, using these words where they fit: 월세, 보증금, 관리비, 이하, 이상, 원룸, 1.5룸, 투룸, 아파트, 침대, 책상, 세탁기, N개월 계약, N월 입주, 학교까지 걸어서 N분, N분 이내, 갈아타지 않는 곳, 근처. Write money as N만원. Write university names in Korean: 전남대, 조선대, 호남대, 광주대, 광주교대, 광주여대, 남부대, 송원대, 동강대, GIST=광주과학기술원.',
       { message: say }, { type: 'OBJECT', properties: { lang: { type: 'STRING', enum: ['ko', 'en', 'vi', 'zh-Hans', 'uz', 'ne', 'mn', 'other'] }, ko: S }, required: ['lang', 'ko'] }, 12000);
     if (!o.ko) throw new Stop(502, 'missing');
     return { lang: o.lang, ko: String(o.ko).slice(0, 400) };

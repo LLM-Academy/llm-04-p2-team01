@@ -34,6 +34,11 @@ function parse(text){
   [['near',/(?:학교\S*\s*)?(?:제일|가장)\s*가까운|(?:학교\S*\s*)?가까운\s*(?:순|곳부터|집부터)\S*|(?:nearest|closest)(?: first)?|gan nhat/],['cheap',/(?:제일|가장)?\s*(?:싼|저렴한|저렴하\S*)|(?:월세\s*)?낮은\s*순|cheap\w*(?: first)?|re nhat/],['area',/(?:제일|가장)?\s*(?:넓은|큰)\s*(?:순|방|집|곳)?|largest|biggest|spacious|rong (?:nhat|rai)/],['fresh',/새\s*건물\s*순|최신\s*순|newest|moi nhat/]].forEach(([k,re])=>eat(re,()=>{r.order=k}));
   // 돈: '보증금 300에 40', '300/40'
   eat(/(\d{2,4})\s*만?\s*(?:\/|에)\s*(\d{2,3})(?!\d|\s*(?:분|층|평|개월))\s*(?:만\s*)?원?/,m=>{if(+m[1]<50)return false;r.dep=+m[1];r.fee=+m[2]});
+  // '30만원대'는 30~39만원, '100만원대'는 100~199만원. band: AI가 잘못 읽어도 이 값을 씀(search.js)
+  eat(/(보증금|관리비)?([^\d,.]{0,6})(\d{1,4})\s*만\s*원?\s*대(?![가-힣])\s*(이하|까지|미만)?/,m=>{
+    const lo=+m[3],hi=lo+10**m[3].match(/0*$/)[0].length-1,k=m[1]==='보증금'?'dep':m[1]&&!/포함|합|\+/.test(m[2])?'':'rent';if(!lo||!k)return false;
+    r[k==='dep'?'dep':'fee']=hi;if(!m[4])r.set.set(k+'Min',lo);r.band=k});
+  eat(/보증금\s*(?:이|은|도)?\s*(?:없\S*|0\s*원)|무\s*보증금?(?!\s*보험)|(?:no|without(?: an?)?|zero) (?:security )?deposit|deposit[- ]free|khong (?:can |mat |phai )?(?:dat )?(?:tien )?(?:dat )?coc/,()=>{r.dep=0});
   const cash=(words,go,free)=>{
     if(eat(new RegExp(`(?:${words})([^\\d,.]{0,18}?)${MONEY}\\s*(이상|부터|초과|넘는|or more|tro len)?`),m=>{go(toMan(m[2],m[3]),OVER.test(m[1]+(m[4]||'')))}))return;
     if(free)eat(new RegExp(`(?:${words})(?:은|는|이|가)?\\s*(?:상관\\s*없\\S*|아무\\S*|doesn't matter|khong quan trong)`),()=>free())};
@@ -56,11 +61,10 @@ function parse(text){
   eat(/(\d+)\s*층(?!간)\s*(이하|까지|아래)?/,m=>{r.set.set(m[2]?'floorMax':'floorMin',+m[1])})||eat(/(\d+)(?:st|nd|rd|th) floor|(?:floor|tang) (\d+)/,m=>{r.set.set('floorMin',+(m[1]||m[2]))});
   eat(/(\d+(?:\.\d+)?)\s*(평|㎡|m2|m²|sqm|제곱\S*)\s*(이하|까지|or less|tro xuong)?/,m=>{r.set.set(m[3]?'areaMax':'areaMin',m[2]==='평'?Math.round(m[1]*3.3058):+m[1])});
   eat(/신축|새\s*(?:건물|집)|new(?:ly built)? building|(?:nha )?moi xay/,()=>{r.set.set('age',5)})||eat(/(?:지은\s*지|건물|연식|built|xay)[^\d,.]{0,14}(\d+)\s*(?:년|years?|nam)/,m=>{r.set.set('age',+m[1])});
-  eat(/(\d+)\s*(?:개월|달|-?\s*months?|thang)/,m=>{r.set.set('stay',+m[1])})||eat(/(\d+)\s*(?:년|year|nam)\s*(?:계약|lease|contract)/,m=>{r.set.set('stay',m[1]*12)})||eat(/한\s*학기|단기|semester|short[- ]term|hoc ky|ngan han/,()=>{r.set.set('stay',6)});
+  eat(/(\d+)\s*(?:개월|달|-?\s*months?|thang)/,m=>{r.set.set('stay',+m[1])})||eat(/(한|두|세|석)\s*달\s*(?:만(?!에)|동안|정도|짜리|간|계약|살)\S*|(?:only|just) (?:a|one) month|one[- ]month (?:lease|contract|stay|rental)|(?:chi|trong) mot thang/,m=>{r.set.set('stay',{두:2,세:3,석:3}[m[1]]||1)})||eat(/(\d+)\s*(?:년|year|nam)\s*(?:계약|lease|contract)/,m=>{r.set.set('stay',m[1]*12)})||eat(/한\s*학기|단기|semester|short[- ]term|hoc ky|ngan han/,()=>{r.set.set('stay',6)});
   const until=(m,d)=>{const n=new Date,y=n.getFullYear()+(m<n.getMonth()+1?1:0),z=x=>String(x).padStart(2,'0');r.set.set('move',`${y}-${z(m)}-${z(d||new Date(y,m,0).getDate())}`)};
   eat(/즉시(?:\s*입주)?|바로\s*(?:입주|들어)\S*|당장|(?:move in|available) (?:right )?now|immediately|right away|(?:vao )?o ngay/,()=>{r.set.set('move',today())})
     ||eat(/(?<!\d)(1[0-2]|[1-9])\s*월(?!\s*세)(?:\s*(\d{1,2})\s*일)?|\bthang (1[0-2]|[1-9])\b/,m=>until(+(m[1]||m[3]),+m[2]))||eat(new RegExp(`\\b(?:in|by|from|before|until|since) (${MONTH.join('|')})[a-z]*(?: (\\d{1,2})\\b)?`),m=>until(MONTH.indexOf(m[1])+1,+m[2]));
-  for(const k in TALK)if(k!=='ko')eat(TALK[k][1],(m,a,b)=>{drop(a,b)?r.del.add('talk'):r.set.set('talk',k)});
   flags(Object.keys(YES).filter(k=>YES[k][1]!=='가까운 편의시설'));
   // 영어 apartment는 그냥 집이라는 뜻일 때가 많아, 방 구조를 함께 적었으면(2 bedroom apartment) 아파트로 좁히지 않음
   eat(/오피스텔|(?:high-rise building )?\(?officetels?\)?|toa (?:nha )?cao tang/,()=>{r.set.set('house','officetel')})||eat(/아파트|\bapartments?(?: complex)?|\bapts?\b|(?:can ho |khu )?chung cu/,m=>{/^apartments?$/.test(m[0])&&r.forms?.size||r.set.set('house','apt')})||eat(/빌라|주택|villas?|low-rise(?: building)?|(?:toa )?nha (?:nho|thap tang)/,()=>{r.set.set('house','small')})||eat(/집\s*종류\S*\s*(?:상관\s*없|아무)\S*/,()=>{r.del.add('house')});
@@ -116,8 +120,8 @@ const refresh=()=>changed();
 // 예문: 지도 챗봇에서는 버튼 모양이 아니라 글로만 보임(chat.css). 누르면 그대로 물어봄
 const samples=(L,go=hear)=>row(L.map(s=>chip(tr(s),()=>go(tr(s)))));
 // 있다/없다 조건을 모두 눌러서 고르는 칸. 검색 화면의 '조건 더 고르기'에서 씀
-function picker(after){
-  const g={};Object.entries(YES).forEach(([id,c])=>id!=='foreign'&&id!=='passport'&&(g[c[1]]||=[]).push(id));
+function picker(after){ // 모든 매물이 맞는 조건(외국인 계약, 반지하 아님)은 고르는 목록에 넣지 않음
+  const g={};Object.entries(YES).forEach(([id,c])=>id!=='foreign'&&id!=='nobase'&&(g[c[1]]||=[]).push(id));
   const box=el('div','menu'),draw=()=>box.replaceChildren(...Object.entries(g).flatMap(([n,L])=>[el('b','',tr(n)),row(L.map(id=>chip(tr(YES[id][0]),()=>{wants.delete(id);extra.has(id)?extra.delete(id):extra.set(id,true);after(draw)},extra.has(id))))]),el('p','n',tr`맞는 매물 ${rents().length}개`));
   draw();return box;
 }
@@ -128,9 +132,10 @@ function answer(o,t,first){
   // '얼마'만 있으면 처음에 필요한 돈. '관리비 얼마'처럼 다른 줄이 있으면 그 줄만
   let R=ROWS.filter(r=>r[1].test(t));if(R.length>1&&!/처음|초기|총|전부|수수료|복비|upfront|total|agent fee|broker|tong|moi gioi/.test(t))R=R.filter(r=>r[0]!=='처음에 필요한 돈');
   const L=[...R.map(r=>[tr(r[0]),r[2](o)]),...Object.keys(YES).filter(k=>YES[k][2].test(t)).map(k=>[tr(YES[k][0]),yes(k,o)?tr('네'):tr('아니요')])].filter(r=>r[1]);
-  if(!L.length)return false;
+  const gone=NODATA.filter(m=>m[1].test(t)),pass=gone.some(m=>isPass(m[0]));gone.filter(m=>!isPass(m[0])).reverse().forEach(m=>L.unshift([tr(m[0]),tr('자료 없음')]));
+  if(!L.length&&!pass)return false;
   const d=el('dl');L.forEach(([a,b])=>d.append(el('dt','',a),el('dd','',b)));
-  first?.();bot(el('p','',titleOf(o)),d);return true;
+  first?.();bot(el('p','',titleOf(o)),pass?tr(PASS):null,L.length?d:null);return true;
 }
 // 병원 질문: 고른 대학(없으면 광주 전체)에서 가까운 외국인 친화병원 3곳. 과목 이름이 있으면 그 과목만
 function clinic(t,first){
@@ -162,10 +167,12 @@ function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n)
 // 읽은 조건을 화면에 반영. did: 더한 조건, off: 뺀 조건
 function apply(r){
   const did=[],off=[];
+  // 새로 말한 한도가 전에 말한 '이상'보다 낮으면 앞의 것은 뺌
+  [['fee','rentMin'],['dep','depMin']].forEach(([k,min])=>{if(r[k]!==undefined&&!r.set.has(min)&&extra.get(min)>r[k])extra.delete(min)});
   if(r.reset){session='';extra.clear();wants.clear();feels.clear();adds.clear();tale=null;order='fit';limit=Infinity;forms.clear();limits();kinds();slide('fee',Infinity);slide('dep',Infinity);off.push(tr('모든 조건'))}
   if(r.uni&&r.uni!==picked){pick(r.uni);did.push(nick(r.uni))}else if(r.uni)did.push(nick(r.uni));
   if(r.forms){forms.clear();r.forms.forEach(f=>forms.add(f));kinds();forms.size?FORMS.forEach(f=>forms.has(f[0])&&did.push(f[1])):off.push(tr('방 구조'))}
-  [['fee','월세'],['dep','보증금']].forEach(([k,n])=>{if(r[k]===undefined)return;slide(k,r[k]);r[k]<Infinity?did.push(k==='fee'?tr`월세 ${won(r[k])} 이하`:tr`보증금 ${won(r[k])} 이하`):off.push(tr(n))});
+  [['fee','월세'],['dep','보증금']].forEach(([k,n])=>{if(r[k]===undefined)return;slide(k,r[k]);r[k]<Infinity?did.push(k==='fee'?tr`월세 ${won(r[k])} 이하`:r[k]?tr`보증금 ${won(r[k])} 이하`:tr('보증금 없음')):off.push(tr(n))});
   // 통학 시간은 하나만 둠: 새로 말한 것이 앞의 것을 대신함
   if(r.set.has('time'))limit=Infinity,limits();else if(r.limit!==undefined)extra.delete('time');
   if(r.limit!==undefined){limit=r.limit;limits();limit<Infinity?did.push(tr(limit+'분 이내')):off.push(tr('통학 시간'))}
@@ -176,7 +183,7 @@ function apply(r){
 }
 // 알아들은 부분을 원래 문장에서 찾아 색칠. 성조 부호와 대소문자를 뺀 글자 위치를 원래 글자 위치로 되돌림
 const NAME={uni:'대학교',fee:'월세',dep:'보증금',limit:'통학',order:'순서',forms:'방 구조'};
-const SET={walk:'통학',time:'통학',flat:'통학',place:'동네',house:'건물',talk:'상담 언어',move:'입주',stay:'계약 기간',total:'월세+관리비',fee:'관리비',rentMin:'월세',depMin:'보증금',areaMin:'면적',areaMax:'면적',floorMin:'층',floorMax:'층',age:'지은 해'};
+const SET={walk:'통학',time:'통학',flat:'통학',place:'동네',house:'건물',move:'입주',stay:'계약 기간',total:'월세+관리비',fee:'관리비',rentMin:'월세',depMin:'보증금',areaMin:'면적',areaMax:'면적',floorMin:'층',floorMax:'층',age:'지은 해'};
 function paint(text,hits){
   const src=text.normalize('NFC'),at=[];let p='';[...src].forEach((c,i,a)=>{const q=plain(c);p+=q;for(let k=0;k<q.length;k++)at.push(i)});
   const cs=[...src],took=Array(p.length).fill(null);
@@ -216,7 +223,7 @@ function reply(r,{did,off},{all,miss}){
   const move=!showing()&&!r.uni&&(L.length&&r.set.has('place')||!near);if(move)picked&&!(L.length&&r.set.has('place'))?later('select',picked):L.length&&later('fit',L);
   if(did.length)out.push(tr`찾은 조건: ${did.join(', ')}`);
   if(off.length)out.push(tr`뺀 조건: ${off.join(', ')}`);
-  if(miss.length)out.push(tr`${miss.join(', ')}: 아직 자료가 없어서 빼고 찾았어요.`);
+  out.push(...lacks(miss,n=>tr`${n}: 아직 자료가 없어서 빼고 찾았어요.`));
   out.push(n(tr`맞는 매물 ${L.length}개`+(L.length>3?' · '+tr`${tr(ORDER[order][0])} 3개`:'')));
   if(r.studio){
     const c=f=>{const keep=[...forms];forms.clear();forms.add(f);const c=rents().length;forms.clear();keep.forEach(k=>forms.add(k));return c};
@@ -246,7 +253,17 @@ async function posts(text,file){
 }
 async function openPost(id){location.hash='community';if(small.matches)openLog(false);const w=await inTown().catch(()=>{});w?.openTown(id)}
 // 자료가 없어 못 찾는 말. 못 알아들은 척하지 않고 알려 줌
-const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['카페나 놀 곳',/(?<!스터디\s*)카페|술집|놀\s*곳|(?<!study )\bcafes?\b/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/]];
+const SPOKEN=/(?:영|베트남|중국|우즈베?크?|우즈벡|네팔|몽골|외국|모국)어(?!\s*(?:학원|수업|공부|과외))|통역|(?:(?<!\bi (?:can )?)speaks?|speaking|\bin) (?:my language|english|vietnamese|chinese|mandarin|uzbek|nepali|mongolian)|(?:english|vietnamese|chinese|mandarin|uzbek|nepali|mongolian)[- ](?:speak\w*|spoken|ok\b)|interpreter|tieng (?:anh|viet|trung|uzbek|nepal|mong co)|phien dich/;
+// 실제 매물 글에 거의 적혀 있지 않아 자료에 넣지 않은 것: [이름, 알아듣는 말, AI가 이미 알렸는지 볼 말]
+const NODATA=[['외국어 상담',SPOKEN,/언어|외국어|language|ngon ngu|speak|speaker|noi tieng/],
+  ['보증금 나눠 내기',/분납|보증금\S*\s*(?:을\s*)?(?:나눠|나누어|쪼개)|(?:deposit|bond)\b.{0,20}\binstall?ments?|installments?.{0,20}\bdeposit|(?:coc|dat coc).{0,20}(?:tra gop|chia nho)|(?:tra gop|chia nho).{0,20}\bcoc/,/분납|나눠|instal|gop|chia nho/],
+  ['보증금 보증보험',/보증\s*보험|deposit (?:guarantee|insurance)|bao hiem (?:tien )?(?:dat )?coc/,/보증\s*보험|insurance|guarantee|bao hiem/],
+  ['여권만으로 계약',/여권(?:만|으로)|등록증\s*(?:이|은)?\s*(?:아직\s*)?(?:없|전|안|나오기)|(?:only|just|with) (?:have |got )?(?:a |my )?passport|(?:no|without|(?:don'?t|do not) have|not have|waiting for|chua co)\s*(?:an?|my|the)?\s*(?:arc\b|alien registration)|(?:chi (?:co )?|bang )ho chieu/,/여권|등록증|passport|\barc\b|alien reg|ho chieu|护照|登录证|登陆证|pasport|паспорт/]];
+// 여권만 있다는 말에는 '자료가 없다' 대신 계약할 수 있다고 알려 줌. 방을 못 구한다는 뜻으로 읽히지 않게 함
+const PASS='여권만 있어도 계약할 수 있어요. 다만 집주인마다 다르니 먼저 물어보세요. 외국인등록 전에는 보증금이 적은 집이 안전해요.',isPass=u=>NODATA.at(-1)[2].test(plain(u)),noPass=L=>L.filter(u=>!isPass(u));
+// 반영하지 못한 말(L)을 알리는 줄. say: 여권 말고 남은 것을 적을 문장
+const lacks=(L,say)=>[...(noPass(L).length?[say(noPass(L).join(', '))]:[]),...(L.some(isPass)?[tr(PASS)]:[])];
+const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['카페나 놀 곳',/(?<!스터디\s*)카페|술집|놀\s*곳|(?<!study )\bcafes?\b/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/],...NODATA];
 // 적은 말을 읽고 답함
 // shown: 다른 언어로 적어 번역한 말이면 화면에 보여 줄 원문
 function hear(text,shown){
@@ -262,7 +279,7 @@ function hear(text,shown){
     if(about&&!now){say();return bot(tr('먼저 지도나 목록에서 매물을 하나 눌러 주세요.'))}
     if(/도움|뭐\S*\s*(?:물어|검색|할\s*수)|무엇|help|what can|giup/.test(t)){say();return help()}
   }
-  const f=folkIn(t),r=parse(f?f.rest:text),miss=MISS.filter(m=>m[1].test(t)).map(m=>tr(m[0]));direct(t,r);
+  const f=folkIn(t),r=parse(f?f.rest:text),safe=wantSafe(t),miss=MISS.filter(m=>m[1].test(t)&&!(safe&&m[0]==='안전한 곳')).map(m=>tr(m[0]));direct(t,r);
   if(/동네\s*(?:상관\s*없|아무)/.test(t)&&extra.has('place'))r.del.add('place');
   const room=r.reset||[r.fee,r.dep,r.forms,r.limit].some(v=>v!==undefined)||/매물|(?:방|집|동네)\S*\s*(?:찾|추천|보여|구해|구하)|(?:find|show|looking for)\b.*\b(?:rooms?|homes?|places?|areas?)|tim (?:phong|nha|khu)/.test(t);
   const wantsPost=/커뮤니티|게시\s*[글물]|후기|(?<![가-힣])글\S?\s*(?:찾|보여|있)|\bposts?\b|\breviews?\b|community|bai viet|danh gia|cong dong/.test(f?f.rest:t);
@@ -279,8 +296,9 @@ function hear(text,shown){
     say(r.hits);if(r.reset)apply({...r,limit:undefined,order:undefined,set:new Map()});
     return bot(tr('대학까지 걸리는 시간을 보려면 먼저 대학교를 골라 주세요.'),row(U.map(u=>chip(nick(u),()=>hear(`${nick(u)} ${text}`)))))}
   say(r.hits);
+  if(safe)safer(r,t);
   const what=apply(r),all=/평균|average|trung binh/.test(t),count=/몇\s*(?:개|곳)|how many|bao nhieu (?:phong|nha)|보여|찾아|추천|매물|show|find|list|\btim\b/.test(t);
-  if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();const m=miss.length&&member();reply(r,what,{all,miss:m?[]:miss});return m?void dream(shown||text,miss):undefined}
+  if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();const m=noPass(miss).length&&member();reply(r,what,{all,miss:m?miss.filter(isPass):miss});return m?void dream(shown||text,noPass(miss)):undefined}
   guess(shown||text,miss);
 }
 // 정해 둔 말로 못 읽은 말은 AI에 물어봄. 그래도 조건이 없으면 예시를 보여 줌
@@ -288,10 +306,10 @@ async function guess(text,miss){
   const id=job,d=bot(tr('AI가 읽는 중이에요…')),at=who,g=await window.understand?.(text);
   d.remove();if(id!==job||at!==who)return save(at);
   const what=g?.ai?apply(g):{did:[],off:[]};g?.wants.forEach(w=>{if(!extra.has(w)){wants.add(w);what.did.push(tr`${tr(YES[w][0])} (있으면 좋음)`)}});
-  if(what.did.length||what.off.length){refresh();const m=g.unknown.length&&member();reply(g,what,{miss:m?[]:g.unknown});return m?void dream(text,g.unknown):undefined}
+  if(what.did.length||what.off.length){refresh();const m=noPass(g.unknown).length&&member();reply(g,what,{miss:m?g.unknown.filter(isPass):g.unknown});return m?void dream(text,noPass(g.unknown)):undefined}
   const lost=[...new Set([...miss,...(g?.unknown||[])])];
-  if(lost.length&&member()&&!g?.out)return void dream(text,lost);
-  bot(lost.length?tr`${lost.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']),...(signedIn()&&!g?.out?[]:[el('p','n',tr(g?.out?'로그인하지 못했어요. 다시 해 주세요.':'둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.')),row([chip(tr('로그인하기'),()=>askLogin(''))])]));
+  if(noPass(lost).length&&member()&&!g?.out){if(lost.some(isPass))bot(tr(PASS));return void dream(text,noPass(lost))}
+  bot(...lost.length?lacks(lost,n=>tr`${n}: 아직 자료가 없어서 찾을 수 없어요.`):[tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.')],samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']),...(signedIn()&&!g?.out?[]:[el('p','n',tr(g?.out?'로그인하지 못했어요. 다시 해 주세요.':'둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.')),row([chip(tr('로그인하기'),()=>askLogin(''))])]));
 }
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음
 function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}}
