@@ -56,7 +56,7 @@ let card = null; // 마지막으로 연 프로필 { id, data }. data가 undefine
 let trail = []; // 글이나 프로필을 열기 전에 보던 화면들
 let started = false;
 let menuId = null;
-let reportId = null; // 신고할 글 번호, 또는 { user: 신고할 사람 }
+let reportId = null; // 신고할 글 번호, 또는 { user: 신고할 사람 }, { comment: 신고할 댓글 }
 let editing = null;
 let photoUrl = null;
 let poll = null; // 쓰고 있는 투표
@@ -243,6 +243,8 @@ function linkHtml(text) {
   return html + esc(text.slice(end));
 }
 
+const heldHtml = (x) => (x.held ? `<p class="held">${t('held')}</p>` : '');
+
 const textHtml = (x) => {
   const tr = shownTranslation(x);
   const lang = tr ? state.lang : x.lang;
@@ -290,7 +292,7 @@ function postHtml(p) {
       <div class="post-head">${nameLink(p)}<small><a href="#post/${p.id}" aria-label="${esc(t('openPost', p.name))}, ${esc(ago(p.at))}">${esc(ago(p.at))}</a>${p.edited ? ` · ${t('edited')}` : ''}</small>
         <button type="button" data-act="menu" aria-label="${t('postMenu')}" aria-expanded="${menuId === p.id}">${icon('dots')}</button></div>
       ${menuId === p.id ? `<div class="pop">${items.map(([a, label]) => `<button type="button" data-act="${a}">${t(label)}</button>`).join('')}</div>` : ''}
-      ${translationHtml(p)}
+      ${heldHtml(p)}${translationHtml(p)}
       ${textHtml(p)}
       ${p.review ? `<div class="review"><dl>${reviewRows({ ...p.review, ...tr }).map(([k, v]) => `<dt>${t(k)}</dt><dd${p.lang && !tr && (k === 'good' || k === 'bad') ? ` lang="${esc(p.lang)}"` : ''}>${k === 'good' || k === 'bad' ? linkHtml(v) : esc(v)}</dd>`).join('')}</dl></div>` : ''}
       ${p.poll ? pollHtml(p) : ''}
@@ -308,8 +310,8 @@ function postHtml(p) {
 
 const commentHtml = (c) => `<li class="comment" data-comment="${c.id}">${faceLink(c)}
   <div><div class="post-head">${nameLink(c)}<small>${esc(ago(c.at))}</small>
-    ${c.mine ? `<button type="button" data-act="remove-comment" aria-label="${t('deleteComment')}">${icon('x')}</button>` : ''}</div>
-  ${translationHtml(c)}${textHtml(c)}</div></li>`;
+    ${c.mine ? `<button type="button" data-act="remove-comment" aria-label="${t('deleteComment')}">${icon('x')}</button>` : `<button type="button" class="text" data-act="report" aria-label="${esc(t('reportComment', c.name))}">${t('report')}</button>`}</div>
+  ${heldHtml(c)}${translationHtml(c)}${textHtml(c)}</div></li>`;
 
 // 글에 '@내 닉네임'이 있는지 봅니다. '@민수야'는 민수, '@민수정'은 그런 닉네임이 있으면 민수정을 부른 것으로 봅니다.
 function mentionsMe(text, names) {
@@ -940,7 +942,7 @@ const ACTIONS = {
 
 function openReport(id) {
   reportId = id;
-  $('reportTitle').textContent = t(id.user ? 'reportUserTitle' : 'reportTitle');
+  $('reportTitle').textContent = t(id.user ? 'reportUserTitle' : id.comment ? 'reportCommentTitle' : 'reportTitle');
   $('report').querySelector('form').reset();
   $('report').showModal();
 }
@@ -1039,10 +1041,15 @@ $('report').querySelector('form').addEventListener('submit', async (e) => {
   const reason = new FormData(e.target).get('reason');
   const id = reportId;
   $('report').close();
-  if (!canWrite() || !await send(() => (id.user ? server.reportProfile(id.user, reason) : server.report(id, reason)))) return;
+  if (!canWrite() || !await send(() => (id.user ? server.reportProfile(id.user, reason) : id.comment ? server.reportComment(id.comment, reason) : server.report(id, reason)))) return;
   if (id.user) return toast(t('userReported'));
+  if (id.comment) { toast(t('commentReported')); return $('commentText').focus({ preventScroll: true }); }
   const post = state.posts.find((p) => p.id === id);
-  if (post) hidePost(post, 'reported');
+  if (post) return hidePost(post, 'reported');
+  // 이 신고로 모두에게 숨겨져 목록에서 이미 빠진 글. 운영자가 되살려도 내 화면에서는 숨겨 둡니다.
+  server.mark(me, id, 'hide', true).catch(console.error);
+  toast(t('reported'));
+  if (view === 'post' && openId === id) leavePost();
 });
 
 /* ---------- 댓글 ---------- */
@@ -1082,6 +1089,7 @@ $('commentList').addEventListener('click', async (e) => {
     return document.querySelector(`[data-comment="${comment.id}"] [data-act="original"]`)?.focus();
   }
   if (button.dataset.act === 'translate') return canWrite() && translate(comment);
+  if (button.dataset.act === 'report') return canWrite() && openReport({ comment: comment.id });
   if (!confirm(t('askRemoveComment'))) return;
   if (!await send(() => server.removeComment(comment.id))) return;
   toast(t('commentRemoved'));

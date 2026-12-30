@@ -43,6 +43,7 @@ const person = (row, me) => ({
   text: row.body,
   lang: row.lang,
   translated: row.translated,
+  held: row.report_state === 'hidden', // 신고가 모여 쓴 사람에게만 보임
 });
 
 // result: poll_results()가 준 값. 투표하지 않았고 끝나지도 않았으면 counts는 null입니다.
@@ -107,7 +108,7 @@ const server = {
   // 최근 글 300개를 가져옵니다. 글이 더 많아지면 나눠 불러오는 방식으로 바꿉니다.
   // who: 프로필을 보고 있는 사람. 그 사람의 예전 글도 함께 가져옵니다.
   async load(me, who) {
-    const [allRows, marks, profile, follows, followed, followers, blocks, notice, cards, theirs] = await Promise.all([
+    const [allRows, marks, profile, follows, followed, followers, blocks, reported, notice, cards, theirs] = await Promise.all([
       ask(db.from('posts').select(POST_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(300)),
       me ? ask(db.from('post_marks').select('post_id,kind').order('created_at', { ascending: false })) : [],
       me ? ask(db.from('profiles').select('id,name,photo,color').eq('id', me).maybeSingle()) : null,
@@ -115,13 +116,15 @@ const server = {
       me ? optional(db.rpc('followed_posts').select(POST_COLUMNS), []) : [],
       me ? optional(db.rpc('my_followers'), []) : [],
       me ? ask(db.from('blocks').select('person:profiles!blocks_blocked_id_fkey(id,name,photo,color)').order('created_at', { ascending: false })) : [],
+      me ? optional(db.from('comment_reports').select('comment_id'), []) : [],
       me ? ask(db.from('notice_state').select('seen_at,read').maybeSingle()) : null,
       who ? ask(db.rpc('profile_card', { who })) : [],
       who ? ask(db.from('posts').select(POST_COLUMNS).eq('author_id', who).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100)) : [],
     ]);
-    // 차단한 사람의 글과 댓글은 뺍니다.
+    // 차단한 사람의 글과 댓글, 내가 신고한 댓글은 뺍니다.
+    const mute = new Set(reported.map((r) => r.comment_id));
     const blocked = new Set(blocks.map((b) => b.person.id));
-    const open = (list) => list.filter((row) => !blocked.has(row.author_id)).map((row) => ({ ...row, comments: row.comments.filter((c) => !blocked.has(c.author_id)) }));
+    const open = (list) => list.filter((row) => !blocked.has(row.author_id)).map((row) => ({ ...row, comments: row.comments.filter((c) => !blocked.has(c.author_id) && !mute.has(c.id)) }));
     const rows = open(allRows);
     // 최근 300개에 없는 예전 글(extra)은 팔로잉 탭과 그 사람의 프로필에만 보입니다.
     const known = new Set(rows.map((row) => row.id));
@@ -195,6 +198,10 @@ const server = {
   block: (me, id, on) => ask(on
     ? db.from('blocks').upsert({ blocked_id: id }, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true })
     : db.from('blocks').delete().match({ blocker_id: me, blocked_id: id })),
+  async reportComment(id, reason) {
+    const { error } = await db.from('comment_reports').insert({ comment_id: id, reason });
+    if (error && error.code !== '23505') throw error; // 이미 신고한 댓글
+  },
   async reportProfile(id, reason) {
     const { error } = await db.from('profile_reports').insert({ profile_id: id, reason });
     if (error && error.code !== '23505') throw error; // 이미 신고한 사람

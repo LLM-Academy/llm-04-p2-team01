@@ -1,4 +1,4 @@
--- 유저 프로필, 차단, 프로필 신고, 알림 읽음. social.sql 다음에 SQL Editor에서 한 번 실행합니다.
+-- 유저 프로필, 차단, 프로필 신고, 댓글 신고와 자동 숨김, 알림 읽음. social.sql 다음에 SQL Editor에서 한 번 실행합니다.
 -- 새 화면보다 먼저 실행해야 합니다. 예전 화면은 그대로 돌아가고, 닉네임만 정한 계정의 팔로우만 막힙니다.
 begin;
 
@@ -135,6 +135,75 @@ revoke all on public.profile_reports from anon, authenticated;
 grant insert (profile_id, reason) on public.profile_reports to authenticated;
 create policy "프로필 신고하기" on public.profile_reports for insert to authenticated with check (reporter_id = (select auth.uid()));
 
+/* ---------- 댓글 신고, 신고가 모이면 숨기기 ---------- */
+
+-- 이용자는 자기가 신고한 댓글 번호만 읽습니다(그 댓글을 자기 화면에서 빼려고). 나머지는 Supabase 관리 화면에서만 봅니다.
+create table public.comment_reports (
+  id bigint generated always as identity primary key,
+  comment_id bigint not null references public.comments on delete cascade,
+  reporter_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  reason text not null check (reason in ('abuse', 'ad', 'privacy', 'scam', 'etc')),
+  created_at timestamptz not null default now(),
+  unique (comment_id, reporter_id)
+);
+create index comment_reports_reporter_id on public.comment_reports (reporter_id);
+alter table public.comment_reports enable row level security;
+revoke all on public.comment_reports from anon, authenticated;
+grant select (comment_id), insert (comment_id, reason) on public.comment_reports to authenticated;
+create policy "내가 신고한 댓글 읽기" on public.comment_reports for select to authenticated using (reporter_id = (select auth.uid()));
+create policy "댓글 신고하기" on public.comment_reports for insert to authenticated with check (reporter_id = (select auth.uid()));
+
+-- member: Google로 로그인한 계정의 신고인지. 익명 계정과 이메일 계정은 얼마든지 새로 만들 수 있어 숨길 때 세지 않습니다. 이용자는 이 칸을 쓸 수 없습니다.
+alter table public.reports add column member boolean not null default (public.is_member() and coalesce(auth.jwt() -> 'app_metadata' -> 'providers' ? 'google', false));
+alter table public.comment_reports add column member boolean not null default (public.is_member() and coalesce(auth.jwt() -> 'app_metadata' -> 'providers' ? 'google', false));
+update public.reports r set member = true from auth.users u where u.id = r.reporter_id and u.raw_app_meta_data -> 'providers' ? 'google';
+
+-- report_state: hidden이면 쓴 사람에게만 보입니다. 운영자가 kept로 바꾸면 다시 보이고, 신고가 더 들어와도 숨기지 않습니다.
+alter table public.posts add column report_state text check (report_state in ('hidden', 'kept'));
+alter table public.comments add column report_state text check (report_state in ('hidden', 'kept'));
+drop policy "누구나 읽기" on public.posts;
+create policy "누구나 읽기" on public.posts for select to anon, authenticated
+  using (report_state is distinct from 'hidden' or author_id = (select auth.uid()));
+drop policy "누구나 읽기" on public.comments;
+create policy "누구나 읽기" on public.comments for select to anon, authenticated
+  using (author_id = (select auth.uid())
+    or (report_state is distinct from 'hidden' and exists (select from public.posts p where p.id = post_id))); -- 숨긴 글의 댓글도 함께 숨깁니다.
+
+-- 서로 다른 3명이 신고하면 숨깁니다. 쓴 사람의 신고는 세지 않고, 예시 글(author_id가 없음)은 숨기지 않습니다. 신고가 동시에 들어와도 빠짐없이 세도록 글이나 댓글을 먼저 잠급니다.
+create function public.hide_reported() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  enough constant int := 3;
+begin
+  if not new.member then
+    return null;
+  end if;
+  if tg_table_name = 'reports' then
+    perform from public.posts where id = new.post_id for no key update;
+    update public.posts p set report_state = 'hidden' where p.id = new.post_id and p.report_state is null
+      and (select count(*) from public.reports r where r.post_id = p.id and r.member and r.reporter_id <> p.author_id) >= enough;
+  else
+    perform from public.comments where id = new.comment_id for no key update;
+    update public.comments c set report_state = 'hidden' where c.id = new.comment_id and c.report_state is null
+      and (select count(*) from public.comment_reports r where r.comment_id = c.id and r.member and r.reporter_id <> c.author_id) >= enough;
+  end if;
+  return null;
+end $$;
+create trigger hide_reported after insert on public.reports for each row execute function public.hide_reported();
+create trigger hide_reported after insert on public.comment_reports for each row execute function public.hide_reported();
+
+-- 되살린 글의 내용을 바꾸면 다시 숨길 수 있게 합니다. 바꾸기 전에 들어온 신고는 남겨 두되 세지 않습니다.
+create function public.recheck_reported() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.reports set member = false where post_id = new.id;
+  new.report_state := null;
+  return new;
+end $$;
+create trigger recheck_reported before update of body, photo, good, bad on public.posts for each row
+  when (old.report_state = 'kept' and (old.body, old.photo, old.good, old.bad) is distinct from (new.body, new.photo, new.good, new.bad))
+  execute function public.recheck_reported();
+
 /* ---------- 알림 읽음 ---------- */
 
 -- seen_at까지의 알림은 모두 읽은 것입니다. read는 그 뒤의 알림 가운데 하나씩 눌러 읽은 것입니다.
@@ -187,7 +256,7 @@ end $$;
 /* ---------- 함수를 부를 수 있는 사람 ---------- */
 
 revoke execute on function public.profile_card(uuid), public.save_profile(text, text, text, text, text, text, text[], boolean, boolean, boolean), public.lock_pair(uuid, uuid),
-  public.drop_follows(), public.check_follow(), public.start_notices(), public.my_followers(), public.read_notice(text), public.read_all_notices(timestamptz) from public, anon, authenticated;
+  public.drop_follows(), public.check_follow(), public.hide_reported(), public.recheck_reported(), public.start_notices(), public.my_followers(), public.read_notice(text), public.read_all_notices(timestamptz) from public, anon, authenticated;
 grant execute on function public.profile_card(uuid) to anon, authenticated;
 grant execute on function public.save_profile(text, text, text, text, text, text, text[], boolean, boolean, boolean), public.my_followers(),
   public.read_notice(text), public.read_all_notices(timestamptz) to authenticated;
