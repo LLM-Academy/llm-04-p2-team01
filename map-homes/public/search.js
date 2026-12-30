@@ -223,7 +223,7 @@ function rec(){
   if(onlyAns()){R.lang='';R.replaceChildren(ansBox(ans));N.replaceChildren();return hintBox()}
   const out=ans?[ansBox(ans)]:[],n=rents().length;
   if(query&&!byAI)out.push(el('p','note',tr('지금은 AI 검색을 쓸 수 없어서 아는 낱말로만 찾았어요.')));
-  if(missed.length)out.push(el('p','note',tr`${missed.join(', ')}: 자료가 없어서 반영하지 못했어요.`));
+  lacks(missed,n=>tr`${n}: 자료가 없어서 반영하지 못했어요.`).forEach(s=>out.push(el('p','note',s)));
   if(note)out.push(el('p','note',note));
   // 맞는 매물이 3개가 안 되면 무엇을 바꾸면 되는지 적음. 대안 매물은 목록(cheap)에 나옴
   if(picks.off&&!onMap()){
@@ -269,11 +269,11 @@ async function refine(text,room){
   if(r.out)askLogin(text);
 }
 // 매물 자료에도 준비한 후기에도 없는 바람은, 로그인했으면 커뮤니티 글에서 찾음(story.js). 늦으면 빼고 보여 줌
-const lookUp=async(text,r)=>r.lack?.length&&member()?story(text,15000):null;
+const lookUp=async(text,r)=>noPass(r.lack||[]).length&&member()?story(text,15000):null;
 // 찾은 글이 지금 조건에 맞는 매물의 동네 이야기면 추천에 씀. 돌려주는 값: 그래도 반영하지 못한 말
 function useTale(s,r){
   const lack=r.lack||r.unknown;if(!s?.posts?.length)return lack;
-  const was=tale;tale={posts:s.posts};if(rents().some(o=>taleAt(o)>0))return[];
+  const was=tale;tale={posts:s.posts};if(rents().some(o=>taleAt(o)>0))return lack.filter(isPass);
   tale=was;return lack;
 }
 // YES, VAL에 없는 조건: [이름, 맞는지]. 보안은 공동현관 잠금이나 CCTV 가운데 하나만 있어도 맞음

@@ -127,10 +127,10 @@ function answer(o,t,first){
   // '얼마'만 있으면 처음에 필요한 돈. '관리비 얼마'처럼 다른 줄이 있으면 그 줄만
   let R=ROWS.filter(r=>r[1].test(t));if(R.length>1&&!/처음|초기|총|전부|수수료|복비|upfront|total|agent fee|broker|tong|moi gioi/.test(t))R=R.filter(r=>r[0]!=='처음에 필요한 돈');
   const L=[...R.map(r=>[tr(r[0]),r[2](o)]),...Object.keys(YES).filter(k=>YES[k][2].test(t)).map(k=>[tr(YES[k][0]),yes(k,o)?tr('네'):tr('아니요')])].filter(r=>r[1]);
-  NODATA.filter(m=>m[1].test(t)).reverse().forEach(m=>L.unshift([tr(m[0]),tr('자료 없음')]));
-  if(!L.length)return false;
+  const gone=NODATA.filter(m=>m[1].test(t)),pass=gone.some(m=>isPass(m[0]));gone.filter(m=>!isPass(m[0])).reverse().forEach(m=>L.unshift([tr(m[0]),tr('자료 없음')]));
+  if(!L.length&&!pass)return false;
   const d=el('dl');L.forEach(([a,b])=>d.append(el('dt','',a),el('dd','',b)));
-  first?.();bot(el('p','',titleOf(o)),d);return true;
+  first?.();bot(el('p','',titleOf(o)),pass?tr(PASS):null,L.length?d:null);return true;
 }
 // 병원 질문: 고른 대학(없으면 광주 전체)에서 가까운 외국인 친화병원 3곳. 과목 이름이 있으면 그 과목만
 function clinic(t,first){
@@ -216,7 +216,7 @@ function reply(r,{did,off},{all,miss}){
   const move=!showing()&&!r.uni&&(L.length&&r.set.has('place')||!near);if(move)picked&&!(L.length&&r.set.has('place'))?later('select',picked):L.length&&later('fit',L);
   if(did.length)out.push(tr`찾은 조건: ${did.join(', ')}`);
   if(off.length)out.push(tr`뺀 조건: ${off.join(', ')}`);
-  if(miss.length)out.push(tr`${miss.join(', ')}: 아직 자료가 없어서 빼고 찾았어요.`);
+  out.push(...lacks(miss,n=>tr`${n}: 아직 자료가 없어서 빼고 찾았어요.`));
   out.push(n(tr`맞는 매물 ${L.length}개`+(L.length>3?' · '+tr`${tr(ORDER[order][0])} 3개`:'')));
   if(r.studio){
     const c=f=>{const keep=[...forms];forms.clear();forms.add(f);const c=rents().length;forms.clear();keep.forEach(k=>forms.add(k));return c};
@@ -251,7 +251,11 @@ const SPOKEN=/(?:영|베트남|중국|우즈베?크?|우즈벡|네팔|몽골|외
 const NODATA=[['외국어 상담',SPOKEN,/언어|외국어|language|ngon ngu|speak|speaker|noi tieng/],
   ['보증금 나눠 내기',/분납|보증금\S*\s*(?:을\s*)?(?:나눠|나누어|쪼개)|(?:deposit|bond)\b.{0,20}\binstall?ments?|installments?.{0,20}\bdeposit|(?:coc|dat coc).{0,20}(?:tra gop|chia nho)|(?:tra gop|chia nho).{0,20}\bcoc/,/분납|나눠|instal|gop|chia nho/],
   ['보증금 보증보험',/보증\s*보험|deposit (?:guarantee|insurance)|bao hiem (?:tien )?(?:dat )?coc/,/보증\s*보험|insurance|guarantee|bao hiem/],
-  ['여권만으로 계약',/여권(?:만|으로)|등록증\s*(?:이|은)?\s*(?:아직\s*)?(?:없|전|안|나오기)|(?:only|just|with) (?:have |got )?(?:a |my )?passport|(?:no|without|(?:don'?t|do not) have|not have|waiting for|chua co)\s*(?:an?|my|the)?\s*(?:arc\b|alien registration)|(?:chi (?:co )?|bang )ho chieu/,/여권|등록증|passport|\barc\b|alien reg|ho chieu/]];
+  ['여권만으로 계약',/여권(?:만|으로)|등록증\s*(?:이|은)?\s*(?:아직\s*)?(?:없|전|안|나오기)|(?:only|just|with) (?:have |got )?(?:a |my )?passport|(?:no|without|(?:don'?t|do not) have|not have|waiting for|chua co)\s*(?:an?|my|the)?\s*(?:arc\b|alien registration)|(?:chi (?:co )?|bang )ho chieu/,/여권|등록증|passport|\barc\b|alien reg|ho chieu|护照|登录证|登陆证|pasport|паспорт/]];
+// 여권만 있다는 말에는 '자료가 없다' 대신 계약할 수 있다고 알려 줌. 방을 못 구한다는 뜻으로 읽히지 않게 함
+const PASS='여권만 있어도 계약할 수 있어요. 다만 집주인마다 다르니 먼저 물어보세요. 외국인등록 전에는 보증금이 적은 집이 안전해요.',isPass=u=>NODATA.at(-1)[2].test(plain(u)),noPass=L=>L.filter(u=>!isPass(u));
+// 반영하지 못한 말(L)을 알리는 줄. say: 여권 말고 남은 것을 적을 문장
+const lacks=(L,say)=>[...(noPass(L).length?[say(noPass(L).join(', '))]:[]),...(L.some(isPass)?[tr(PASS)]:[])];
 const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['카페나 놀 곳',/(?<!스터디\s*)카페|술집|놀\s*곳|(?<!study )\bcafes?\b/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/],...NODATA];
 // 적은 말을 읽고 답함
 // shown: 다른 언어로 적어 번역한 말이면 화면에 보여 줄 원문
@@ -286,7 +290,7 @@ function hear(text,shown){
     return bot(tr('대학까지 걸리는 시간을 보려면 먼저 대학교를 골라 주세요.'),row(U.map(u=>chip(nick(u),()=>hear(`${nick(u)} ${text}`)))))}
   say(r.hits);
   const what=apply(r),all=/평균|average|trung binh/.test(t),count=/몇\s*(?:개|곳)|how many|bao nhieu (?:phong|nha)|보여|찾아|추천|매물|show|find|list|\btim\b/.test(t);
-  if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();const m=miss.length&&member();reply(r,what,{all,miss:m?[]:miss});return m?void dream(shown||text,miss):undefined}
+  if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();const m=noPass(miss).length&&member();reply(r,what,{all,miss:m?miss.filter(isPass):miss});return m?void dream(shown||text,noPass(miss)):undefined}
   guess(shown||text,miss);
 }
 // 정해 둔 말로 못 읽은 말은 AI에 물어봄. 그래도 조건이 없으면 예시를 보여 줌
@@ -294,10 +298,10 @@ async function guess(text,miss){
   const id=job,d=bot(tr('AI가 읽는 중이에요…')),at=who,g=await window.understand?.(text);
   d.remove();if(id!==job||at!==who)return save(at);
   const what=g?.ai?apply(g):{did:[],off:[]};g?.wants.forEach(w=>{if(!extra.has(w)){wants.add(w);what.did.push(tr`${tr(YES[w][0])} (있으면 좋음)`)}});
-  if(what.did.length||what.off.length){refresh();const m=g.unknown.length&&member();reply(g,what,{miss:m?[]:g.unknown});return m?void dream(text,g.unknown):undefined}
+  if(what.did.length||what.off.length){refresh();const m=noPass(g.unknown).length&&member();reply(g,what,{miss:m?g.unknown.filter(isPass):g.unknown});return m?void dream(text,noPass(g.unknown)):undefined}
   const lost=[...new Set([...miss,...(g?.unknown||[])])];
-  if(lost.length&&member()&&!g?.out)return void dream(text,lost);
-  bot(lost.length?tr`${lost.join(', ')}: 아직 자료가 없어서 찾을 수 없어요.`:tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.'),samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']),...(signedIn()&&!g?.out?[]:[el('p','n',tr(g?.out?'로그인하지 못했어요. 다시 해 주세요.':'둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.')),row([chip(tr('로그인하기'),()=>askLogin(''))])]));
+  if(noPass(lost).length&&member()&&!g?.out){if(lost.some(isPass))bot(tr(PASS));return void dream(text,noPass(lost))}
+  bot(...lost.length?lacks(lost,n=>tr`${n}: 아직 자료가 없어서 찾을 수 없어요.`):[tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.')],samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']),...(signedIn()&&!g?.out?[]:[el('p','n',tr(g?.out?'로그인하지 못했어요. 다시 해 주세요.':'둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.')),row([chip(tr('로그인하기'),()=>askLogin(''))])]));
 }
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음
 function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}}
