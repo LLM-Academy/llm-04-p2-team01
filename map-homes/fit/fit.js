@@ -57,11 +57,32 @@ if (top === self) {
     const from = was, now = location.hash.slice(1);
     was = page;
     if (which) shelf = which;
-    if (page === from && page === 'community' && !again) return;
+    if (page === from && page === 'community' && !again) return listBelow();
     if (page === 'community' && !again && !INNER[from] && !Object.values(INNER).includes(now)) return;
     history.replaceState(null, '', `#${INNER[page] || 'home'}`);
     route();
   };
+  // 글을 연 채 지도나 홈에 다녀오면 '바로 전 화면'이 지도라서, 뒤로 가기가 커뮤니티 밖으로 나감.
+  // 글을 열 때의 방문 기록 수(len)와 지금 수가 다르면 다녀온 것으로 보고, 글 바로 앞에 목록을 한 번 끼워 넣음
+  const wentOut = () => history.length !== history.state?.len || history.length >= 50; // 50: 브라우저가 기록을 더 늘리지 않는 수
+  const opened = () => { if (view === 'post' && history.state?.inApp && !history.state.len) history.replaceState({ ...history.state, len: history.length }, ''); };
+  const listBelow = () => {
+    if (view !== 'post' || !(history.length > history.state?.len)) return;
+    const post = location.hash;
+    history.replaceState(null, '', '#home');
+    history.pushState({ inApp: true }, '', post);
+    opened();
+  };
+  const leave = () => {
+    if (history.state?.inApp && !wentOut()) return history.back();
+    history.replaceState(null, '', '#home');
+    route();
+  };
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('#back')) return;
+    e.stopImmediatePropagation();
+    leave();
+  }, true);
   // 챗봇은 사이트 것 하나만 씀. 여기 채팅 칸은 숨기고, 글 찾기(로그인하면 AI 답변)만 빌려줌
   // app.js가 늦게 오면 status가 브라우저의 빈 window.status라서, 끝난 상태인지 확인
   window.townReady = () => ['ready', 'error'].includes(status);
@@ -102,6 +123,8 @@ if (top === self) {
     b.remove();
   };
   document.addEventListener('DOMContentLoaded', () => {
+    leavePost = leave; // 연 글을 지우거나 숨겼을 때
+    addEventListener('hashchange', opened); // app.js의 route 다음에 불림
     // 글 목록(저장한 글 등) 위에 프로필로 돌아가는 단추
     const up = document.createElement('a');
     up.className = 'view-title back';

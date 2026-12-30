@@ -3,7 +3,7 @@
 const fs = require('fs'), box = {};
 const run = (f, name) => new Function('window', fs.readFileSync(`${__dirname}/${f}`, 'utf8') + (name ? `;window.${name}=${name}` : ''))(box);
 run('public/data/homes.js'); run('fit/samples.js'); run('../community/config.js', 'SUPABASE');
-const LINKS = require('./review-links.js'), TAGS = require('./review-tags.js'), IDS = [...new Set([...LINKS.map((l) => l[0]), ...Object.keys(TAGS).map(Number)])];
+const LINKS = require('./review-links.js').filter((l) => l[0]), TAGS = require('./review-tags.js'), IDS = [...new Set([...LINKS.map((l) => l[0]), ...Object.keys(TAGS).map(Number)])];
 (async () => {
   const res = await fetch(`${box.SUPABASE.url}/rest/v1/posts?kind=eq.review&sample=not.is.null&id=in.(${IDS})&select=id,sample,body,good,bad,home_type,rent,deposit,lived_year,lang,translated`, { headers: { apikey: box.SUPABASE.key } });
   if (!res.ok) throw new Error(`후기를 못 받음: ${res.status}`);
