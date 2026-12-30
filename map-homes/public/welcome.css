@@ -47,11 +47,11 @@
 /* 안내 */
 #welcome.guide{background:none;overflow:hidden}
 .hole{position:fixed;box-shadow:0 0 0 200vmax #0f1419bf;pointer-events:none}
-.tip{position:fixed;padding:16px 18px;border-radius:16px;background:#fff}
-.tip h2{font-size:17px;font-weight:800}
-.tip p{margin:6px 0 12px!important;font-size:14px}
-.tip .foot>div{display:flex;align-items:center;gap:6px}
-.tip .foot>span{font-size:13px}
+#welcome .tip{position:fixed;padding:16px 18px;border-radius:16px;background:#fff}
+#welcome .tip h2{font-size:17px;font-weight:800}
+#welcome .tip p{margin:6px 0 12px!important;font-size:14px}
+#welcome .tip .foot>div{display:flex;align-items:center;gap:6px}
+#welcome .tip .foot>span{font-size:13px}
 @media (prefers-reduced-motion:no-preference){.hole{transition:left .25s ease-out,top .25s ease-out,width .25s ease-out,height .25s ease-out}}
 /* 로그인 창 */
 #askLogin{width:min(100%,440px);max-width:none;margin:auto;padding:24px 22px;border:0;border-radius:20px;background:#fff;color:var(--text)}

@@ -45,7 +45,7 @@ const answers=new Map(); // 같은 질문을 다시 하면 AI를 또 부르지 �
 async function solve(text){
   const w=whereIs(text);if(w)return{kind:'place',places:w,points:[],topics:[]};
   let r=answers.get(text),why=0;
-  if(!r)try{const a=await askAI('api/ask',{q:text,today:today()},18000);why=a.status;if(a.ok)answers.set(text,r=await a.json())}catch{}
+  if(!r)try{const a=await askAI('api/ask',{q:text,today:today()},21000);why=a.status;if(a.ok)answers.set(text,r=await a.json())}catch{}
   if(r?.kind==='room')return null;
   if(r?.kind==='place'){const places=r.places.filter(canShow);return places.length?{...r,places}:{kind:'fail',points:[],topics:['help'],places:[]}}
   return r||{out:why===401,kind:why===429?'busy':'fail',points:[],topics:['help'],places:[]};

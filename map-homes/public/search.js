@@ -61,7 +61,7 @@ async function askAI(path,body,ms){
 // 돌려주는 값: parse와 같은 모양 + ai(AI가 읽었는지), wants(있으면 좋은 것), unknown(자료가 없는 말), skip, lang
 async function understand(text){
   let g=read.get(text),out=false; // out: 로그인이 끊김
-  if(!g&&signedIn())try{const r=await askAI('api/find',{q:text,today:today()},15000);out=r.status===401;if(r.ok)read.set(text,g=await r.json())}catch{}
+  if(!g&&signedIn())try{const r=await askAI('api/find',{q:text,today:today()},18000);out=r.status===401;if(r.ok)read.set(text,g=await r.json())}catch{}
   const t=plain(text),p=parse(text);
   if(!g){direct(t,p);return moods(Object.assign(p,{ai:false,out,wants:[],unknown:MISS.filter(m=>m[1].test(t)).map(m=>tr(m[0])),skip:[]}),t)}
   const r={set:new Map(),del:new Set(g.no),hits:[],ai:true,wants:g.want,unknown:[...g.unknown],skip:g.skip,lang:g.lang,ask:g.ask};

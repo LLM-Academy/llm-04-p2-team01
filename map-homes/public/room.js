@@ -92,7 +92,7 @@ const today=()=>{const d=new Date;return new Date(d-d.getTimezoneOffset()*6e4).t
 const extra=new Map();
 const nameOfCond=(id,v)=>YES[id]?tr(YES[id][0]):VAL[id][0](v);
 // 여성 전용 매물은 내 정보에서 여성을 고른 사람에게만 나옴. 성별을 밝히지 않았거나 아직 안 골랐으면 여성 전용을 직접 찾을 때만 나오고, 남성에게는 늘 나오지 않음
-const barred=o=>o.has.includes('women')&&window.sex!=='f'&&(window.sex==='m'||!(extra.has('women')||wants.has('women')));
+function barred(o){return o.has.includes('women')&&window.sex!=='f'&&(window.sex==='m'||!(extra.has('women')||wants.has('women')))}
 const meets=(o,skip)=>!barred(o)&&[...extra].every(([id,v])=>id===skip||(YES[id]?yes(id,o):VAL[id][1](o,v)));
 // 있으면 좋은 것(검색에서 AI가 읽음). 매물을 거르지 않고 잘 맞는 순서에만 씀
 const wants=new Set();
