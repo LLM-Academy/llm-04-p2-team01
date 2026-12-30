@@ -52,6 +52,7 @@ create table public.dm_sides (
   wrote boolean not null default false, -- 내가 보낸 적이 있음. 그러면 상대는 내 설정과 관계없이 답장할 수 있습니다.
   seen bigint not null default 0, -- 여기까지 읽음
   started_at timestamptz, -- 내가 먼저 말을 건 때. 메시지를 지워도 남아 하루 횟수를 셉니다.
+  recent timestamptz[] not null default '{}', -- 최근 1분 동안 보낸 때. 메시지를 지워도 남아 1분 횟수를 셉니다.
   primary key (owner_id, other_id)
 );
 create index dm_sides_other_id on public.dm_sides (other_id);
@@ -134,6 +135,8 @@ language plpgsql security definer set search_path = '' as $$
 declare
   me constant uuid := auth.uid();
   daily_new constant int := 10; -- 하루에 새로 말을 걸 수 있는 사람 수. 한국 시간으로 날이 바뀌면 다시 셉니다.
+  per_minute constant int := 10; -- 한 사람에게 1분 동안 보낼 수 있는 메시지 수
+  times timestamptz[];
   state text;
   sent bigint;
 begin
@@ -157,8 +160,13 @@ begin
     end if;
     insert into public.dm_sides (owner_id, other_id, started_at) values (me, who, now()), (who, me, null);
   end if;
+  select array(select x from unnest(s.recent) x where x > clock_timestamp() - interval '1 minute' order by x) into times
+  from public.dm_sides s where s.owner_id = me and s.other_id = who;
+  if cardinality(times) >= per_minute then
+    raise exception 'dm_fast' using errcode = 'P0001';
+  end if;
   insert into public.direct_messages (sender_id, receiver_id, body) values (me, who, send_message.body) returning id into sent;
-  update public.dm_sides set wrote = true where owner_id = me and other_id = who and not wrote;
+  update public.dm_sides set wrote = true, recent = times || clock_timestamp() where owner_id = me and other_id = who;
   return sent;
 end $$;
 

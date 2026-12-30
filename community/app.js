@@ -98,7 +98,7 @@ function ago(at) {
 
 const failed = (error) => {
   console.error(error);
-  toast(t({ poll_locked: 'pollLocked', cannot_follow: 'cannotFollow', dm_closed: 'talkClosed', dm_off: 'talkOff', dm_limit: 'talkLimit' }[error?.message] || (navigator.onLine ? 'failed' : 'offline')));
+  toast(t({ poll_locked: 'pollLocked', cannot_follow: 'cannotFollow', dm_closed: 'talkClosed', dm_off: 'talkOff', dm_limit: 'talkLimit', dm_fast: 'talkFast' }[error?.message] || (navigator.onLine ? 'failed' : 'offline')));
 };
 
 let loadJob = 0;
@@ -428,6 +428,7 @@ const messageHtml = (m, i, list) => `${i && dayOf(list[i - 1].at) === dayOf(m.at
   <small>${m.mine ? `<span class="unseen">${t('meSaid')}</span>` : ''}${clock(m.at)} <button type="button" data-act="${m.mine ? 'remove' : 'report'}" aria-label="${t(m.mine ? 'removeMessage' : 'reportMessage')}">${t(m.mine ? 'remove' : 'report')}</button></small></li>`;
 
 let drawnName = '';
+let drawnCard = ''; // 지금 그려진 유저 프로필. 같으면 다시 그리지 않아 누르던 단추가 바뀌지 않습니다.
 let drawn = ''; // 지금 그려진 대화. 같으면 다시 그리지 않아 고른 글자와 스크롤이 그대로 남습니다.
 const MOST_MESSAGES = 1000; // 서버가 한 번에 주는 수
 function drawTalk() {
@@ -441,7 +442,7 @@ function drawTalk() {
   $('talkNote').hidden = !!wait;
   $('talkStop').hidden = !stop;
   $('talkStop').textContent = stop && t(stop);
-  const name = c ? `${faceLink(c, c.id)}${nameLink(c, c.id)}` : '';
+  const name = c ? `${faceLink(c, c.id)}${nameLink(c, c.id)}${wait || c.id === me ? '' : `<button type="button" class="btn-line" data-user-act="block" aria-label="${esc(t('blockName', c.name))}">${t('block')}</button>`}` : '';
   if (name !== drawnName) { drawnName = name; $('talkWho').innerHTML = name; }
   $('talkText').placeholder = t('talkIn');
   const buttons = wait === 'talkLogin' ? `<button type="button" class="btn-dark retry" data-user-act="login">${t('login')}</button>` : wait === 'talkBlocked' ? unblockButton(c) : wait === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : '';
@@ -529,7 +530,8 @@ function render() {
   const shownNotices = inbox ? (status === 'ready' ? state.inbox : []) : shown === 'notifications' ? notices.filter((n) => noticeTab === 'all' || n.mention) : [];
   const people = shown === 'bookmarks' && shelf === 'follows' && status === 'ready' ? peopleHtml() : '';
   $('userCard').hidden = !theirs?.data || status !== 'ready';
-  $('userCard').innerHTML = $('userCard').hidden ? '' : userCardHtml(theirs.data);
+  const cardNow = $('userCard').hidden ? '' : userCardHtml(theirs.data);
+  if (cardNow !== drawnCard) { drawnCard = cardNow; $('userCard').innerHTML = cardNow; }
   $('posts').hidden = talking;
   $('talk').hidden = !talking;
   if (talking) drawTalk();
