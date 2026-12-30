@@ -62,6 +62,7 @@ if (top === self) {
   // app.js가 늦게 오면 status가 브라우저의 빈 window.status라서, 끝난 상태인지 확인
   window.townReady = () => ['ready', 'error'].includes(status);
   // ai: AI 답변도 쓸지. file: 함께 읽을 사진이나 PDF(로그인한 사람만). 돌려주는 값: 안내 글(notes)과 찾은 글(posts)
+  const card = (b) => ({ id: b.dataset.post, by: `${b.querySelector('b').textContent} · ${b.querySelector('small').textContent}`, text: b.querySelector('.hit-text').textContent });
   window.askTown = async (text, ai, file) => {
     const box = document.createElement('template');
     const member = !!me && !(typeof guest !== 'undefined' && guest);
@@ -69,9 +70,24 @@ if (top === self) {
     box.innerHTML = ai && member ? await aiResult(text, file) : file ? `<p>${t('aiLogin')}</p>` : wordResult(text, ai && db ? 'aiLogin' : '');
     return {
       notes: [...box.content.querySelectorAll('p')].map((p) => p.textContent),
-      posts: [...box.content.querySelectorAll('.hit')].map((b) => ({ id: b.dataset.post, by: `${b.querySelector('b').textContent} · ${b.querySelector('small').textContent}`, text: b.querySelector('.hit-text').textContent })),
+      posts: [...box.content.querySelectorAll('.hit')].map(card),
     };
   };
+  // 지난 세션을 다시 열 때 글 번호로 카드를 만듦. 지웠거나 숨겨서 볼 수 없는 글은 null
+  window.postCards = (ids) => ids.map((id) => {
+    const p = [...state.queued, ...state.posts].find((x) => x.id === Number(id) && visible(x)), box = document.createElement('template');
+    if (!p) return null;
+    box.innerHTML = hitHtml(p);
+    return card(box.content.firstElementChild);
+  });
+  // 게시글 검색의 지난 세션. by: 사이트가 알고 있는 계정. 그사이 계정이 바뀌었으면 저장하거나 보여 주지 않음
+  const own = (work) => async (by, ...rest) => {
+    if (!me || guest || me !== by) throw new Error('계정이 다름');
+    const result = await work(...rest);
+    if (me !== by) throw new Error('계정이 바뀜');
+    return result;
+  };
+  window.chats = { list: own(() => server.chats()), add: own((id, turn) => server.addTurn(id, turn)), pin: own((id, on) => server.pinChat(id, on)), remove: own((id) => server.removeChat(id)) };
   // 찾은 글로 가기: 원래 채팅 칸의 글 버튼을 누른 것과 같게
   window.openTown = (id) => {
     const b = document.createElement('button');
