@@ -11,10 +11,10 @@ First choose kind:
 - room: they are looking for a room or listing ("전입신고 되는 방 있어요?", "cheap room near campus").
 - place: they ask where a nearby shop or facility is. Put it in places, using only: ${Object.entries(PLACE).map(([k, v]) => `${k} (${v})`).join(', ')}.
 - facts: the FACTS below answer the question, fully or in part.
-- general: about renting, daily life, study life or customs in Korea, but not covered by FACTS.
+- general: about renting, a home and its appliances (boiler, heating, washing machine, door lock), daily life, study life, shopping, food, weather or customs in Korea, but not covered by FACTS ("겨울에 보일러 어떻게 켜요?", "do I take off my shoes?"). When unsure between general and out, choose general.
 - out: anything else (homework, coding, politics, investment, other countries, chat). Also anything asking for help to break the law.
 Then write points, only for facts and general: 2 to 4 short sentences, one idea each, the direct answer first. For the others points is [].
-- Write in the same language as the message, in plain words a language learner understands, politely (Korean: 해요체). When not writing Korean, add the Korean name in brackets the first time for things they must ask for, such as 확정일자.
+- Write every point in answer_language, even though FACTS are in Korean: translate them. Rewrite in your own plain, friendly words that a language learner understands; do not copy FACTS sentences. Korean must end in 해요체 (~해요, ~하세요), never ~한다. When not writing Korean, add the Korean name in brackets the first time for things they must ask for, such as 확정일자.
 - facts: use only what FACTS say. Leave out what was not asked. If part of the question is not covered, say that it needs checking and where to ask.
 - general: only well-known, stable knowledge. Say nothing you are not sure of. Never write any number, price, date, deadline, phone number, address, or name of a business or person.
 - Never write a number that is not in FACTS or the message. Write phone numbers and times exactly as in FACTS. No links, no markdown, no numbering.
@@ -38,12 +38,18 @@ function clean(o, q) {
   if ((r.kind === 'facts' || r.kind === 'general') && !r.points.length) throw new Stop(502, 'empty');
   return r;
 }
+// 물은 말과 답의 언어. 한글이 있으면 한국어, 베트남어 글자가 있으면 베트남어, 나머지는 AI가 봄
+const HAN = /[가-힣]/g, count = (s) => (s.match(HAN) || []).length;
+const tongue = (q) => count(q) ? 'Korean (해요체)' : /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q) ? 'Vietnamese' : 'the language of the message (not Korean)';
+const wrong = (o, q) => { const s = [].concat(o?.points || []).join(' '); return !!s && (count(q) ? !count(s) : count(s) > s.length * 0.3); };
 module.exports = serve(async (req) => {
   if (req.method !== 'POST') throw new Stop(405, 'method');
   const { q, today } = body(req), text = typeof q === 'string' ? q.trim() : '';
   if (!text || text.length > 300 || !/^20\d\d-\d\d-\d\d$/.test(today)) throw new Stop(400, 'q');
-  const o = await quick((ms) => gemini(RULE, { today, message: text }, SCHEMA, ms, false), 5000, 14000);
-  if (!o || typeof o !== 'object') throw new Stop(502, 'shape');
+  const ask = (left) => quick((ms) => gemini(RULE, { today, message: text, answer_language: tongue(text) }, SCHEMA, ms, false), Math.min(5000, left), left);
+  const from = Date.now(); let o = await ask(14000);
+  if (wrong(o, text) && Date.now() - from < 8000) o = await ask(14000 - (Date.now() - from)); // 다른 말로 답했으면 한 번만 다시
+  if (!o || typeof o !== 'object' || wrong(o, text)) throw new Stop(502, 'shape');
   return clean(o, text);
 });
 module.exports.clean = clean; module.exports.TOPIC = TOPIC;
