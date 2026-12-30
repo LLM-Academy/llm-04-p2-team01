@@ -692,6 +692,13 @@ $('emojiBox').addEventListener('click', (e) => {
 form.addEventListener('focusin', (e) => { if (!e.target.closest('.composer-bar')) form.classList.add('active'); });
 form.querySelector('.composer-bar').addEventListener('click', () => form.classList.add('active'));
 form.addEventListener('input', syncComposer);
+// 칸의 폭이 바뀌면 안내 문구나 쓰던 글의 줄 수도 바뀌므로 높이를 다시 맞춥니다.
+let draftWidth = 0;
+new ResizeObserver(() => {
+  if (draft.clientWidth === draftWidth) return;
+  draftWidth = draft.clientWidth;
+  if (draftWidth) syncComposer();
+}).observe(draft);
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (form.inert || !canWrite()) return;
