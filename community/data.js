@@ -22,7 +22,8 @@ const store = {
 const db = SUPABASE.url && SUPABASE.key ? supabase.createClient(SUPABASE.url, SUPABASE.key, { auth: { flowType: 'pkce' } }) : null;
 const photos = db && db.storage.from('photos');
 
-const POST_COLUMNS = '*,author:profiles!posts_author_id_fkey(name),comments(*,author:profiles!comments_author_id_fkey(name))';
+const POST_COLUMNS = '*,author:profiles!posts_author_id_fkey(name,photo,color),comments(*,author:profiles!comments_author_id_fkey(name,photo,color))';
+const urlOf = (photo) => photo && photos.getPublicUrl(photo).data.publicUrl;
 
 async function ask(request) {
   const { data, error } = await request;
@@ -36,7 +37,8 @@ const person = (row, me) => ({
   mine: !!me && row.author_id === me,
   sample: !!row.sample,
   name: row.sample ? row.sample.name : row.author.name,
-  color: colorOf(row.author_id || row.sample.name),
+  color: row.author?.color || colorOf(row.author_id || row.sample.name),
+  face: urlOf(row.author?.photo),
   at: Date.parse(row.created_at),
   text: row.body,
   lang: row.lang,
@@ -78,6 +80,9 @@ function toPost(row, me, marks, polls) {
   };
 }
 
+// 프로필 사진과 색이 있는 사람 한 명
+const toPerson = (row) => ({ id: row.id, name: row.name, color: row.color || colorOf(row.id), face: urlOf(row.photo) });
+
 function toRow({ text, photo, cat, kind, review }) {
   const number = (value) => (value || value === 0 ? Number(value) : null);
   const [gu, dong] = review ? review.area.split(' ') : [null, null];
@@ -100,23 +105,40 @@ const server = {
     return data.user.id;
   },
   // 최근 글 300개를 가져옵니다. 글이 더 많아지면 나눠 불러오는 방식으로 바꿉니다.
-  async load(me) {
-    const [rows, marks, profile, follows, followed] = await Promise.all([
+  // who: 프로필을 보고 있는 사람. 그 사람의 예전 글도 함께 가져옵니다.
+  async load(me, who) {
+    const [allRows, marks, profile, follows, followed, followers, blocks, notice, cards, theirs] = await Promise.all([
       ask(db.from('posts').select(POST_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(300)),
       me ? ask(db.from('post_marks').select('post_id,kind').order('created_at', { ascending: false })) : [],
-      me ? ask(db.from('profiles').select('name').eq('id', me).maybeSingle()) : null,
-      me ? optional(db.from('follows').select('id:followee_id,person:profiles!follows_followee_id_fkey(name)').order('created_at', { ascending: false }), []) : [],
+      me ? ask(db.from('profiles').select('id,name,photo,color').eq('id', me).maybeSingle()) : null,
+      me ? optional(db.from('follows').select('person:profiles!follows_followee_id_fkey(id,name,photo,color)').order('created_at', { ascending: false }), []) : [],
       me ? optional(db.rpc('followed_posts').select(POST_COLUMNS), []) : [],
+      me ? optional(db.rpc('my_followers'), []) : [],
+      me ? ask(db.from('blocks').select('person:profiles!blocks_blocked_id_fkey(id,name,photo,color)').order('created_at', { ascending: false })) : [],
+      me ? ask(db.from('notice_state').select('seen_at,read').maybeSingle()) : null,
+      who ? ask(db.rpc('profile_card', { who })) : [],
+      who ? ask(db.from('posts').select(POST_COLUMNS).eq('author_id', who).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100)) : [],
     ]);
-    // 최근 300개에 없는, 팔로우한 사람의 예전 글(extra)은 팔로잉 탭에만 보입니다.
+    // 차단한 사람의 글과 댓글은 뺍니다.
+    const blocked = new Set(blocks.map((b) => b.person.id));
+    const open = (list) => list.filter((row) => !blocked.has(row.author_id)).map((row) => ({ ...row, comments: row.comments.filter((c) => !blocked.has(c.author_id)) }));
+    const rows = open(allRows);
+    // 최근 300개에 없는 예전 글(extra)은 팔로잉 탭과 그 사람의 프로필에만 보입니다.
     const known = new Set(rows.map((row) => row.id));
-    const older = followed.filter((row) => !known.has(row.id));
+    const older = open([...followed, ...theirs]).filter((row) => !known.has(row.id) && known.add(row.id));
     const withPoll = [...rows, ...older].filter((row) => row.poll).map((row) => row.id);
     const polls = withPoll.length ? await optional(db.rpc('poll_results', { ids: withPoll }), []) : [];
     return {
       posts: [...rows.map((row) => toPost(row, me, marks, polls)), ...older.map((row) => ({ ...toPost(row, me, marks, polls), extra: true }))],
       name: profile?.name || '',
-      follows: follows.map((f) => ({ id: f.id, name: f.person.name, color: colorOf(f.id) })),
+      self: profile && toPerson(profile),
+      follows: follows.map((f) => toPerson(f.person)),
+      hiddenFollowers: followers.filter((f) => !f.id).length, // 누구인지 알리지 않는 예전 팔로워 수
+      followers: followers.filter((f) => f.id).map((f) => ({ ...toPerson(f), at: Date.parse(f.created_at) })),
+      blocks: blocks.map((b) => toPerson(b.person)),
+      seen: notice ? Date.parse(notice.seen_at) : 0,
+      read: notice?.read || [],
+      card: cards[0] ? { ...cards[0], ...toPerson(cards[0]) } : null,
     };
   },
   async saveName(me, name, isNew) {
@@ -170,6 +192,28 @@ const server = {
   follow: (me, id, on) => ask(on
     ? db.from('follows').upsert({ followee_id: id }, { onConflict: 'follower_id,followee_id', ignoreDuplicates: true })
     : db.from('follows').delete().match({ follower_id: me, followee_id: id })),
+  block: (me, id, on) => ask(on
+    ? db.from('blocks').upsert({ blocked_id: id }, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true })
+    : db.from('blocks').delete().match({ blocker_id: me, blocked_id: id })),
+  async reportProfile(id, reason) {
+    const { error } = await db.from('profile_reports').insert({ profile_id: id, reason });
+    if (error && error.code !== '23505') throw error; // 이미 신고한 사람
+  },
+  readNotice: (notice) => ask(db.rpc('read_notice', { notice })),
+  readAllNotices: (at) => ask(db.rpc('read_all_notices', { until: new Date(at).toISOString() })),
+  // 내 프로필에서 공개하지 않은 것까지. 아직 저장한 적이 없으면 null입니다.
+  details: () => ask(db.from('profile_details').select('*').maybeSingle()),
+  // newPhoto: 새로 올릴 사진 파일. 서버가 거절하면 올린 사진을 지웁니다. 응답만 끊겼을 때는 저장됐을 수 있어 남겨 둡니다.
+  async saveProfile(me, profile, newPhoto) {
+    const photo = newPhoto ? newName(me) : profile.photo;
+    if (newPhoto) await ask(photos.upload(photo, newPhoto, { contentType: 'image/jpeg' }));
+    try {
+      await ask(db.rpc('save_profile', { ...profile, photo }));
+    } catch (error) {
+      if (newPhoto && error.code) this.removePhoto(photo);
+      throw error;
+    }
+  },
   addComment: async (id, body) => (await ask(db.from('comments').insert({ post_id: id, body }).select('id')))[0].id,
   removeComment: (id) => ask(db.from('comments').delete().eq('id', id)),
   // AI 답변: { answer, posts: 근거가 된 글 번호 }. 오류의 context.status가 429면 오늘 횟수를 다 쓴 것입니다.

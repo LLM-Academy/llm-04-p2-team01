@@ -25,10 +25,11 @@
 
     <main class="feed">
       <h1 class="view-title" id="viewTitle" hidden></h1>
-      <button type="button" class="view-title back" id="back" data-t-label="back" hidden><span data-icon="back"></span><b data-t="post"></b></button>
+      <button type="button" class="btn-line" id="readAll" data-t="readAll" hidden></button>
+      <button type="button" class="view-title back" id="back" data-t-label="back" hidden><span data-icon="back"></span><b id="backTitle"></b></button>
       <div class="tabs shelf" id="noticeTabs" hidden>
-        <button type="button" class="tab" data-notice="all"><span data-t="allNotices"></span></button>
-        <button type="button" class="tab" data-notice="mention"><span data-t="mentions"></span></button>
+        <button type="button" class="tab" data-notice="all"><span data-t="allNotices"></span><em class="count" data-count="all" hidden></em></button>
+        <button type="button" class="tab" data-notice="mention"><span data-t="mentions"></span><em class="count" data-count="mention" hidden></em></button>
       </div>
       <div class="tabs shelf" id="shelf" hidden>
         <button type="button" class="tab" data-shelf="saved"><span data-t="saved"></span></button>
@@ -94,12 +95,8 @@
             <div class="composer-bar">
               <input type="file" id="photo" accept="image/*" hidden>
               <button type="button" class="tool" id="pickPhoto" data-t-label="photo" data-icon="image"></button>
-              <button type="button" class="tool" data-soon data-t-label="gif" data-icon="gif"></button>
               <button type="button" class="tool" id="pickPoll" aria-expanded="false" data-t-label="poll" data-icon="poll"></button>
               <button type="button" class="tool" id="pickEmoji" aria-expanded="false" data-t-label="emoji" data-icon="smile"></button>
-              <button type="button" class="tool" data-soon data-t-label="schedule" data-icon="schedule"></button>
-              <button type="button" class="tool" data-soon data-t-label="place" data-icon="pin"></button>
-              <button type="button" class="tool" data-soon data-t-label="flag" data-icon="flag"></button>
               <button type="submit" class="btn-dark send" id="send" disabled></button>
             </div>
           </div>
@@ -108,6 +105,7 @@
       </div>
       <button type="button" class="new-posts" id="newPosts"></button>
 
+      <section class="user-card" id="userCard" data-t-label="profile" hidden></section>
       <section id="posts" data-t-label="posts"></section>
 
       <section class="comments" id="comments" data-t-label="comments" hidden>
@@ -136,11 +134,36 @@
 
   <dialog class="report" id="report" aria-labelledby="reportTitle">
     <form method="dialog">
-      <h2 id="reportTitle" data-t="reportTitle"></h2>
+      <h2 id="reportTitle"></h2>
       <div id="reasons"></div>
       <div class="report-end">
         <button type="button" class="btn-line" id="cancelReport" data-t="cancel"></button>
         <button type="submit" class="btn-dark" data-t="reportSend"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="report edit-card" id="editCard" aria-labelledby="editTitle">
+    <form method="dialog" autocomplete="off">
+      <h2 id="editTitle" data-t="editProfile"></h2>
+      <p data-t="editNote"></p>
+      <div class="user-card" id="cardPreview" role="group" data-t-label="preview"></div>
+      <div class="edit-photo">
+        <input type="file" id="facePhoto" accept="image/*" hidden>
+        <button type="button" class="btn-line" id="pickFace" data-t="pickFace"></button>
+        <button type="button" class="btn-line" id="dropFace" data-t="dropFace"></button>
+      </div>
+      <fieldset class="swatches"><legend data-t="cardColor"></legend><div id="swatches"></div></fieldset>
+      <label class="field"><span data-t="name"></span><input id="cardName" maxlength="20" required></label>
+      <label class="field"><span data-t="bio"></span><textarea id="cardBio" rows="3" maxlength="150" data-t-hint="bioHint"></textarea></label>
+      <p class="show-note" data-t="showNote"></p>
+      <div class="field" id="uniField"><label for="cardUni" data-t="uni"></label><select id="cardUni"></select><label class="show"><input type="checkbox" id="showUni"><span data-t="show"></span></label></div>
+      <div class="field"><label for="cardNation" data-t="nation"></label><select id="cardNation"></select><label class="show"><input type="checkbox" id="showNation"><span data-t="show"></span></label></div>
+      <div class="field" role="group" aria-labelledby="langsLabel"><b id="langsLabel" data-t="langs"></b><div class="langs" id="cardLangs"></div><label class="show"><input type="checkbox" id="showLangs"><span data-t="show"></span></label></div>
+      <p class="edit-error" id="cardError" role="alert"></p>
+      <div class="report-end">
+        <button type="button" class="btn-line" id="cancelCard" data-t="cancel"></button>
+        <button type="submit" class="btn-dark" id="saveCard" data-t="saveName"></button>
       </div>
     </form>
   </dialog>

@@ -5,16 +5,16 @@ body { font-family: 'Be Vietnam Pro', 'Noto Sans KR', sans-serif; font-weight: 5
 body .side, #switchLang, .settings, body:not([data-view="notifications"]) #viewTitle { display: none; }
 body[data-view="notifications"] #viewTitle { position: static; padding-bottom: 6px; border-bottom: 0; }
 #toProfile { color: var(--text); text-decoration: none; }
-body:not([data-view="bookmarks"]) #toProfile { display: none; }
+body:not([data-view="bookmarks"]):not([data-card]) #toProfile, body[data-card] #back { display: none; }
 body .layout { grid-template-columns: minmax(0, 1fr); max-width: none; }
 body .feed { min-height: 100dvh; padding-bottom: 80px; border-left: 0; }
 /* 투표와 활성 탭 */
 .poll .choice:enabled { border-color: #8b98a5; border-radius: 999px; background: #fff; color: var(--text); }
 .poll .choice:enabled:hover { background: #f1f4f5; }
-.tab[aria-pressed="true"] span::after { background: var(--text); }
-/* 알림은 넓은 화면에서 가운데 한 줄로 좁힘 */
+.tab[aria-pressed="true"] > span::after { background: var(--text); }
+/* 알림과 유저 프로필은 넓은 화면에서 가운데 한 줄로 좁힘 */
 @media (min-width: 601px) {
-  body[data-view="notifications"] .feed { width: 100%; max-width: 600px; margin-inline: auto; border-inline: 1px solid var(--line); }
+  body:is([data-view="notifications"], [data-view="user"]) .feed { width: 100%; max-width: 600px; margin-inline: auto; border-inline: 1px solid var(--line); }
 }
 /* 챗봇은 사이트 것 하나만 씀 */
 body .chat, body .chat-open { display: none; }

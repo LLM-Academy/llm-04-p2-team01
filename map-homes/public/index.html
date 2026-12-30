@@ -28,6 +28,8 @@ h1{position:absolute;clip-path:inset(50%);margin:0}
 #dock a[aria-current]{font-weight:800}
 #dock .main{display:grid;place-content:center;width:34px;height:34px;margin:-4px 0;border-radius:9px}
 #dock .main .ln{width:22px;height:22px}
+#dock .main{position:relative}
+#dock .unread{position:absolute;top:-5px;left:20px;min-width:20px;padding:0 5px;border-radius:10px;box-shadow:0 0 0 2px var(--bg);background:#0f6cab;color:#fff;font-size:11px;font-style:normal;font-weight:700;line-height:20px;text-align:center}
 #dock a[aria-current] .main{background:var(--text);color:#fff}
 /* 검색 결과: 지도 없이 위는 검색 칸, 아래는 추천 동네와 매물 */
 body[data-pane=list] #stage{display:none}
@@ -690,8 +692,16 @@ function door(){
   if(document.body.dataset.page==='me')$('#title').textContent=PAGES[4][1];
 }
 addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))door()});
-// 저장한 글, 좋아요한 글, 내가 쓴 글, 팔로우한 사람: 프로필에서 여는 커뮤니티 화면
-const MYLISTS=['saved','liked','mine','follows'];
+// 메뉴의 '알림'에 안 읽은 알림 수를 적음. 커뮤니티 화면(fit.js)이 알려 줌
+window.showUnread=n=>{
+  const a=$('#dock').children[3];let c=a.querySelector('.unread');
+  if(!c){c=document.createElement('i');c.className='unread';a.firstChild.append(c)}
+  c.hidden=!n;c.textContent=n>99?'99+':n;n?a.setAttribute('aria-label',tr`알림, 안 읽은 알림 ${n}개`):a.removeAttribute('aria-label');
+};
+// 계정이 있으면(닉네임만 정한 사람 포함) 커뮤니티를 열지 않아도 알림 수가 보이게, 화면이 다 뜬 뒤에 숨긴 채로 불러옴
+addEventListener('load',()=>setTimeout(()=>{try{if(!$('#town')&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))town(true)}catch{}},1500));
+// 저장한 글, 좋아요한 글, 내가 쓴 글, 팔로우 목록, 내 프로필(card): 프로필에서 여는 커뮤니티 화면
+const MYLISTS=['saved','liked','mine','follows','card'];
 const seeTown=()=>{const h=location.hash.slice(1),s=MYLISTS.includes(h);$('#town')?.contentWindow.showTown?.(s?'saved':h,s?h:'')};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)
 // hidden: 다른 화면에서 챗봇이 글을 찾을 때 숨긴 채로 미리 불러옴
@@ -699,10 +709,10 @@ function town(hidden=false){
   let at='';
   try{localStorage['gj-community.v2']=JSON.stringify({lang})}catch{}
   try{at=sessionStorage.town||'';sessionStorage.removeItem('town')}catch{}
-  const h=location.hash.slice(1);if(!at&&!hidden)at=h==='alerts'?'#notifications':MYLISTS.includes(h)?'#bookmarks':'';
+  const h=location.hash.slice(1);if(!at&&!hidden)at=h==='alerts'?'#notifications':h==='card'?'#user/me':MYLISTS.includes(h)?'#bookmarks':'';
   const f=document.createElement('iframe');f.id='town';f.onload=seeTown;f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
 }
-// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine·follows=프로필에서 여는 목록
+// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine·follows·card=프로필에서 여는 목록
 // list, map은 주소로 처음 열면 검색 첫 화면부터. 새로 고치면 검색을 비움(결과에서는 첫 화면으로, 다른 화면은 그 화면 그대로)
 let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 // 지금 화면에 맞는 메뉴와 제목을 표시

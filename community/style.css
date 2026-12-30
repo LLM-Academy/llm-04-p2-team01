@@ -49,7 +49,9 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .me-text small { color: var(--muted); }
 .me-more { width: 18px; height: 18px; }
 
-.avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--c); color: #fff; font-size: 16px; }
+.avatar { overflow: hidden; display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--c); color: #fff; font-size: 16px; }
+
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 /* 가운데 피드 */
 .feed { min-height: 100vh; border: solid var(--line); border-width: 0 1px; min-width: 0; }
@@ -57,9 +59,9 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 #homeTop { display: contents; }
 .tab { flex: 1; color: var(--muted); font-weight: 500; }
 .tab:hover, .tab-add:hover { background: rgb(15 20 25 / .06); }
-.tab span { position: relative; display: inline-grid; align-items: center; height: 54px; min-width: 56px; }
+.tab > span { position: relative; display: inline-grid; align-items: center; height: 54px; min-width: 56px; }
 .tab[aria-pressed="true"] { color: var(--text); font-weight: 700; }
-.tab[aria-pressed="true"] span::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; border-radius: 4px; background: var(--blue); }
+.tab[aria-pressed="true"] > span::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; border-radius: 4px; background: var(--blue); }
 .tab-add { width: 53px; padding: 17px; color: var(--muted); }
 .view-title { position: sticky; top: 0; z-index: 2; margin: 0; padding: 14px 16px; font-size: 20px; line-height: 26px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / .94); }
 
@@ -144,7 +146,7 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .result > b { flex: none; margin-left: auto; }
 .my-vote { padding: 1px 7px; border-radius: 999px; background: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .follow-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.follow-row b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.follow-row b { overflow-wrap: anywhere; }
 .new-posts { display: block; width: 100%; height: 49px; border-bottom: 1px solid var(--line); color: var(--link); }
 .new-posts:hover { background: #f7f9f9; }
 
@@ -175,16 +177,86 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .actions [data-act="like"][aria-pressed="true"] svg, .actions [data-act="save"][aria-pressed="true"] svg { fill: currentColor; }
 .notice { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .notice:hover { background: var(--hover); }
-.notice > span:last-child { min-width: 0; }
 .notice small { color: var(--muted); }
 .empty { padding: 64px 32px; text-align: center; color: var(--muted); }
+
+/* 안 읽은 알림: 옅은 파란 바탕과 파란 숫자 */
+.notice { position: relative; }
+.notice.fresh { background: #e8f4fd; }
+.notice.fresh:hover { background: #dbedfb; }
+.notice > div { min-width: 0; }
+.notice .who { position: relative; z-index: 1; }
+.notice div > .who:hover { text-decoration: underline; }
+.notice .go::after { content: ""; position: absolute; inset: 0; }
+.notice .go:focus-visible { outline: 0; }
+.notice .go:focus-visible::after { outline: 2px solid var(--blue); outline-offset: -2px; }
+.count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: #0f6cab; color: #fff; font-size: 12px; font-style: normal; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.feed { position: relative; }
+#readAll { position: absolute; top: 9px; right: 16px; z-index: 3; }
+#viewTitle { padding-right: 180px; }
+
+/* 유저 프로필 */
+.post > .who, .comment > .who, .notice > .who, .follow-row > .who { flex: none; align-self: flex-start; border-radius: 50%; }
+.post-head .who { min-width: 0; display: flex; }
+.follow-row > span { flex: 1; min-width: 0; }
+.follow { min-height: 36px; padding: 6px 16px; }
+.group { margin: 0; padding: 16px 16px 6px; font-size: 16px; }
+.user-card { position: relative; padding: 0 16px 14px; border-bottom: 1px solid var(--line); }
+.cover { height: 96px; margin: 0 -16px; background: var(--c); }
+.card-top { display: flex; justify-content: space-between; gap: 12px; }
+.card-top .avatar { width: 84px; height: 84px; margin-top: -42px; border: 4px solid #fff; font-size: 32px; }
+.card-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; padding-top: 10px; }
+.card-acts .btn-dark { min-height: 36px; padding: 6px 16px; }
+.card-menu { order: -1; width: 36px; height: 36px; padding: 8px; border: 1px solid #cfd9de; border-radius: 50%; }
+.card-menu:hover { background: #f7f9f9; }
+.user-card .pop { top: 146px; }
+.pop [data-user-act] { color: #c0143c; }
+.user-card h2 { margin: 6px 0 0; font-size: 20px; line-height: 26px; overflow-wrap: anywhere; }
+.user-card .bio { margin: 8px 0 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.user-card dl { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; }
+.user-card dl div { display: flex; gap: 6px; min-width: 0; }
+.user-card dt { flex: none; color: var(--muted); }
+.user-card dd { margin: 0; overflow-wrap: anywhere; }
+.user-card .counts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; color: var(--muted); }
+.user-card .counts b { color: var(--text); }
+.user-card .note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+#posts > .note { margin: 0; padding: 12px 16px; color: var(--muted); font-size: 13px; }
+/* 프로필 꾸미기 */
+.edit-card { width: min(94vw, 480px); }
+.edit-card .user-card { overflow: hidden; margin-bottom: 12px; border: 1px solid #dfe3e6; border-radius: 12px; }
+.edit-card .cover { height: 64px; }
+.edit-photo { display: flex; gap: 8px; }
+.swatches { margin: 14px 0; padding: 0; border: 0; }
+.swatches legend { padding: 0; font-weight: 700; }
+.swatches div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.report .swatches label { position: relative; padding: 0; }
+.swatches input { position: absolute; inset: 0; width: 36px; height: 36px; margin: 0; opacity: 0; cursor: pointer; }
+.swatches i { width: 36px; height: 36px; border: 3px solid #fff; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px #cfd9de; }
+.swatches input:checked + i { box-shadow: 0 0 0 3px var(--text); }
+.swatches input:focus-visible + i { outline: 2px solid var(--blue); outline-offset: 5px; }
+.field { margin: 12px 0; }
+.report label.field { display: block; padding: 0; cursor: auto; }
+.field > span, .field > b, .field > label:first-child { display: block; padding: 0; font-weight: 700; }
+.edit-card .field > input, .field textarea, .field select { display: block; width: 100%; height: auto; min-height: 42px; margin-top: 6px; padding: 8px 12px; border: 1px solid #cfd9de; border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.field textarea { resize: vertical; }
+.report .show { width: fit-content; padding: 8px 0 0; }
+.langs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.report .langs label { padding: 0; }
+.langs input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.langs input:checked + span { border-color: var(--text); background: var(--text); color: #fff; }
+.langs input:disabled + span { color: var(--muted); background: #f1f3f4; }
+.langs input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.report .show-note { margin: 16px 0 0; }
+.report .edit-error { margin: 8px 0 0; color: #c0143c; }
+.report .edit-error:empty { display: none; }
 
 /* 글 메뉴, 댓글, 프로필, 신고 */
 .btn-line { min-height: 36px; padding: 6px 14px; border: 1px solid #cfd9de; border-radius: 999px; font-weight: 500; }
 .btn-line:hover { background: #f7f9f9; }
 .lang { flex: none; padding: 0 6px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .lang:hover { background: rgb(15 20 25 / .06); }
-.tab span { white-space: nowrap; }
+.tab > span { white-space: nowrap; }
 .pop { position: absolute; top: 34px; right: 14px; z-index: 1; min-width: 150px; padding: 6px 0; border-radius: 12px; background: #fff; box-shadow: 0 2px 16px rgb(0 0 0 / .18); }
 .pop button { display: block; width: 100%; padding: 11px 16px; text-align: left; }
 .pop button:hover { background: #f1f3f4; }

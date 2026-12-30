@@ -48,7 +48,7 @@ if (top === self) {
     if (error) throw error;
     render();
   };
-  // 사이트 메뉴에 맞춰 커뮤니티 안의 화면을 바꿈. page: community, alerts(알림), saved(프로필에서 연 글 목록)
+  // 사이트 메뉴에 맞춰 커뮤니티 안의 화면을 바꿈. page: community, alerts(알림), saved(프로필에서 연 글 목록과 내 프로필 card)
   // 알림과 글 목록은 늘 목록부터. 커뮤니티로 돌아왔을 때 보던 글은 그대로 두고, 알림이나 글 목록에서 왔거나 메뉴를 다시 누르면(again) 첫 화면으로
   let was = '';
   const INNER = { alerts: 'notifications', saved: 'bookmarks' };
@@ -56,11 +56,21 @@ if (top === self) {
     if (typeof route !== 'function' || (page !== 'community' && !INNER[page])) return; // app.js를 아직 읽는 중이면 다 읽은 뒤 사이트가 다시 부름
     const from = was, now = location.hash.slice(1);
     was = page;
-    if (which) shelf = which;
-    if (page === from && page === 'community' && !again) return;
-    if (page === 'community' && !again && !INNER[from] && !Object.values(INNER).includes(now)) return;
-    history.replaceState(null, '', `#${INNER[page] || 'home'}`);
+    if (which && which !== 'card') shelf = which;
+    // 보던 글을 그대로 둘 때, 사이트의 다른 메뉴를 다녀왔으면 브라우저 기록의 바로 앞은 그 메뉴라서 글의 뒤로 단추가 기록을 쓰지 않게 함
+    if (page === 'community' && !again && (page === from || (!INNER[from] && !Object.values(INNER).includes(now)))) {
+      if (from && history.state?.inApp) history.replaceState({ inApp: false }, '');
+      return;
+    }
+    history.replaceState(null, '', which === 'card' ? '#user/me' : `#${INNER[page] || 'home'}`);
     route();
+  };
+  // 프로필 꾸미기에서 고를 대학교와, 이 브라우저의 내 정보(처음 꾸밀 때 미리 채움)
+  window.siteInfo = () => {
+    let uni, nation;
+    try { uni = JSON.parse(localStorage['gj-me']).uni; } catch {}
+    try { nation = /^[A-Z]{2}$/.test(localStorage.nation) ? localStorage.nation : undefined; } catch {}
+    return { unis: parent.UNIVERSITIES || [], uni, nation };
   };
   // 챗봇은 사이트 것 하나만 씀. 여기 채팅 칸은 숨기고, 글 찾기(로그인하면 AI 답변)만 빌려줌
   // app.js가 늦게 오면 status가 브라우저의 빈 window.status라서, 끝난 상태인지 확인
@@ -135,6 +145,8 @@ if (top === self) {
       for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) if (x.sample && Object.hasOwn(SAMPLES, x.text)) x.translated = { ...SAMPLES[x.text], ...x.translated };
       draw();
       document.body.dataset.view = view;
+      document.body.toggleAttribute('data-card', openUser === 'me');
+      parent.showUnread?.(findNotices().filter((n) => n.fresh).length);
       // 저장한 글에서 '수정'을 누르면 글 쓰는 칸이 있는 커뮤니티 메뉴로
       if (view === 'home' && INNER[was]) { was = 'community'; parent.location.hash = 'community'; }
       if (!parent.document.hidden) parent.accountChanged?.();

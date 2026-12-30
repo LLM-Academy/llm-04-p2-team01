@@ -12,12 +12,8 @@ const ICONS = {
   back: '<path d="M20 12H4M11 5l-7 7 7 7"/>',
   x: '<path d="M5 5l14 14M19 5 5 19"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 6-5 4 3 3-3 4 4"/>',
-  gif: '<rect x="3" y="3" width="18" height="18" rx="3"/><path stroke-width="1.6" d="M10 10H7.5v4H10v-2M12.5 10v4M15 14v-4h2.5M15 12h2"/>',
   poll: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><path d="M11 7h10M11 17h10"/>',
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.5 3 4 3s3-1 4-3M9 9h.01M15 9h.01"/>',
-  schedule: '<path d="M20 9V4H3v16h6M3 8h17M7 2v3M16 2v3"/><circle cx="16.5" cy="16.5" r="5"/><path d="M16.5 14v3h2"/>',
-  pin: '<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
-  flag: '<path d="M4 22V3h16l-4 5.5 4 5.5H4"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   reply: '<path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5z"/>',
   repost: '<path d="M4 9l3.5-4L11 9M7.5 5v11a2 2 0 0 0 2 2H13M20 15l-3.5 4L13 15M16.5 19V8a2 2 0 0 0-2-2H11"/>',
@@ -36,7 +32,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const narrow = matchMedia('(max-width: 1000px)');
 
 // posts, queued, name은 서버에서 가져오고 lang은 이 브라우저에 저장합니다.
-let state = { posts: [], queued: [], name: '', follows: [], ...store.load() };
+// self: 내 사진과 색, followers: 나를 팔로우한 사람, blocks: 내가 차단한 사람
+// seen: 이때까지 온 알림은 모두 읽은 것, read: 그 뒤에 하나씩 읽은 알림(supabase/profile.sql)
+const NOBODY = { name: '', self: null, follows: [], followers: [], hiddenFollowers: 0, blocks: [], seen: 0, read: [] };
+let state = { posts: [], queued: [], ...NOBODY, ...store.load() };
 let me = null; // 로그인한 계정이나 익명 계정
 let guest = false; // 로그인하지 않고 닉네임만 정한 익명 계정
 let joining = false; // 익명 계정을 만드는 중
@@ -52,10 +51,12 @@ let tab = 'all';
 let shelf = 'saved';
 let noticeTab = 'all';
 let openId = null;
-let cameFrom = null;
+let openUser = null; // 프로필을 보고 있는 사람. 'me'는 내 프로필
+let card = null; // 마지막으로 연 프로필 { id, data }. data가 undefined면 불러오는 중, null이면 없는 사람
+let trail = []; // 글이나 프로필을 열기 전에 보던 화면들
 let started = false;
 let menuId = null;
-let reportId = null;
+let reportId = null; // 신고할 글 번호, 또는 { user: 신고할 사람 }
 let editing = null;
 let photoUrl = null;
 let poll = null; // 쓰고 있는 투표
@@ -72,8 +73,11 @@ const t = (key, ...args) => {
   return typeof value === 'function' ? value(...args) : value;
 };
 
-const avatar = (x) => `<span class="avatar" style="--c:${esc(x.color)}" aria-hidden="true">${esc([...x.name][0])}</span>`;
+const avatar = (x) => `<span class="avatar" style="--c:${esc(x.color)}" aria-hidden="true">${x.face ? `<img src="${esc(x.face)}" alt="">` : esc([...x.name][0] || '')}</span>`;
 const byline = (x) => `<b>${esc(x.name)}</b>${x.sample ? `<span class="tag">${t('sample')}</span>` : ''}`;
+// 누르면 그 사람의 프로필이 열리는 동그라미와 이름. 예시 글은 쓴 사람이 없어 열리지 않습니다.
+const faceLink = (x, id = x.author) => (id ? `<a class="who" href="#user/${id}" tabindex="-1" aria-hidden="true">${avatar(x)}</a>` : avatar(x));
+const nameLink = (x, id = x.author) => (id ? `<a class="who" href="#user/${id}" aria-label="${esc(t('openProfile', x.name))}"><b>${esc(x.name)}</b></a>` : byline(x));
 const visible = (p) => !p.hidden;
 const findPost = (id) => state.posts.find((p) => p.id === Number(id) && visible(p));
 
@@ -90,7 +94,7 @@ function ago(at) {
 
 const failed = (error) => {
   console.error(error);
-  toast(t(error?.message === 'poll_locked' ? 'pollLocked' : navigator.onLine ? 'failed' : 'offline'));
+  toast(t(error?.message === 'poll_locked' ? 'pollLocked' : error?.message === 'cannot_follow' ? 'cannotFollow' : navigator.onLine ? 'failed' : 'offline'));
 };
 
 let loadJob = 0;
@@ -100,13 +104,15 @@ async function refresh(quiet) {
   if (!db || (quiet && saving)) return;
   const job = loadJob += 1;
   const stamp = changes;
+  if (openUser && userId() && card?.id !== userId()) card = { id: userId() };
   let next;
   try {
-    next = await server.load(me);
+    next = await server.load(me, card?.id);
   } catch (error) {
     if (job !== loadJob) return;
     if (status === 'ready') {
       console.error(error);
+      if (card && card.data === undefined) { card.failed = true; render(); }
       if (!quiet) toast(t('error'));
       return;
     }
@@ -123,15 +129,15 @@ async function refresh(quiet) {
   stale = false;
   const known = new Set(state.posts.map((p) => p.id));
   const first = status !== 'ready';
-  const isNew = (p) => !first && !p.mine && !p.extra && !known.has(p.id);
+  const isNew = (p) => !first && !p.mine && !p.extra && !known.has(p.id) && !(openUser && p.author === card?.id);
   status = 'ready';
-  state.name = next.name;
-  state.follows = next.follows;
+  for (const key of Object.keys(NOBODY)) state[key] = next[key];
+  if (card) card = { id: card.id, data: next.card };
   nameFor = me;
   state.queued = next.posts.filter(isNew);
   state.posts = next.posts.filter((p) => !state.queued.includes(p));
   // 투표의 남은 시간도 바뀌면 다시 그립니다.
-  const loaded = JSON.stringify([state.posts, state.queued, state.name, state.follows, state.posts.map((p) => p.poll && timeLeft(p.poll.ends))]);
+  const loaded = JSON.stringify([state, card, state.posts.map((p) => p.poll && timeLeft(p.poll.ends))]);
   if (quiet && loaded === lastLoaded) return;
   lastLoaded = loaded;
   const focused = document.activeElement?.closest('#posts [data-act]');
@@ -262,9 +268,9 @@ function postHtml(p) {
   const paper = p.paper && (p.paper[tr ? state.lang : p.lang] || p.paper.ko);
   const items = p.mine ? [['edit', 'edit'], ['remove', 'remove']] : [...(p.author ? [['follow', isFollowed(p) ? 'unfollow' : 'follow']] : []), ['report', 'report'], ['hide', 'hide']];
   return `<article class="post" data-id="${p.id}">
-    ${avatar(p)}
+    ${faceLink(p)}
     <div class="post-body">
-      <div class="post-head">${byline(p)}<small><a href="#post/${p.id}" aria-label="${esc(t('openPost', p.name))}, ${esc(ago(p.at))}">${esc(ago(p.at))}</a>${p.edited ? ` · ${t('edited')}` : ''}</small>
+      <div class="post-head">${nameLink(p)}<small><a href="#post/${p.id}" aria-label="${esc(t('openPost', p.name))}, ${esc(ago(p.at))}">${esc(ago(p.at))}</a>${p.edited ? ` · ${t('edited')}` : ''}</small>
         <button type="button" data-act="menu" aria-label="${t('postMenu')}" aria-expanded="${menuId === p.id}">${icon('dots')}</button></div>
       ${menuId === p.id ? `<div class="pop">${items.map(([a, label]) => `<button type="button" data-act="${a}">${t(label)}</button>`).join('')}</div>` : ''}
       ${translationHtml(p)}
@@ -283,13 +289,14 @@ function postHtml(p) {
   </article>`;
 }
 
-const commentHtml = (c) => `<li class="comment" data-comment="${c.id}">${avatar(c)}
-  <div><div class="post-head">${byline(c)}<small>${esc(ago(c.at))}</small>
+const commentHtml = (c) => `<li class="comment" data-comment="${c.id}">${faceLink(c)}
+  <div><div class="post-head">${nameLink(c)}<small>${esc(ago(c.at))}</small>
     ${c.mine ? `<button type="button" data-act="remove-comment" aria-label="${t('deleteComment')}">${icon('x')}</button>` : ''}</div>
   ${translationHtml(c)}${textHtml(c)}</div></li>`;
 
 // 글에 '@내 닉네임'이 있는지 봅니다. '@민수야'는 민수, '@민수정'은 그런 닉네임이 있으면 민수정을 부른 것으로 봅니다.
 function mentionsMe(text, names) {
+  if (!text?.includes('@')) return false;
   const low = (s) => (s || '').normalize('NFC').toLowerCase();
   const my = low(state.name);
   if (!my) return false;
@@ -298,35 +305,113 @@ function mentionsMe(text, names) {
   return low(text).split('@').some((rest, i, parts) => i && !/[\p{Script=Latin}\p{N}._-]$/u.test(parts[i - 1])
     && rest.startsWith(my) && !longer.some((n) => rest.startsWith(n)) && !(word.test(my.at(-1)) && word.test(rest[my.length] || '')));
 }
-// 알림: 다른 사람이 내 글에 남긴 댓글과, 글이나 댓글에서 나를 부른 것(멘션). c는 그 댓글이나 글입니다.
+// 알림: 다른 사람이 내 글에 남긴 댓글, 글이나 댓글에서 나를 부른 것(멘션), 나를 팔로우한 것. c는 그 댓글이나 글입니다.
+// key는 서버에 읽음으로 적는 이름, fresh는 아직 안 읽었는지입니다.
 function findNotices() {
-  const all = [...state.queued, ...state.posts]; // 아직 목록에 펼치지 않은 새 글도 봅니다.
-  const names = all.flatMap((p) => [p, ...p.comments]).map((x) => x.name);
-  return all.filter(visible).flatMap((p) => [p, ...p.comments].filter((c) => !c.mine).map((c) => ({ p, c, mention: mentionsMe(c.text, names) }))
-    .filter((n) => n.mention || (noticeTab === 'all' && p.mine && n.c !== p))).sort((a, b) => b.c.at - a.c.at);
+  const posts = [...state.queued, ...state.posts]; // 아직 목록에 펼치지 않은 새 글도 봅니다.
+  const names = posts.flatMap((p) => [p, ...p.comments]).map((x) => x.name);
+  const read = new Set(state.read);
+  return [
+    ...posts.filter((p) => visible(p) && !p.extra).flatMap((p) => [p, ...p.comments].filter((c) => !c.mine)
+      .map((c) => ({ key: `${c === p ? 'p' : 'c'}${c.id}`, at: c.at, p, c, mention: mentionsMe(c.text, names) }))
+      .filter((n) => n.mention || (p.mine && n.c !== p))),
+    ...state.followers.map((f) => ({ key: `f${f.id}`, at: f.at, c: f })),
+  ].map((n) => ({ ...n, fresh: n.at > state.seen && !read.has(n.key) })).sort((a, b) => b.at - a.at);
 }
-const noticeHtml = ({ p, c, mention }) => `<a class="notice" href="#post/${p.id}">${avatar(c)}<span>${byline(c)} <small>${esc(ago(c.at))}</small><br>${t(mention ? 'newMention' : 'newComment')}
-  <span class="hit-text">${esc(shownTranslation(c)?.body || c.text)}</span></span></a>`;
+// 칸 전체를 누르면 글로, 동그라미와 이름을 누르면 그 사람의 프로필로 갑니다.
+const noticeHtml = ({ key, p, c, mention, fresh }) => `<div class="notice${fresh ? ' fresh' : ''}" data-key="${key}">${faceLink(c, c.author || c.id)}<div>${nameLink(c, c.author || c.id)} <small>${esc(ago(c.at))}</small>${fresh ? `<span class="unseen">${t('unread')}</span>` : ''}<br>
+  <a class="go" href="#${p ? `post/${p.id}` : `user/${c.id}`}">${t(!p ? 'newFollower' : mention ? 'newMention' : 'newComment')}${p ? `<span class="hit-text">${esc(shownTranslation(c)?.body || c.text)}</span>` : ''}</a></div></div>`;
+const countText = (n) => (n > 99 ? '99+' : String(n));
+
+// 읽음은 화면을 먼저 바꾸고 저장합니다. 저장하지 못하면 다음에 가져올 때 안 읽은 것으로 돌아갑니다.
+async function saveRead(work) {
+  saving += 1;
+  changes += 1;
+  setTimeout(render); // 누른 링크가 먼저 열리게 합니다.
+  await work().catch((error) => { console.error(error); lastLoaded = ''; });
+  saving -= 1;
+  changes += 1;
+  if (stale && !saving) refresh(true);
+}
+function readNotice(key) {
+  if (!findNotices().some((n) => n.key === key && n.fresh)) return;
+  state.read = [...state.read, key];
+  saveRead(() => server.readNotice(key));
+}
+$('readAll').addEventListener('click', () => {
+  const [newest] = findNotices();
+  if (!newest) return;
+  state.seen = Math.max(state.seen, newest.at);
+  saveRead(() => server.readAllNotices(newest.at));
+  document.querySelector(`[data-notice="${noticeTab}"]`).focus();
+});
 
 const isFollowed = (p) => state.follows.some((f) => f.id === p.author);
 const inTab = (p) => (tab === 'all' ? !p.extra : !!p.author && isFollowed(p));
-const personHtml = (f) => `<div class="follow-row">${avatar(f)}<b>${esc(f.name)}</b><button type="button" class="btn-line" data-unfollow="${esc(f.id)}" aria-label="${esc(t('unfollowName', f.name))}">${t('unfollow')}</button></div>`;
+const followButton = (f) => {
+  const on = state.follows.some((x) => x.id === f.id);
+  return `<button type="button" class="${on ? 'btn-line' : 'btn-dark'} follow" data-person="${esc(f.id)}" aria-label="${esc(t(on ? 'unfollowName' : 'followName', f.name))}">${t(on ? 'unfollow' : 'follow')}</button>`;
+};
+const personHtml = (button) => (f) => `<div class="follow-row">${faceLink(f, f.id)}<span>${nameLink(f, f.id)}</span>${button(f)}</div>`;
+const unblockButton = (f) => `<button type="button" class="btn-line" data-unblock="${esc(f.id)}" aria-label="${esc(t('unblockName', f.name))}">${t('unblock')}</button>`;
+// 팔로잉, 팔로워, 차단한 사람. 본인만 봅니다.
+const peopleHtml = () => [['followingN', state.follows, followButton], ['followersN', state.followers, followButton], ['blocksN', state.blocks, unblockButton]]
+  .map(([title, list, button]) => {
+    const hidden = title === 'followersN' ? state.hiddenFollowers : 0;
+    return list.length + hidden ? `<h2 class="group">${t(title, list.length + hidden)}</h2>${list.map(personHtml(button)).join('')}${hidden ? `<p class="note">${t('hiddenFollowers', hidden)}</p>` : ''}` : '';
+  }).join('');
+
+/* 유저 프로필 */
+const userId = () => (openUser === 'me' ? me : openUser);
+const siteInfo = () => window.siteInfo?.() || {}; // 지도 사이트 안에서는 fit.js가 대학교 목록을 줍니다.
+const uniName = (name) => (state.lang !== 'ko' && siteInfo().unis?.find((u) => u.name === name)?.en) || name;
+const nationName = (code) => {
+  try { return new Intl.DisplayNames([state.lang], { type: 'region' }).of(code); } catch { return code; }
+};
+function cardHtml(c, buttons) {
+  const facts = [[t('uni'), c.uni && uniName(c.uni)], [t('nation'), c.nation && nationName(c.nation)], [t('langs'), c.langs?.map(languageName).join(', ')],
+    [t('joined'), new Date(c.joined).toLocaleDateString(state.lang, { year: 'numeric', month: 'long', timeZone: 'Asia/Seoul' })]].filter((f) => f[1]);
+  return `<div class="cover" style="--c:${esc(c.color)}"></div>
+    <div class="card-top">${avatar(c)}<div class="card-acts">${buttons}</div></div>
+    <h2>${esc(c.name)}</h2>
+    ${c.bio ? `<p class="bio">${esc(c.bio)}</p>` : ''}
+    <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    <p class="counts"><span><b>${c.following}</b> ${t('following')}</span> <span><b>${c.followers}</b> ${t('followers')}</span></p>`;
+}
+const isBlocked = (id) => state.blocks.some((b) => b.id === id);
+function userCardHtml(c) {
+  const act = (name, label, kind = 'btn-line') => `<button type="button" class="${kind}" data-user-act="${name}">${t(label)}</button>`;
+  if (c.id === me) return cardHtml(c, guest ? act('login', 'loginToEdit') : act('edit', 'editProfile') + act('people', 'peopleList')) + (guest ? '' : `<p class="note">${t('cardNote')}</p>`);
+  const menu = `<button type="button" class="card-menu" data-user-act="menu" aria-label="${t('userMenu')}" aria-expanded="${menuId === 'user'}">${icon('dots')}</button>
+    ${menuId === 'user' ? `<div class="pop">${isBlocked(c.id) ? '' : `<button type="button" data-user-act="block">${t('block')}</button>`}<button type="button" data-user-act="report">${t('reportUser')}</button></div>` : ''}`;
+  return cardHtml(c, menu + (isBlocked(c.id) ? unblockButton(c) : followButton(c)));
+}
 
 function render() {
   const shown = view === 'ask' && !narrow.matches ? 'home' : view;
   const home = shown === 'home';
   const single = shown === 'post';
   const profile = shown === 'profile';
+  const user = shown === 'user';
+  const notices = findNotices();
+  const fresh = { all: notices.filter((n) => n.fresh).length, mention: notices.filter((n) => n.fresh && n.mention).length };
   const post = single && findPost(openId);
   const waiting = state.queued.filter(visible);
 
   document.body.classList.toggle('asking', shown === 'ask');
   $('homeTop').hidden = !home;
-  $('back').hidden = !single;
+  $('back').hidden = !single && !user;
+  $('backTitle').textContent = t(user ? 'profile' : 'post');
+  $('readAll').hidden = shown !== 'notifications' || !fresh.all;
+  all('[data-count]').forEach((el) => {
+    const n = fresh[el.dataset.count];
+    el.hidden = !n;
+    el.innerHTML = `${countText(n)}<span class="unseen">${t('unread')}</span>`;
+  });
   $('shelf').hidden = shown !== 'bookmarks';
   $('noticeTabs').hidden = shown !== 'notifications';
-  $('viewTitle').hidden = home || single;
-  $('viewTitle').textContent = t(shown);
+  $('viewTitle').hidden = home || single || user;
+  $('viewTitle').textContent = user ? '' : t(shown);
   $('posts').classList.toggle('single', single);
   for (const [key, value] of [['shelf', shelf], ['notice', noticeTab], ['tab', tab], ['lang', state.lang]]) {
     all(`[data-${key}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[key] === value));
@@ -336,14 +421,15 @@ function render() {
   const mapLink = `<a href="../" aria-label="${mapLabel}"><span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></i><b>${mapLabel}</b></span></a>`;
   $('menu').innerHTML = Object.entries(MENU).map(([key, ic]) =>
     (key === 'notifications' ? mapLink : '') +
-    `<a data-key="${key}" href="#${key}" aria-label="${t(key)}" ${key === shown ? 'aria-current="page"' : ''}><span><i class="${key === 'home' && waiting.length ? 'dot' : ''}">${icon(ic)}</i><b>${t(key)}</b></span></a>`).join('');
+    `<a data-key="${key}" href="#${key}" aria-label="${t(key)}" ${key === shown ? 'aria-current="page"' : ''}><span><i class="${key === 'home' && waiting.length ? 'dot' : ''}">${icon(ic)}</i><b>${t(key)}</b>${key === 'notifications' && fresh.all ? `<em class="count">${countText(fresh.all)}</em>` : ''}</span></a>`).join('');
   const inTabCount = waiting.filter(home ? inTab : () => true).length;
   $('newPosts').hidden = !inTabCount || (!home && shown !== 'explore');
   $('newPosts').textContent = t('newPosts', inTabCount);
 
   all('[data-me="avatar"]').forEach((el) => {
-    el.style.setProperty('--c', me ? colorOf(me) : '#8b98a5');
-    if (state.name) el.textContent = [...state.name][0];
+    el.style.setProperty('--c', state.self?.color || (me ? colorOf(me) : '#8b98a5'));
+    if (state.self?.face) el.innerHTML = `<img src="${esc(state.self.face)}" alt="">`;
+    else if (state.name) el.textContent = [...state.name][0];
     else el.innerHTML = icon('user');
   });
   all('[data-me="name"]').forEach((el) => { el.textContent = state.name || t(me ? 'noName' : 'signedOut'); });
@@ -354,15 +440,20 @@ function render() {
     bookmarks: (p) => ({ saved: p.saved, liked: p.liked, mine: p.mine, follows: false })[shelf],
     post: (p) => p === post,
     profile: (p) => p.mine,
+    user: (p) => !!p.author && p.author === userId(),
   }[shown] || (() => false);
   const list = state.posts.filter((p) => visible(p) && inView(p));
-  const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || shown === 'notifications' || shown === 'bookmarks') ? 'needLogin' : home && tab === 'following' ? (state.follows.length ? 'emptyFollowed' : 'emptyFollowing') : {
+  const theirs = user && card?.id === userId() ? card : null;
+  const userEmpty = () => (!userId() ? 'needLogin' : theirs?.failed ? 'error' : theirs?.data === undefined ? 'loading' : !theirs.data ? (card.id === me ? 'nickTitle' : 'noUser') : isBlocked(card.id) ? 'emptyBlocked' : card.id === me ? 'emptyProfile' : 'emptyUser');
+  const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || shown === 'notifications' || shown === 'bookmarks') ? 'needLogin' : user ? userEmpty() : home && tab === 'following' ? (state.follows.length ? 'emptyFollowed' : 'emptyFollowing') : {
     bookmarks: { saved: 'emptySaved', liked: 'emptyLiked', mine: 'emptyProfile', follows: 'emptyFollows' }[shelf],
     post: 'emptyPost', profile: 'emptyProfile', notifications: noticeTab === 'mention' ? 'emptyMentions' : 'emptyNotifications', more: 'emptyMore',
   }[shown] || 'emptyList';
-  const notices = shown !== 'notifications' ? [] : findNotices();
-  const people = shown === 'bookmarks' && shelf === 'follows' && status === 'ready' ? state.follows : [];
-  $('posts').innerHTML = notices.map(noticeHtml).join('') || people.map(personHtml).join('') || list.map(postHtml).join('') || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : ''}`;
+  const shownNotices = shown === 'notifications' ? notices.filter((n) => noticeTab === 'all' || n.mention) : [];
+  const people = shown === 'bookmarks' && shelf === 'follows' && status === 'ready' ? peopleHtml() : '';
+  $('userCard').hidden = !theirs?.data || status !== 'ready';
+  $('userCard').innerHTML = $('userCard').hidden ? '' : userCardHtml(theirs.data);
+  $('posts').innerHTML = shownNotices.map(noticeHtml).join('') || people || (theirs && !theirs.data ? '' : list.map(postHtml).join('')) || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : empty === 'nickTitle' ? `<button type="button" class="btn-line retry" data-user-act="name">${t('nickTitleShort')}</button>` : ''}`;
 
   $('comments').hidden = !post;
   if (post) {
@@ -390,6 +481,7 @@ function applyLanguage() {
   $('send').textContent = t(editing ? 'saveEdit' : 'publish');
   $('switchLang').value = state.lang;
   drawPoll();
+  if ($('editCard').open) drawChoices();
 }
 
 function setLanguage(lang) {
@@ -412,25 +504,36 @@ function toast(message) {
 function route() {
   const key = location.hash.slice(1);
   const postId = /^post\/(\d+)$/.exec(key);
-  const last = { view, id: openId, y: scrollY };
+  const user = /^user\/(me|[0-9a-f-]{36})$/.exec(key);
+  const last = { view, id: openId ?? openUser, y: scrollY };
   const fromMenu = $('menu').contains(document.activeElement);
-  view = postId ? 'post' : Object.hasOwn(MENU, key) ? key : 'home';
+  view = postId ? 'post' : user ? 'user' : Object.hasOwn(MENU, key) ? key : 'home';
   openId = postId && Number(postId[1]);
+  openUser = user && user[1];
   menuId = null;
-  if (last.view === view && last.id === openId) return render();
+  const now = { view, id: openId ?? openUser };
+  const same = (a, b) => !!a && a.view === b.view && a.id === b.id;
+  if (same(last, now)) return render();
+  if ($('editCard').open && cardState() === before) $('editCard').close(); // 고치던 내용이 있으면 지우지 않게 열어 둡니다.
 
+  const inner = (x) => x.view === 'post' || x.view === 'user'; // 뒤로 가기가 있는 화면
+  const from = started && inner(last) && same(trail.at(-1), now) ? trail.pop() : null; // 뒤로 옴
+  if (!from) trail = inner(now) && started ? [...trail, last].slice(-30) : [];
+  if (inner(now) && !history.state) history.replaceState({ inApp: started }, '');
   if (view === 'post') {
-    if (started && last.view !== 'post') cameFrom = last;
-    if (!history.state) history.replaceState({ inApp: started }, '');
     showQueued((p) => p.id === openId);
     if (commentPost !== openId) $('commentForm').reset();
     commentPost = openId;
   }
+  if (user && userId()) {
+    if (card?.id !== userId()) card = { id: userId() };
+    showQueued((p) => p.author === userId());
+    if (started) refresh();
+  }
   render();
-  const back = last.view === 'post' && cameFrom && cameFrom.view === view;
-  scrollTo(0, back ? cameFrom.y : 0);
-  if (view === 'post') $('back').focus({ preventScroll: true });
-  else if (back) document.querySelector(`.post[data-id="${last.id}"] .post-head a`)?.focus({ preventScroll: true });
+  scrollTo(0, from ? from.y : 0);
+  if (from && last.view === 'post' && view !== 'post') document.querySelector(`.post[data-id="${last.id}"] .post-head small a`)?.focus({ preventScroll: true });
+  else if (inner(now)) $('back').focus({ preventScroll: true });
   else if (fromMenu) $('menu').querySelector('[aria-current]')?.focus({ preventScroll: true });
 }
 
@@ -471,8 +574,8 @@ function changeAccount(id) {
   if (id === me) return;
   me = id;
   changes += 1;
-  state.name = '';
-  state.follows = [];
+  Object.assign(state, NOBODY);
+  if (card) card = { id: card.id };
   // 이전 계정의 표시가 남지 않게 합니다.
   for (const p of [...state.posts, ...state.queued]) {
     Object.assign(p, { mine: false, liked: false, saved: false, repostd: false, hidden: false });
@@ -494,8 +597,11 @@ function changeAccount(id) {
 }
 
 function leavePost() {
-  if (history.state?.inApp) history.back();
-  else go('home');
+  if (history.state?.inApp) return history.back();
+  // 브라우저 기록의 바로 앞이 커뮤니티가 아닐 때는 이 화면에 오기 전에 보던 곳으로 직접 갑니다.
+  const to = trail.at(-1);
+  go(!to ? 'home' : to.id ? `${to.view}/${to.id}` : to.view);
+  if (openId || openUser) history.replaceState({ inApp: false }, '');
 }
 
 /* ---------- 글쓰기 ---------- */
@@ -801,7 +907,7 @@ const ACTIONS = {
     if (view === 'post' && openId === p.id) leavePost();
   },
   hide(p) { hidePost(p, 'postHidden'); },
-  follow(p) { follow({ id: p.author, name: p.name }, !isFollowed(p)); },
+  follow(p) { render(); follow({ id: p.author, name: p.name }, !isFollowed(p)); },
   async vote(p, n) {
     if (!me || guest) {
       toast(t('pollLogin'));
@@ -812,16 +918,49 @@ const ACTIONS = {
     if (done !== 'done') toast(t(done === 'already' ? 'pollAlready' : 'pollClosed'));
     document.querySelector(`.post[data-id="${p.id}"] .poll`)?.focus({ preventScroll: true });
   },
-  report(p) { reportId = p.id; $('report').querySelector('form').reset(); $('report').showModal(); },
+  report(p) { openReport(p.id); },
 };
 
-async function follow(person, on) {
-  render();
-  if (await send(() => server.follow(me, person.id, on))) toast(t(on ? 'followed' : 'unfollowed', person.name));
+function openReport(id) {
+  reportId = id;
+  $('reportTitle').textContent = t(id.user ? 'reportUserTitle' : 'reportTitle');
+  $('report').querySelector('form').reset();
+  $('report').showModal();
 }
 
-// 읽기는 누구나, 나머지는 닉네임을 정한 뒤에 할 수 있습니다. 투표는 닉네임 대신 로그인을 확인합니다.
-const OPEN_ACTIONS = ['menu', 'original', 'reply', 'vote'];
+// 팔로우는 로그인한 사람만 합니다. 취소는 누구나 할 수 있습니다.
+async function follow(person, on) {
+  if (on && (!me || guest)) {
+    toast(t('followLogin'));
+    return showDialog('login');
+  }
+  if (!canWrite()) return;
+  if (!await send(() => server.follow(me, person.id, on))) return;
+  toast(t(on ? 'followed' : 'unfollowed', person.name));
+  document.querySelector(`[data-person="${person.id}"]`)?.focus({ preventScroll: true });
+}
+
+async function block(person, on) {
+  if (!canWrite() || (on && !confirm(t('askBlock', person.name)))) return;
+  if (!await send(() => server.block(me, person.id, on))) return;
+  showQueued((p) => p.author === person.id); // 차단을 풀면 다시 보이는 글은 새 글이 아닙니다.
+  render();
+  toast(t(on ? 'blockDone' : 'unblockDone', person.name));
+}
+
+// 유저 프로필의 단추
+const USER_ACTIONS = {
+  menu() { menuId = menuId === 'user' ? null : 'user'; render(); document.querySelector('#userCard [data-user-act="menu"]').focus(); },
+  block: () => block(card.data, true),
+  report: () => canWrite() && openReport({ user: card.id }),
+  login: () => showDialog('login'),
+  name: () => askName(),
+  edit: () => openEditor(),
+  people() { shelf = 'follows'; go('bookmarks'); },
+};
+
+// 읽기는 누구나, 나머지는 닉네임을 정한 뒤에 할 수 있습니다. 투표와 팔로우는 로그인했는지 따로 확인합니다.
+const OPEN_ACTIONS = ['menu', 'original', 'reply', 'vote', 'follow'];
 
 document.addEventListener('click', (e) => {
   // 아무것도 쓰지 않고 다른 곳을 누르면 글 쓰는 칸을 접습니다.
@@ -837,27 +976,36 @@ document.addEventListener('click', (e) => {
   if (pick('notice')) { noticeTab = pick('notice'); return render(); }
   if (pick('tab')) { tab = pick('tab'); return render(); }
   if (pick('lang')) return setLanguage(pick('lang'));
-  if (pick('unfollow')) {
-    const person = state.follows.find((f) => f.id === pick('unfollow'));
-    return person && canWrite() && follow(person, false);
+  const notice = e.target.closest('.notice');
+  if (notice && e.target.closest('a')) return readNotice(notice.dataset.key);
+  if (pick('person')) {
+    const person = [card?.data, ...state.follows, ...state.followers].find((f) => f?.id === pick('person'));
+    return person && follow(person, !state.follows.some((f) => f.id === person.id));
+  }
+  if (pick('unblock')) return block(state.blocks.find((b) => b.id === pick('unblock')), false);
+  const act = e.target.closest('[data-user-act]')?.dataset.userAct;
+  if (act) {
+    if (act !== 'menu' && menuId !== null) { menuId = null; render(); }
+    return USER_ACTIONS[act]();
   }
 
   const button = e.target.closest('#posts [data-act]');
-  const card = e.target.closest('#posts .post');
+  const post = e.target.closest('#posts .post');
   if (button) {
     const act = button.dataset.act;
     if (act !== 'menu') menuId = null;
     if (!OPEN_ACTIONS.includes(act) && !canWrite()) return render();
-    return ACTIONS[act](findPost(card.dataset.id), act === 'vote' ? Number(button.dataset.n) : undefined);
+    return ACTIONS[act](findPost(post.dataset.id), act === 'vote' ? Number(button.dataset.n) : undefined);
   }
   if (menuId !== null) { menuId = null; return render(); }
-  if (card && view !== 'post' && !e.target.closest('a, button') && !String(getSelection())) go(`post/${card.dataset.id}`);
+  if (post && view !== 'post' && !e.target.closest('a, button') && !String(getSelection())) go(`post/${post.dataset.id}`);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || menuId === null) return;
   const id = menuId;
   menuId = null;
   render();
+  if (id === 'user') return document.querySelector('#userCard [data-user-act="menu"]')?.focus();
   refocus(id, 'menu');
 });
 
@@ -874,7 +1022,8 @@ $('report').querySelector('form').addEventListener('submit', async (e) => {
   const reason = new FormData(e.target).get('reason');
   const id = reportId;
   $('report').close();
-  if (!canWrite() || !await send(() => server.report(id, reason))) return;
+  if (!canWrite() || !await send(() => (id.user ? server.reportProfile(id.user, reason) : server.report(id, reason)))) return;
+  if (id.user) return toast(t('userReported'));
   const post = state.posts.find((p) => p.id === id);
   if (post) hidePost(post, 'reported');
 });
@@ -995,6 +1144,122 @@ $('laterName').addEventListener('click', () => $('nickname').close());
 $('nickLogin').addEventListener('click', () => {
   $('nickname').close();
   showDialog('login');
+});
+
+/* 프로필 꾸미기 */
+const NATION_CODES = ['VN', 'CN', 'UZ', 'NP', 'MN', 'BD', 'FR', 'DE', 'ID', 'IN', 'JP', 'KH', 'KR', 'KZ', 'LA', 'LK', 'MM', 'MY', 'NG', 'PH', 'PK', 'RU', 'TH', 'TR', 'TW', 'US'];
+const LANG_CODES = ['ko', 'vi', 'en', 'zh', 'uz', 'ne', 'mn', 'ru', 'bn', 'de', 'fr', 'hi', 'id', 'ja', 'kk', 'km', 'lo', 'ms', 'my', 'si', 'th', 'tl', 'tr', 'ur'];
+const MOST_LANGS = 5;
+let look = null; // 고치는 중인 사진과 색 { color, photo: 저장된 사진 이름, face: 보여 줄 주소, isNew }
+let faceJob = 0;
+let before = ''; // 꾸미기를 열었을 때의 내용
+
+const cardValues = () => ({
+  name: $('cardName').value.trim(), bio: $('cardBio').value.trim() || null, photo: look.photo, color: look.color,
+  uni: $('cardUni').value || null, nation: $('cardNation').value || null, langs: all('input:checked', $('cardLangs')).map((i) => i.value),
+  show_uni: $('showUni').checked, show_nation: $('showNation').checked, show_langs: $('showLangs').checked,
+});
+const cardState = () => JSON.stringify([cardValues(), look.face]);
+// 지금 고른 것이 다른 사람에게 어떻게 보이는지 그립니다.
+function drawPreview() {
+  const v = cardValues();
+  $('cardPreview').innerHTML = cardHtml({ ...card.data, ...v, face: look.face, uni: v.show_uni && v.uni, nation: v.show_nation && v.nation, langs: v.show_langs ? v.langs : null }, '');
+  $('dropFace').hidden = !look.face;
+  all('input', $('cardLangs')).forEach((i) => { i.disabled = !i.checked && v.langs.length >= MOST_LANGS; });
+}
+// 언어를 바꿔도 고른 것은 그대로 둡니다.
+function drawChoices(values = cardValues()) {
+  const options = (list, name, value) => `<option value="">${t('notChosen')}</option>${[...new Set([...list, value].filter(Boolean))].map((v) => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(name(v))}</option>`).join('')}`;
+  const unis = siteInfo().unis || [];
+  $('uniField').hidden = !unis.length && !values.uni;
+  $('cardUni').innerHTML = options(unis.map((u) => u.name), uniName, values.uni);
+  $('cardNation').innerHTML = options(NATION_CODES, nationName, values.nation);
+  $('cardLangs').innerHTML = [...new Set([...LANG_CODES, ...values.langs])].map((code) => `<label class="chip"><input type="checkbox" value="${esc(code)}" ${values.langs.includes(code) ? 'checked' : ''}><span>${esc(languageName(code))}</span></label>`).join('');
+  $('swatches').innerHTML = COLORS.map((c, i) => `<label style="--c:${c}"><input type="radio" name="cardColor" value="${c}" aria-label="${t('colorN', i + 1)}" ${c === look.color ? 'checked' : ''}><i></i></label>`).join('');
+  drawPreview();
+}
+async function openEditor() {
+  if (!canWrite() || !card?.data || card.id !== me) return;
+  const account = me;
+  const mine = card.data;
+  let saved;
+  try { saved = await server.details(); } catch (error) { return failed(error); }
+  if (account !== me || view !== 'user' || $('editCard').open) return;
+  // 처음 꾸밀 때는 이 브라우저의 내 정보로 채우되, 공개는 모두 꺼 둡니다.
+  const v = saved || { uni: siteInfo().uni, nation: siteInfo().nation, langs: [] };
+  look = { color: mine.color, photo: mine.photo, face: mine.face, isNew: false };
+  faceJob += 1;
+  $('cardError').textContent = '';
+  $('cardName').value = mine.name;
+  $('cardBio').value = mine.bio || '';
+  for (const [id, key] of [['showUni', 'show_uni'], ['showNation', 'show_nation'], ['showLangs', 'show_langs']]) $(id).checked = !!v[key];
+  drawChoices({ uni: v.uni, nation: v.nation, langs: v.langs });
+  before = cardState();
+  showDialog('editCard');
+  $('editCard').scrollTop = 0;
+}
+$('editCard').addEventListener('input', (e) => {
+  if (e.target.name === 'cardColor') look.color = e.target.value;
+  if (e.target.type !== 'file') drawPreview();
+});
+$('pickFace').addEventListener('click', () => $('facePhoto').click());
+$('facePhoto').addEventListener('change', async (e) => {
+  const [file] = e.target.files;
+  e.target.value = '';
+  if (!file) return;
+  const job = faceJob += 1;
+  $('saveCard').disabled = true;
+  const url = await shrinkPhoto(file, 400).catch(() => null);
+  if (job !== faceJob) return;
+  $('saveCard').disabled = false;
+  $('cardError').textContent = url ? '' : t('imageOnly');
+  if (url) Object.assign(look, { face: url, isNew: true });
+  drawPreview();
+});
+$('dropFace').addEventListener('click', () => {
+  Object.assign(look, { face: null, photo: null, isNew: false });
+  drawPreview();
+  $('pickFace').focus();
+});
+const closeEditor = () => {
+  if (cardState() !== before && !confirm(t('askDiscard'))) return;
+  $('editCard').close();
+};
+$('editCard').addEventListener('cancel', (e) => { e.preventDefault(); if (!$('editCard').querySelector('form').inert) closeEditor(); });
+$('cancelCard').addEventListener('click', closeEditor);
+$('editCard').addEventListener('close', () => { faceJob += 1; $('saveCard').disabled = false; });
+$('editCard').querySelector('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const box = e.target;
+  const values = cardValues();
+  if (box.inert || !me || card?.id !== me) return;
+  if (!values.name) return $('cardName').focus();
+  const account = me;
+  const old = card.data.photo;
+  const { face, isNew } = look;
+  box.inert = true;
+  $('cardError').textContent = '';
+  const done = await send(async () => {
+    try {
+      await server.saveProfile(account, values, isNew ? await (await fetch(face)).blob() : null);
+      return 'done';
+    } catch (error) {
+      if (error.code === '23505') return 'nameTaken';
+      if (error.code === '23514') return error.message.includes('profiles_name') ? 'nameBad' : 'cardBad';
+      console.error(error);
+      return 'failed';
+    }
+  });
+  box.inert = false;
+  if (account !== me) return;
+  if (done !== 'done') {
+    $('cardError').textContent = t(done || 'failed');
+    return $(done === 'nameTaken' || done === 'nameBad' ? 'cardName' : 'saveCard').focus();
+  }
+  if (old && (isNew || !values.photo)) server.removePhoto(old);
+  $('editCard').close();
+  toast(t('cardSaved'));
+  document.querySelector('#userCard [data-user-act="edit"]')?.focus();
 });
 
 $('signIn').addEventListener('click', () => showDialog('login'));
