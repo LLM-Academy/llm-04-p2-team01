@@ -8,6 +8,10 @@ body[data-view="notifications"] #viewTitle { position: static; padding-bottom: 6
 body:not([data-view="bookmarks"]) #toProfile { display: none; }
 body .layout { grid-template-columns: minmax(0, 1fr); max-width: none; }
 body .feed { min-height: 100dvh; padding-bottom: 80px; border-left: 0; }
+/* 알림은 넓은 화면에서 가운데 한 줄로 좁힘 */
+@media (min-width: 601px) {
+  body[data-view="notifications"] .feed { width: 100%; max-width: 600px; margin-inline: auto; border-inline: 1px solid var(--line); }
+}
 /* 챗봇은 사이트 것 하나만 씀 */
 body .chat, body .chat-open { display: none; }
 body.asking .feed { display: block; }
