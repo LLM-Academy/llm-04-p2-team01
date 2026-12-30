@@ -34,6 +34,7 @@
         <button type="button" class="tab" data-shelf="saved"><span data-t="saved"></span></button>
         <button type="button" class="tab" data-shelf="liked"><span data-t="liked"></span></button>
         <button type="button" class="tab" data-shelf="mine"><span data-t="mine"></span></button>
+        <button type="button" class="tab" data-shelf="follows"><span data-t="follows"></span></button>
       </div>
 
       <section class="profile" id="profileCard" data-t-label="myProfile" hidden>
@@ -78,12 +79,23 @@
               <img data-t-alt="photoPreview">
               <button type="button" id="removePhoto" data-t-label="removePhoto" data-icon="x"></button>
             </div>
+            <div class="poll-maker" id="pollBox" role="group" data-t-label="poll" hidden>
+              <div id="pollOptions"></div>
+              <fieldset class="poll-time">
+                <legend data-t="pollTime"></legend>
+                <label><span data-t="pollDays"></span><select id="pollDays"></select></label>
+                <label><span data-t="pollHours"></span><select id="pollHours"></select></label>
+                <label><span data-t="pollMinutes"></span><select id="pollMinutes"></select></label>
+              </fieldset>
+              <button type="button" class="poll-drop" id="dropPoll" data-t="dropPoll"></button>
+              <input type="file" id="pollPhoto" accept="image/*" hidden>
+            </div>
             <div class="emojis" id="emojiBox" hidden></div>
             <div class="composer-bar">
               <input type="file" id="photo" accept="image/*" hidden>
               <button type="button" class="tool" id="pickPhoto" data-t-label="photo" data-icon="image"></button>
               <button type="button" class="tool" data-soon data-t-label="gif" data-icon="gif"></button>
-              <button type="button" class="tool" data-soon data-t-label="poll" data-icon="poll"></button>
+              <button type="button" class="tool" id="pickPoll" aria-expanded="false" data-t-label="poll" data-icon="poll"></button>
               <button type="button" class="tool" id="pickEmoji" aria-expanded="false" data-t-label="emoji" data-icon="smile"></button>
               <button type="button" class="tool" data-soon data-t-label="schedule" data-icon="schedule"></button>
               <button type="button" class="tool" data-soon data-t-label="place" data-icon="pin"></button>

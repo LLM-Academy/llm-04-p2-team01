@@ -36,7 +36,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const narrow = matchMedia('(max-width: 1000px)');
 
 // posts, queued, name은 서버에서 가져오고 lang은 이 브라우저에 저장합니다.
-let state = { posts: [], queued: [], name: '', ...store.load() };
+let state = { posts: [], queued: [], name: '', follows: [], ...store.load() };
 let me = null; // 로그인한 계정이나 익명 계정
 let guest = false; // 로그인하지 않고 닉네임만 정한 익명 계정
 let joining = false; // 익명 계정을 만드는 중
@@ -58,6 +58,7 @@ let menuId = null;
 let reportId = null;
 let editing = null;
 let photoUrl = null;
+let poll = null; // 쓰고 있는 투표
 let photoJob = 0; // 줄이는 중인 사진. 취소하면 번호가 바뀌어 결과를 버립니다.
 let photoBusy = false;
 let commentPost = null; // 댓글을 쓰던 글
@@ -89,7 +90,7 @@ function ago(at) {
 
 const failed = (error) => {
   console.error(error);
-  toast(t(navigator.onLine ? 'failed' : 'offline'));
+  toast(t(error?.message === 'poll_locked' ? 'pollLocked' : navigator.onLine ? 'failed' : 'offline'));
 };
 
 let loadJob = 0;
@@ -122,18 +123,20 @@ async function refresh(quiet) {
   stale = false;
   const known = new Set(state.posts.map((p) => p.id));
   const first = status !== 'ready';
-  const isNew = (p) => !first && !p.mine && !known.has(p.id);
+  const isNew = (p) => !first && !p.mine && !p.extra && !known.has(p.id);
   status = 'ready';
   state.name = next.name;
+  state.follows = next.follows;
   nameFor = me;
   state.queued = next.posts.filter(isNew);
   state.posts = next.posts.filter((p) => !state.queued.includes(p));
-  const loaded = JSON.stringify([state.posts, state.queued, state.name]);
+  // 투표의 남은 시간도 바뀌면 다시 그립니다.
+  const loaded = JSON.stringify([state.posts, state.queued, state.name, state.follows, state.posts.map((p) => p.poll && timeLeft(p.poll.ends))]);
   if (quiet && loaded === lastLoaded) return;
   lastLoaded = loaded;
   const focused = document.activeElement?.closest('#posts [data-act]');
   render();
-  if (focused) refocus(focused.closest('.post').dataset.id, focused.dataset.act);
+  if (focused) refocus(focused.closest('.post').dataset.id, focused.dataset.act, focused.dataset.n);
 }
 
 // 저장이 끝나면 서버 내용을 다시 가져옵니다. 실패하면 false를 돌려줍니다.
@@ -212,7 +215,7 @@ function translationHtml(x) {
   }
   if (translating.has(keyOf(x))) return bar(t('translating'));
   // 아직 번역되지 않은 다른 언어의 글
-  const text = [x.text, x.review?.good, x.review?.bad].filter(Boolean).join(' ');
+  const text = [x.text, x.review?.good, x.review?.bad, ...(x.poll?.options || []).map((o) => o.text)].filter(Boolean).join(' ');
   const needs = me && !x.translated && /\p{L}/u.test(text) && guessLang(text) !== state.lang;
   return needs ? bar('', 'translate', t('translate')) : '';
 }
@@ -228,12 +231,36 @@ const reviewRows = (r) => [
   ['how', t('hows')[r.how]], ['year', r.year && t('yearOf', r.year)], ['good', r.good], ['bad', r.bad],
 ].filter((row) => row[1]);
 
+function timeLeft(ends) {
+  const minutes = Math.max(1, Math.ceil((ends - Date.now()) / 60000));
+  if (minutes < 60) return t('leftMinutes', minutes);
+  if (minutes < 1440) return t('leftHours', Math.floor(minutes / 60));
+  return t('leftDays', Math.floor(minutes / 1440));
+}
+
+// 투표하기 전에는 고르는 단추, 투표했거나 끝난 뒤에는 결과를 보여 줍니다.
+function pollHtml(p) {
+  const { options, counts, total, mine, known, ends } = p.poll;
+  const tr = shownTranslation(p);
+  const over = p.poll.closed || Date.now() >= ends;
+  const most = counts && Math.max(...counts);
+  const rows = options.map((o, i) => {
+    const text = esc(tr?.[`option${i + 1}`] || o.text);
+    const image = o.photo ? `<img src="${esc(o.photo)}" alt="">` : '';
+    if (!counts) return `<button type="button" class="choice" data-act="vote" data-n="${i + 1}" ${over || !known ? 'disabled' : ''}>${image}<span>${text}</span></button>`;
+    const share = total ? Math.round((counts[i] / total) * 100) : 0;
+    return `<li class="result${total && counts[i] === most ? ' top' : ''}" style="--share:${share}%">${image}<span>${text}${mine === i + 1 ? ` <b class="my-vote">${t('myVote')}</b>` : ''}</span><b>${share}%</b></li>`;
+  }).join('');
+  return `<div class="poll" tabindex="-1">${counts ? `<ul>${rows}</ul>` : `<div role="group" aria-label="${t('poll')}">${rows}</div>`}
+    <small>${known ? `${t('votes', total)} · ${over ? t('pollEnded') : timeLeft(ends)}` : t('pollUnknown')}</small></div>`;
+}
+
 function postHtml(p) {
   const act = (name, ic, label, count) =>
     `<button type="button" data-act="${name}" ${name === 'reply' ? '' : `aria-pressed="${!!p[`${name}d`]}"`} aria-label="${label}${count === undefined ? '' : ` ${count}`}"><i>${icon(ic)}</i>${count || ''}</button>`;
   const tr = shownTranslation(p);
   const paper = p.paper && (p.paper[tr ? state.lang : p.lang] || p.paper.ko);
-  const items = p.mine ? [['edit', 'edit'], ['remove', 'remove']] : [['report', 'report'], ['hide', 'hide']];
+  const items = p.mine ? [['edit', 'edit'], ['remove', 'remove']] : [...(p.author ? [['follow', isFollowed(p) ? 'unfollow' : 'follow']] : []), ['report', 'report'], ['hide', 'hide']];
   return `<article class="post" data-id="${p.id}">
     ${avatar(p)}
     <div class="post-body">
@@ -243,6 +270,7 @@ function postHtml(p) {
       ${translationHtml(p)}
       ${textHtml(p)}
       ${p.review ? `<div class="review"><dl>${reviewRows({ ...p.review, ...tr }).map(([k, v]) => `<dt>${t(k)}</dt><dd${p.lang && !tr && (k === 'good' || k === 'bad') ? ` lang="${esc(p.lang)}"` : ''}>${esc(v)}</dd>`).join('')}</dl></div>` : ''}
+      ${p.poll ? pollHtml(p) : ''}
       ${p.photoUrl ? `<img class="photo" src="${esc(p.photoUrl)}" alt="${t('photoAlt')}">` : ''}
       ${paper ? `<div class="paper"><h2>${esc(paper[0])}</h2><ul>${paper.slice(1).map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}
       <div class="actions">
@@ -280,7 +308,9 @@ function findNotices() {
 const noticeHtml = ({ p, c, mention }) => `<a class="notice" href="#post/${p.id}">${avatar(c)}<span>${byline(c)} <small>${esc(ago(c.at))}</small><br>${t(mention ? 'newMention' : 'newComment')}
   <span class="hit-text">${esc(shownTranslation(c)?.body || c.text)}</span></span></a>`;
 
-const inTab = () => tab === 'all'; // 팔로우 기능은 아직 없습니다.
+const isFollowed = (p) => state.follows.some((f) => f.id === p.author);
+const inTab = (p) => (tab === 'all' ? !p.extra : !!p.author && isFollowed(p));
+const personHtml = (f) => `<div class="follow-row">${avatar(f)}<b>${esc(f.name)}</b><button type="button" class="btn-line" data-unfollow="${esc(f.id)}" aria-label="${esc(t('unfollowName', f.name))}">${t('unfollow')}</button></div>`;
 
 function render() {
   const shown = view === 'ask' && !narrow.matches ? 'home' : view;
@@ -320,18 +350,19 @@ function render() {
 
   const inView = {
     home: inTab,
-    explore: () => true,
-    bookmarks: (p) => ({ saved: p.saved, liked: p.liked, mine: p.mine })[shelf],
+    explore: (p) => !p.extra,
+    bookmarks: (p) => ({ saved: p.saved, liked: p.liked, mine: p.mine, follows: false })[shelf],
     post: (p) => p === post,
     profile: (p) => p.mine,
   }[shown] || (() => false);
   const list = state.posts.filter((p) => visible(p) && inView(p));
-  const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || shown === 'notifications' || shown === 'bookmarks') ? 'needLogin' : home && tab === 'following' ? 'emptyFollowing' : {
-    bookmarks: { saved: 'emptySaved', liked: 'emptyLiked', mine: 'emptyProfile' }[shelf],
+  const empty = status !== 'ready' ? (db ? status : 'notConnected') : !me && (profile || shown === 'notifications' || shown === 'bookmarks') ? 'needLogin' : home && tab === 'following' ? (state.follows.length ? 'emptyFollowed' : 'emptyFollowing') : {
+    bookmarks: { saved: 'emptySaved', liked: 'emptyLiked', mine: 'emptyProfile', follows: 'emptyFollows' }[shelf],
     post: 'emptyPost', profile: 'emptyProfile', notifications: noticeTab === 'mention' ? 'emptyMentions' : 'emptyNotifications', more: 'emptyMore',
   }[shown] || 'emptyList';
   const notices = shown !== 'notifications' ? [] : findNotices();
-  $('posts').innerHTML = notices.map(noticeHtml).join('') || list.map(postHtml).join('') || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : ''}`;
+  const people = shown === 'bookmarks' && shelf === 'follows' && status === 'ready' ? state.follows : [];
+  $('posts').innerHTML = notices.map(noticeHtml).join('') || people.map(personHtml).join('') || list.map(postHtml).join('') || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : ''}`;
 
   $('comments').hidden = !post;
   if (post) {
@@ -358,6 +389,7 @@ function applyLanguage() {
   $('reasons').innerHTML = Object.entries(t('reasons')).map(([k, v]) => `<label><input type="radio" name="reason" value="${k}" required> ${v}</label>`).join('');
   $('send').textContent = t(editing ? 'saveEdit' : 'publish');
   $('switchLang').value = state.lang;
+  drawPoll();
 }
 
 function setLanguage(lang) {
@@ -440,8 +472,12 @@ function changeAccount(id) {
   me = id;
   changes += 1;
   state.name = '';
+  state.follows = [];
   // 이전 계정의 표시가 남지 않게 합니다.
-  for (const p of [...state.posts, ...state.queued]) Object.assign(p, { mine: false, liked: false, saved: false, repostd: false, hidden: false });
+  for (const p of [...state.posts, ...state.queued]) {
+    Object.assign(p, { mine: false, liked: false, saved: false, repostd: false, hidden: false });
+    if (p.poll) Object.assign(p.poll, { mine: null, counts: p.poll.closed ? p.poll.counts : null });
+  }
   // 다른 탭에서 로그아웃했거나 로그인이 풀렸을 때는 쓰던 내용을 남겨 둡니다.
   if (signingOut || (id && draftOwner && id !== draftOwner)) {
     resetComposer();
@@ -467,8 +503,11 @@ function leavePost() {
 const form = $('composer');
 const draft = $('draft');
 
+const isPollEdit = () => state.posts.some((p) => p.id === editing && p.poll);
 // 후기 표가 있는 예전 글은 본문이 비어 있어도 됩니다.
-const isEmpty = () => !draft.value.trim() && !photoUrl && !state.posts.some((p) => p.id === editing && p.review);
+// 투표를 넣은 글은 질문과 선택지를 모두 적어야 합니다.
+const isEmpty = () => (poll ? !draft.value.trim() || poll.some((o) => !o.text.trim() || o.busy) || pollLength() < 5
+  : !draft.value.trim() && (!photoUrl || isPollEdit()) && !state.posts.some((p) => p.id === editing && p.review));
 
 function syncComposer() {
   draft.style.height = 'auto';
@@ -487,6 +526,96 @@ function setPhoto(url) {
   syncComposer();
 }
 
+/* 투표 만들기. poll은 선택지 목록 [{ text, photo: 줄인 사진 주소, busy }]이고, 투표를 넣지 않으면 null입니다. */
+const MOST_OPTIONS = 4;
+const TIMES = { pollDays: [7, 1440], pollHours: [23, 60], pollMinutes: [59, 1] };
+let pollFor = null; // 사진을 고르는 중인 선택지
+const pollLength = () => Object.entries(TIMES).reduce((sum, [id, [, minutes]]) => sum + Number($(id).value) * minutes, 0);
+
+function drawPoll() {
+  $('pollBox').hidden = !poll;
+  $('pickPoll').setAttribute('aria-expanded', !!poll);
+  $('pickPoll').disabled = !!editing;
+  draft.placeholder = t(poll ? 'pollAsk' : 'draft');
+  if (!poll) return $('pollOptions').replaceChildren();
+  $('pollOptions').innerHTML = poll.map((o, i) => `<div class="poll-option">
+    <button type="button" class="poll-photo" data-poll-photo="${i}" aria-label="${t(o.photo ? 'dropOptionPhoto' : 'optionPhoto', i + 1)}" ${o.busy ? 'disabled' : ''}>${o.photo ? `<img src="${esc(o.photo)}" alt=""><i>${icon('x')}</i>` : icon('image')}</button>
+    <span class="poll-text"><input maxlength="25" data-poll-text="${i}" aria-label="${t('option', i + 1)}" placeholder="${t('option', i + 1)}" value="${esc(o.text)}">
+    ${i > 1 ? `<button type="button" data-poll-less="${i}" aria-label="${t('dropOption', i + 1)}">${icon('x')}</button>` : ''}</span>
+    <span class="poll-end">${i === poll.length - 1 && i < MOST_OPTIONS - 1 ? `<button type="button" data-poll-more aria-label="${t('addOption')}">${icon('plus')}</button>` : ''}</span></div>`).join('');
+}
+
+function setPoll(options) {
+  poll = options;
+  pollFor = null;
+  // 새로 열거나 지우면 기간을 하루로 되돌립니다.
+  for (const id of Object.keys(TIMES)) Object.assign($(id), { value: id === 'pollDays' ? 1 : 0, disabled: false });
+  drawPoll();
+  syncComposer();
+}
+
+// 7일을 고르면 시간과 분은 0으로, 5분보다 짧으면 5분으로 맞춥니다.
+function fixPollTime() {
+  const whole = $('pollDays').value === '7';
+  for (const id of ['pollHours', 'pollMinutes']) {
+    if (whole) $(id).value = 0;
+    $(id).disabled = whole;
+  }
+  if (pollLength() < 5) $('pollMinutes').value = 5;
+}
+
+for (const [id, [most]] of Object.entries(TIMES)) $(id).innerHTML = Array.from({ length: most + 1 }, (_, n) => `<option>${n}</option>`).join('');
+$('pickPoll').addEventListener('click', () => {
+  if (poll) return $('pollOptions').querySelector('input').focus();
+  form.classList.add('active');
+  setPoll([{ text: '' }, { text: '' }]);
+  $('pollOptions').querySelector('input').focus();
+});
+$('dropPoll').addEventListener('click', () => { setPoll(null); draft.focus(); });
+$('pollBox').addEventListener('input', (e) => { if (e.target.dataset.pollText) poll[e.target.dataset.pollText].text = e.target.value; });
+$('pollBox').addEventListener('change', (e) => {
+  if (!Object.hasOwn(TIMES, e.target.id)) return;
+  fixPollTime();
+  syncComposer();
+});
+$('pollBox').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.pollText) e.preventDefault(); }); // 쓰는 도중에 올라가지 않게 합니다.
+$('pollBox').addEventListener('click', (e) => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const { pollPhoto, pollLess } = button.dataset;
+  if (pollPhoto) {
+    const option = poll[pollPhoto];
+    if (!option.photo) {
+      pollFor = option;
+      return $('pollPhoto').click();
+    }
+    option.photo = null;
+  } else if (pollLess) poll.splice(pollLess, 1);
+  else if ('pollMore' in button.dataset) poll.push({ text: '' });
+  else return;
+  drawPoll();
+  syncComposer();
+  const inputs = all('input', $('pollOptions'));
+  if (pollPhoto) $('pollOptions').querySelector(`[data-poll-photo="${pollPhoto}"]`).focus();
+  else inputs.at(-1).focus();
+});
+$('pollPhoto').addEventListener('change', async (e) => {
+  const [file] = e.target.files;
+  const option = pollFor;
+  e.target.value = '';
+  if (!file || !option) return;
+  option.busy = true;
+  drawPoll();
+  syncComposer();
+  const url = await shrinkPhoto(file, 600).catch(() => null);
+  option.busy = false;
+  if (!poll?.includes(option)) return; // 줄이는 동안 투표나 선택지를 지움
+  option.photo = url;
+  if (!url) toast(t('imageOnly'));
+  drawPoll();
+  syncComposer();
+});
+
 function showEmojis(on) {
   $('emojiBox').hidden = !on;
   $('pickEmoji').setAttribute('aria-expanded', on);
@@ -494,6 +623,7 @@ function showEmojis(on) {
 
 function resetComposer() {
   editing = null;
+  setPoll(null);
   form.reset();
   setPhoto(null);
   showEmojis(false);
@@ -501,13 +631,15 @@ function resetComposer() {
   $('send').textContent = t('publish');
 }
 
-const isWritten = () => !!photoUrl || !!editing || !!draft.value.trim();
+const isWritten = () => !!photoUrl || !!editing || !!draft.value.trim() || !!poll?.some((o) => o.text.trim() || o.photo || o.busy);
 
 function startEdit(p) {
   if (form.inert) return;
+  if (p.poll?.total) { render(); return toast(t('pollLocked')); } // 서버도 막습니다.
   if (isWritten() && !confirm(t('askDiscard'))) return;
   resetComposer();
   editing = p.id;
+  drawPoll();
   go('home');
   draft.value = p.text;
   form.classList.add('active');
@@ -518,9 +650,9 @@ function startEdit(p) {
 }
 
 // 사진을 줄여서 저장합니다. 다시 그리기 때문에 촬영 위치 같은 정보도 빠집니다.
-async function shrinkPhoto(file) {
+async function shrinkPhoto(file, most = 1080) {
   const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const scale = Math.min(1, 1080 / Math.max(image.width, image.height));
+  const scale = Math.min(1, most / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(image.width * scale));
   canvas.height = Math.max(1, Math.round(image.height * scale));
@@ -556,7 +688,9 @@ $('emojiBox').addEventListener('click', (e) => {
   syncComposer();
 });
 
-form.addEventListener('focusin', () => form.classList.add('active'));
+// 도구 단추는 다 누른 뒤에 칸을 펼칩니다. 누르는 중에 펼치면 단추가 밀려 클릭이 빗나갑니다.
+form.addEventListener('focusin', (e) => { if (!e.target.closest('.composer-bar')) form.classList.add('active'); });
+form.querySelector('.composer-bar').addEventListener('click', () => form.classList.add('active'));
 form.addEventListener('input', syncComposer);
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -567,6 +701,7 @@ form.addEventListener('submit', async (e) => {
   if (id && !old) return toast(t('emptyPost')); // 다른 곳에서 지운 글
   // 새 글은 모두 자유게시글입니다. 예전 글을 고칠 때는 원래 분류와 후기 표를 그대로 둡니다.
   const content = { text: draft.value.trim(), photo: null, cat: old?.cat || 'free', kind: old?.kind, review: old?.review };
+  const newPoll = !id && poll && { minutes: pollLength(), options: poll.map((o) => ({ text: o.text.trim(), photo: o.photo })) };
   const samePhoto = !!photoUrl && photoUrl === old?.photoUrl;
   if (samePhoto) content.photo = old.photo;
   const account = me;
@@ -574,7 +709,8 @@ form.addEventListener('submit', async (e) => {
   $('send').textContent = t('sending');
   const saved = await send(async () => {
     const newPhoto = photoUrl && !samePhoto ? await (await fetch(photoUrl)).blob() : null;
-    const done = await server.savePost(account, content, id, newPhoto);
+    for (const o of newPoll ? newPoll.options : []) if (o.photo) o.photo = await (await fetch(o.photo)).blob();
+    const done = await server.savePost(account, content, id, newPhoto, newPoll);
     if (done && old?.photo && !samePhoto) server.removePhoto(old.photo);
     return done || 'gone';
   });
@@ -600,7 +736,7 @@ $('sidePost').addEventListener('click', () => {
 
 /* ---------- 글 목록과 메뉴 ---------- */
 
-const refocus = (id, act) => document.querySelector(`.post[data-id="${id}"] [data-act="${act}"]`)?.focus({ preventScroll: true });
+const refocus = (id, act, n) => document.querySelector(`.post[data-id="${id}"] [data-act="${act}"]${n ? `[data-n="${n}"]` : ''}`)?.focus({ preventScroll: true });
 
 async function hidePost(p, message) {
   const done = mark(p, 'hide', true);
@@ -650,7 +786,7 @@ const ACTIONS = {
     if (form.inert || !confirm(t('askRemovePost'))) return;
     const done = await send(async () => {
       await server.removePost(p.id);
-      if (p.photo) server.removePhoto(p.photo);
+      [p.photo, ...(p.poll?.files || [])].filter(Boolean).forEach(server.removePhoto);
     });
     if (!done) return;
     if (editing === p.id) resetComposer();
@@ -658,15 +794,32 @@ const ACTIONS = {
     if (view === 'post' && openId === p.id) leavePost();
   },
   hide(p) { hidePost(p, 'postHidden'); },
+  follow(p) { follow({ id: p.author, name: p.name }, !isFollowed(p)); },
+  async vote(p, n) {
+    if (!me || guest) {
+      toast(t('pollLogin'));
+      return showDialog('login');
+    }
+    const done = await send(() => server.vote(p.id, n));
+    if (!done) return;
+    if (done !== 'done') toast(t(done === 'already' ? 'pollAlready' : 'pollClosed'));
+    document.querySelector(`.post[data-id="${p.id}"] .poll`)?.focus({ preventScroll: true });
+  },
   report(p) { reportId = p.id; $('report').querySelector('form').reset(); $('report').showModal(); },
 };
 
-// 읽기는 누구나, 나머지는 닉네임을 정한 뒤에 할 수 있습니다.
-const OPEN_ACTIONS = ['menu', 'original', 'reply'];
+async function follow(person, on) {
+  render();
+  if (await send(() => server.follow(me, person.id, on))) toast(t(on ? 'followed' : 'unfollowed', person.name));
+}
+
+// 읽기는 누구나, 나머지는 닉네임을 정한 뒤에 할 수 있습니다. 투표는 닉네임 대신 로그인을 확인합니다.
+const OPEN_ACTIONS = ['menu', 'original', 'reply', 'vote'];
 
 document.addEventListener('click', (e) => {
   // 아무것도 쓰지 않고 다른 곳을 누르면 글 쓰는 칸을 접습니다.
-  if (!e.target.closest('.composer, #sidePost') && !isWritten()) {
+  if (!e.composedPath().includes(form) && !e.target.closest('#sidePost') && !isWritten()) {
+    if (poll) setPoll(null);
     form.classList.remove('active');
     showEmojis(false);
   }
@@ -677,6 +830,10 @@ document.addEventListener('click', (e) => {
   if (pick('notice')) { noticeTab = pick('notice'); return render(); }
   if (pick('tab')) { tab = pick('tab'); return render(); }
   if (pick('lang')) return setLanguage(pick('lang'));
+  if (pick('unfollow')) {
+    const person = state.follows.find((f) => f.id === pick('unfollow'));
+    return person && canWrite() && follow(person, false);
+  }
 
   const button = e.target.closest('#posts [data-act]');
   const card = e.target.closest('#posts .post');
@@ -684,7 +841,7 @@ document.addEventListener('click', (e) => {
     const act = button.dataset.act;
     if (act !== 'menu') menuId = null;
     if (!OPEN_ACTIONS.includes(act) && !canWrite()) return render();
-    return ACTIONS[act](findPost(card.dataset.id));
+    return ACTIONS[act](findPost(card.dataset.id), act === 'vote' ? Number(button.dataset.n) : undefined);
   }
   if (menuId !== null) { menuId = null; return render(); }
   if (card && view !== 'post' && !e.target.closest('a, button') && !String(getSelection())) go(`post/${card.dataset.id}`);
@@ -862,7 +1019,7 @@ function searchPosts(text) {
   const terms = [...new Set(words(text).filter((w) => !COMMON.test(w)))];
   return [...state.queued, ...state.posts].filter(visible).map((p) => {
     const review = p.review ? reviewRows(p.review).map((row) => row[1]) : [];
-    const inPost = words([p.text, p.name, ...Object.values(p.translated || {}).flatMap(Object.values), ...Object.values(p.paper || {}).flat(), ...review].filter(Boolean).join(' '));
+    const inPost = words([p.text, p.name, ...Object.values(p.translated || {}).flatMap(Object.values), ...Object.values(p.paper || {}).flat(), ...(p.poll?.options || []).map((o) => o.text), ...review].filter(Boolean).join(' '));
     const score = terms.reduce((sum, w) => {
       if (!/[가-힣]/.test(w)) return sum + (w.length > 1 && inPost.includes(w) ? 2 : 0);
       const stem = w.length > 1 ? w.replace(PARTICLE, '') : w;

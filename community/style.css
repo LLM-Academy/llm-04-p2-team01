@@ -99,6 +99,52 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .preview { position: relative; margin: 8px 0; }
 .preview img, .photo { display: block; max-width: 100%; max-height: 510px; border-radius: 16px; border: 1px solid #cfd9de; }
 .preview button { position: absolute; top: 8px; left: 8px; width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: rgb(15 20 25 / .75); color: #fff; }
+/* 투표 만들기 */
+.poll-maker { margin-top: 10px; border: 1px solid #cfd9de; border-radius: 16px; }
+#pollOptions { display: grid; gap: 10px; padding: 12px 4px 12px 12px; }
+.poll-option { display: flex; align-items: center; gap: 12px; }
+.poll-photo { position: relative; flex: none; width: 64px; height: 64px; padding: 23px; border: 1px dashed #b9c5cc; border-radius: 8px; background: #eff3f4; color: var(--muted); overflow: hidden; }
+.poll-photo:hover { background: #e3e9ec; }
+.poll-photo:has(img) { padding: 0; border-style: solid; }
+.poll-photo img { width: 100%; height: 100%; object-fit: cover; }
+.poll-photo i { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; padding: 5px; border-radius: 50%; background: rgb(15 20 25 / .75); color: #fff; }
+.poll-photo:disabled { opacity: .5; cursor: progress; }
+.poll-text { position: relative; flex: 1; min-width: 0; }
+.poll-text input { width: 100%; height: 58px; padding: 0 12px; border: 1px solid #cfd9de; border-radius: 6px; font-size: 17px; }
+.poll-text button { position: absolute; top: 11px; right: 4px; width: 36px; height: 36px; padding: 10px; color: var(--muted); }
+.poll-text:has(button) input { padding-right: 42px; }
+.poll-text input:focus, .poll-time select:focus { outline: 1px solid var(--blue); outline-offset: 0; border-color: var(--blue); }
+.poll-end { flex: none; width: 36px; }
+.poll-end button { width: 36px; height: 36px; padding: 8px; border-radius: 50%; color: var(--link); }
+.poll-end button:hover { background: #e8f5fd; }
+.poll-time { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 12px; border: 0; border-top: 1px solid #cfd9de; }
+.poll-time legend { float: left; grid-column: 1 / -1; padding: 0; }
+.poll-time label { position: relative; min-width: 0; }
+.poll-time label span { position: absolute; top: 7px; left: 10px; font-size: 13px; line-height: 16px; color: var(--muted); pointer-events: none; }
+.poll-time select { width: 100%; height: 56px; padding: 22px 6px 4px; border: 1px solid #cfd9de; border-radius: 6px; background: #fff; color: inherit; font: inherit; font-size: 17px; }
+.poll-time select:disabled { background: #f7f9f9; color: var(--muted); opacity: 1; }
+.poll-drop { display: block; width: 100%; padding: 15px; border-top: 1px solid #cfd9de; border-radius: 0 0 16px 16px; color: #d0142c; }
+.poll-drop:hover { background: #fdecee; }
+.tool:disabled { opacity: .4; cursor: default; }
+/* 글에 달린 투표 */
+.poll { margin-top: 12px; }
+.poll:focus { outline: 0; }
+.poll > small { display: block; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.poll > div, .poll ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.poll img { flex: none; width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
+.poll span { min-width: 0; overflow-wrap: anywhere; }
+.choice { display: flex; align-items: center; gap: 10px; min-height: 40px; width: 100%; padding: 6px 14px; border: 1px solid #1a80c4; border-radius: 20px; color: #0f6cab; font-weight: 700; text-align: left; }
+.choice:has(img) { padding: 6px; border-radius: 12px; }
+.choice:not(:has(img)) { justify-content: center; }
+.choice:hover:not(:disabled) { background: #e8f5fd; }
+.choice:disabled { border-color: #cfd9de; color: var(--muted); cursor: default; }
+.result { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 12px; border-radius: 6px; background: linear-gradient(#dfe6ea, #dfe6ea) 0 0 / var(--share) 100% no-repeat #f7f9f9; }
+.result:has(img) { padding: 6px 12px 6px 6px; }
+.result.top { background-image: linear-gradient(#a9d8f8, #a9d8f8); font-weight: 700; }
+.result > b { flex: none; margin-left: auto; }
+.my-vote { padding: 1px 7px; border-radius: 999px; background: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.follow-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.follow-row b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .new-posts { display: block; width: 100%; height: 49px; border-bottom: 1px solid var(--line); color: var(--link); }
 .new-posts:hover { background: #f7f9f9; }
 
@@ -252,6 +298,8 @@ form[inert] { opacity: .6; }
   .chat-log { padding-top: 24px; }
 }
 @media (max-width: 600px) {
+  .poll-option { gap: 8px; }
+  .poll-photo { width: 58px; height: 58px; padding: 20px; }
   .layout { display: block; padding-bottom: 57px; }
   .menu [data-key="more"], .asking .side-post, body:has(#homeTop:not([hidden]) .composer.active) .side-post { display: none; }
   .asking .chat { height: calc(100vh - 57px); height: calc(100dvh - 57px); padding-bottom: 10px; border: 0; }

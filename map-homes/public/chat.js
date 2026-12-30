@@ -159,7 +159,7 @@ function folk(id,go,see){
   const{dong,gu}=NATION[id],n=tr(FROM[id][0]),list=L=>L.map(([d,c])=>tr`${d} ${c.toLocaleString()}명`).join(', '),top=dong.slice(0,3),
     L=top.map(([d])=>[d,(window.HOMES||[]).filter(o=>o.p[3]===d).length]).filter(d=>d[1]);
   return{lines:[tr`${n} 사람이 많은 구: ${list(gu.slice(0,3))}`,tr`광산구 안에서는: ${list(top)}`,tr('동별 자료는 광산구만 공개돼 있어요. 유학생만이 아니라 등록외국인 전체이고, 추천 순서에는 쓰지 않아요.')],chips:L.length?row(L.map(([d])=>chip(tr`${d} 매물 보기`,()=>see(d)))):null}}
-function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n));folkSay(k)},d=>{freeze();leave(d)});bot(...f.lines.map((s,i)=>i===2?el('p','n',s):s),f.chips)}
+function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n));folkSay(k)},d=>{freeze();leave(d)});bot(...f.lines.map((s,i)=>i===2?el('p','n',s):s),f.chips);if(who==='town')keepTurn(talk.lastElementChild)}
 // 읽은 조건을 화면에 반영. did: 더한 조건, off: 뺀 조건
 function apply(r){
   const did=[],off=[];
@@ -236,12 +236,12 @@ async function inTown(){
 // lead: 앞에 붙일 말. none: 글이 없을 때 대신 할 일
 // file: 함께 읽을 사진이나 PDF
 async function posts(text,file){
-  const id=++job,d=bot(tr(file?'사진·파일을 읽고 글을 찾는 중이에요…':'커뮤니티 글에서 찾는 중이에요…')),mineTalk=who,w=await inTown().catch(()=>{});
+  const id=++job,d=bot(tr(file?'사진·파일을 읽고 글을 찾는 중이에요…':'커뮤니티 글에서 찾는 중이에요…')),mineTalk=who,qa=d.closest('.qa'),by=chatOwner,at=townRoom,w=await inTown().catch(()=>{});
   const A=w&&await w.askTown(text,true,file&&{type:file.type,data:file.data}).catch(()=>{});
-  if(id!==job||!d.isConnected){d.remove();return save()} // 그사이 다른 말을 했거나 처음부터 다시 시작함
+  if(id!==job||!d.isConnected){d.remove();keepTurn(qa,by,at);return save()} // 그사이 다른 말을 했거나 처음부터 다시 시작함
   const s=d.querySelector('.say');s.replaceChildren(...(A?[...A.notes]:[tr('커뮤니티 글을 불러오지 못했어요. 잠시 뒤 다시 물어봐 주세요.')]).filter(Boolean).map(t=>el('p','',t)));
   if(A?.posts.length){const c=el('div','cards');c.append(...A.posts.map(p=>{const b=el('button');b.type='button';b.dataset.post=p.id;b.append(el('b','',p.by),el('span','cut',p.text));return b}));d.append(c)}
-  save(mineTalk);
+  save(mineTalk);if(mineTalk==='town')keepTurn(qa,by,at);
 }
 async function openPost(id){location.hash='community';if(small.matches)openLog(false);const w=await inTown().catch(()=>{});w?.openTown(id)}
 // 자료가 없어 못 찾는 말. 못 알아들은 척하지 않고 알려 줌
@@ -268,7 +268,7 @@ function hear(text,shown){
   // 게시글 검색은 글만 찾음. 방을 찾는 말이면 검색으로 이어 줌
   if(town){
     if(!wantsPost&&f){say(r.hits);return folkSay(f.id)}
-    if(room&&!wantsPost){say();return bot(tr('방은 홈에서 찾아 드려요. 적은 말 그대로 검색할까요?'),row([chip(tr('이 말로 검색하기'),()=>window.seek(shown||text))]))}
+    if(room&&!wantsPost){say();return bot(tr('방은 홈에서 찾아 드려요. 적은 말 그대로 검색할까요?'),row([chip(tr('이 말로 검색하기'),()=>window.seek(shown||text))])),keepTurn(talk.lastElementChild)}
     say();return void posts(text);
   }
   if(wantsPost){say();return bot(tr('글은 커뮤니티의 게시글 검색에서 찾아 드려요.'),row([chip(tr('커뮤니티에서 찾기'),()=>{location.hash='community';setTimeout(()=>listen(shown||text))})]))}
@@ -303,7 +303,7 @@ function seat(){
   const at=here(),spot=at==='map'?'float':at==='community'?small.matches?'bar':'side':'none',w=at==='community'?'town':'map',was=chat.dataset.at;
   document.body.dataset.chat=chat.dataset.at=spot;
   if(w!==who||!was){save();who=w;talk=TALKS[w];for(const k in TALKS)TALKS[k].hidden=k!==w;line.value='';talked=[];put=null;look(false);chat.classList.toggle('on',!!talk.children.length);carry()}
-  $('#plus').hidden=w!=='town';
+  $('#plus').hidden=w!=='town';if(w==='town'&&recallId)recall();
   const[name,hello,hint,L]=BOT[w];
   chat.setAttribute('aria-label',tr(name));$('#who b').textContent=$('#log .top b').textContent=tr(name);line.placeholder=tr(hint);
   $('#hello').replaceChildren(el('p','',tr(hello)),...(L.length?[row(L.map(s=>chip(tr(s),()=>listen(tr(s)))))]:[]));
@@ -338,12 +338,13 @@ async function ai(body,ms){
 function said(shown,ko){const d=el('div','said',shown);d.append(el('small','ko',tr`Gemini 번역: ${ko}`));return add(d)}
 // 적은 말을 순서대로 처리. 한글이 있거나 글자가 없으면(번호, 금액) 바로 읽음
 function listen(text){
-  text=text.trim();if(!text)return;line.value='';look(false);const at=who;
+  text=text.trim();if(!text)return;line.value='';look(false);const at=who,by=chatOwner;
   turnOf=turnOf.then(async()=>{
+    if(at==='town'&&by!==chatOwner)return; // 기다리는 동안 계정이 바뀌면 버림
     if(/[가-힣]/.test(text)){tongue=lang==='ko'?'':'ko';return hear(text)}
     if(trOff||!/\p{L}{2}/u.test(text))return hear(text);
     const a=add(el('div','said',text)),b=add(el('div','turn wait'));b.innerHTML=FACEPIN;b.append(el('div','say',tr('번역하는 중이에요…')));
-    const r=await ai({say:text},13000);b.remove();if(at!==who)return save(at); // 기다리는 동안 다른 챗봇으로 옮기면 질문만 남김
+    const r=await ai({say:text},13000);b.remove();if(at==='town'&&by!==chatOwner)return;if(at!==who)return save(at); // 기다리는 동안 다른 챗봇으로 옮기면 질문만 남김
     a.closest('.qa')?.remove();
     if(!r)return hear(text);
     if(r.lang==='ko')return hear(text);
@@ -368,50 +369,113 @@ async function speak(N,to){
   src.forEach((s,n)=>{if(old[s]&&n.isConnected&&n.data.trim()===s){n.data=n.data.replace(s,()=>old[s]);did=true}});
   if(did){N.forEach(n=>{const t=n.closest('.turn,.said');if(t)t.lang=to});save()}
 }
-// ---- 지난 세션. 이 브라우저에만 적어 두고(챗봇마다 30개까지), 새 탭에서는 새 세션으로 시작 ----
+// ---- 지난 세션 ----
+// 지도 챗봇: 이 브라우저에 30개까지. 게시글 검색: 로그인했으면 내 계정(Supabase chat_sessions, 7일, 고정하면 계속), 아니면 사이트를 나갈 때까지만
+// 새 탭에서는 새 세션으로 시작
 const SHELF='gj-chats',MANY=30,now2={map:'',town:''}; // now2: 지금 이어 가는 대화의 번호
-const shelf=()=>{try{const s=JSON.parse(localStorage[SHELF]);return{map:s.map||[],town:s.town||[]}}catch{return{map:[],town:[]}}};
-function store(s){for(;;){try{localStorage[SHELF]=JSON.stringify(s);return}catch{const k=s.map.length>s.town.length?'map':'town';if(!s[k].length)return;s[k].pop()}}} // 자리가 모자라면 오래된 것부터 지움
+const boxed=(box,k)=>{try{return JSON.parse(box()[SHELF])[k]||[]}catch{return[]}};
+const shelf=()=>({map:boxed(()=>localStorage,'map'),town:boxed(()=>sessionStorage,'town')});
+function store(s){for(const[box,k]of[[()=>localStorage,'map'],[()=>sessionStorage,'town']])for(;;){try{box()[SHELF]=JSON.stringify({[k]:s[k]});break}catch{if(!s[k].length)break;s[k].pop()}}} // 자리가 모자라면 오래된 것부터 지움
+// 로그인한 계정의 번호. 로그인하지 않았거나 닉네임만 정했으면 ''
+const myId=()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return u&&!u.is_anonymous&&u.id||''}catch{return''}};
+let chatOwner=myId(),townRoom={id:null},turnsKept=Promise.resolve(),recallId='';const wiped=new Set(); // townRoom: 지금 세션(id는 처음 저장할 때 정해짐). recallId: 새로 고친 뒤 다시 열 세션. wiped: 지운 세션(늦게 온 답을 저장하지 않음)
+const remember=()=>{try{sessionStorage.chats=JSON.stringify({...now2,owner:chatOwner,room:townRoom.id||recallId})}catch{}};
+// 질문 하나와 답(.qa)을 내 계정에 저장. by, at: 질문할 때의 계정과 세션. 넣은 파일은 이름도 저장하지 않음
+function keepTurn(qa,by=chatOwner,at=townRoom){
+  const q=qa?.querySelector('.said');if(!by||by!==chatOwner||!q)return;
+  const c=q.cloneNode(true);c.querySelectorAll('small').forEach(x=>x.remove());
+  const turn={q:c.textContent.trim().slice(0,500),a:[...qa.querySelectorAll('.turn .say>*')].map(e=>e.textContent.slice(0,1500)).slice(0,12),p:[...qa.querySelectorAll('[data-post]')].map(b=>+b.dataset.post).slice(0,10)};
+  if(q.querySelector('[data-file]'))turn.f=true;
+  turnsKept=turnsKept.then(async()=>{const w=await inTown();if(by!==chatOwner||wiped.has(at.id))return;at.id=await w.chats.add(by,at.id,turn);if(at===townRoom)remember()})
+    .catch(e=>{console.error(e);if(by===chatOwner&&qa.isConnected&&!qa.querySelector('.unkept'))qa.append(el('p','fine unkept',tr('이 대화는 내 계정에 저장하지 못했어요.')))});
+}
+// 내 계정에 저장한 세션을 다시 그림
+function redraw(c,w){
+  const T=TALKS.town;townRoom={id:c.id};
+  T.replaceChildren(...c.turns.map(t=>{
+    const s=el('section','qa'),q=el('div','said',String(t.q)),b=el('button','foldb',tr('접기')),d=el('div','turn'),say=el('div','say');b.type='button';
+    if(t.f)q.prepend(el('small','ko',tr('사진·파일을 넣은 질문')));
+    s.append(q,b);d.innerHTML=FACEPIN;say.append(...(t.a||[]).map(x=>el('p','',String(x))));if(t.a?.length)d.append(say);
+    if(t.p?.length){const L=el('div','cards');L.append(...w.postCards(t.p).map(p=>{const b=el('button');b.type='button';if(p){b.dataset.post=p.id;b.append(el('b','',p.by),el('span','cut',p.text))}else{b.disabled=true;b.append(el('span','cut',tr('지금은 볼 수 없는 글이에요.')))}return b}));d.append(L)}
+    if(d.children.length>1)s.append(d);return s}));
+  const Q=[...T.children];Q.slice(0,-1).forEach(x=>x.querySelector('.turn')&&fold(x,true));
+  if(who==='town'){tongue=home0();talked=[];chat.classList.add('on');T.scrollTop=1e9}
+  remember();
+}
+async function recall(){
+  const id=recallId,by=chatOwner;recallId='';
+  try{const w=await inTown(),c=(await w.chats.list(by)).find(c=>c.id===id);if(c&&by===chatOwner&&!TALKS.town.children.length)redraw(c,w)}catch(e){console.error(e)}
+}
+// 로그인·로그아웃하면 앞 사람의 대화와 넣어 둔 파일을 화면에서 치움. 다른 탭에서 바뀐 것도 봄
+function ownerChanged(){
+  const id=myId();if(id===chatOwner)return;
+  chatOwner=id;job++;recallId='';townRoom={id:null};now2.town='';TALKS.town.replaceChildren();store({...shelf(),town:[]});carry();
+  if(who==='town'){line.value='';talked=[];tongue=home0();chat.classList.remove('on');look(false)}
+  remember();
+}
+addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))ownerChanged()});
 const asks=t=>[...t.querySelectorAll('.said:not(.tap)')].map(e=>{const c=e.cloneNode(true);c.querySelectorAll('small').forEach(x=>x.remove());return c.textContent});
 function save(k=who){
-  const t=TALKS[k],Q=asks(t);if(!Q.length)return;
+  const t=TALKS[k],Q=asks(t);if(!Q.length||k==='town'&&chatOwner)return;
   const s=shelf(),id=now2[k]||=String(Date.now()),html=t.innerHTML,had=s[k].find(c=>c.id===id);
   if(had?.html===html)return;
   s[k]=[{id,at:Date.now(),title:Q[0].slice(0,80),n:Q.length,find:Q.join(' ').slice(0,600),html,tongue,talked:k===who?talked.map(o=>o.id):had?.talked||[]},...s[k].filter(c=>c.id!==id)].slice(0,MANY);
-  store(s);try{sessionStorage.chats=JSON.stringify(now2)}catch{}
+  store(s);remember()
 }
 // 적어 둔 대화를 다시 엶
 function resume(k,id){
   const c=shelf()[k].find(c=>c.id===id);if(!c)return;
   const t=TALKS[k];t.innerHTML=c.html;now2[k]=id;t.querySelectorAll('.turn.wait').forEach(e=>e.remove());t.querySelectorAll('.chips button').forEach(b=>b.disabled=true);
   if(k===who){tongue=c.tongue===lang?'':c.tongue||'';talked=c.talked.map(i=>HOMES.find(o=>o.id===i)).filter(Boolean);chat.classList.add('on')}
-  try{sessionStorage.chats=JSON.stringify(now2)}catch{}
+  remember()
 }
-function fresh(){job++;carry();talk.replaceChildren();now2[who]='';talked=[];tongue=home0();chat.classList.remove('on');look(false);try{sessionStorage.chats=JSON.stringify(now2)}catch{}line.focus()}
+function fresh(){job++;carry();talk.replaceChildren();now2[who]='';if(who==='town'){townRoom={id:null};recallId=''}talked=[];tongue=home0();chat.classList.remove('on');look(false);remember();line.focus()}
 const dayOf=at=>{const d=(new Date().setHours(0,0,0,0)-new Date(at).setHours(0,0,0,0))/864e5;return d<1?tr('오늘'):d<2?tr('어제'):d<8?tr('지난 7일'):tr('더 전')};
-// 지난 세션 목록을 열고 닫음
-function look(on){
-  const P=$('#past');P.hidden=!on;$('#old').setAttribute('aria-pressed',on);chat.classList.toggle('past',on);if(!on)return;
-  const all=shelf()[who],box=el('div'),q=el('input');q.type='search';q.placeholder=tr('지난 세션에서 찾기');q.setAttribute('aria-label',tr('지난 세션에서 찾기'));
+// 지난 세션 목록을 열고 닫음. 고정은 내 계정에 저장한 게시글 검색 세션만
+let lookJob=0;
+async function look(on){
+  const P=$('#past'),id=++lookJob,by=who==='town'?chatOwner:'';P.hidden=!on;$('#old').setAttribute('aria-pressed',on);chat.classList.toggle('past',on);if(!on)return;
+  let w,all;
+  const load=async()=>all=by?(await w.chats.list(by)).map(c=>({...c,at:Date.parse(c.asked_at),n:c.turns.length,find:c.turns.map(t=>t.q).join(' ')})):shelf()[who];
+  if(by){
+    P.replaceChildren(el('p','none',tr('불러오는 중이에요…')));
+    try{await turnsKept;w=await inTown();await load()}catch(e){console.error(e);all=null}
+    if(id!==lookJob)return;
+    if(!all)return P.replaceChildren(el('p','none',tr('지난 세션을 불러오지 못했어요.')),row([chip(tr('다시 시도'),()=>look(true))]));
+  }else await load();
+  const box=el('div'),q=el('input'),msg=el('p','fine');msg.setAttribute('role','status');q.type='search';q.placeholder=tr('지난 세션에서 찾기');q.setAttribute('aria-label',tr('지난 세션에서 찾기'));
+  const now=()=>by?townRoom.id:now2[who];
+  // 저장된 것을 바꾸고 목록을 다시 그림
+  const change=async(work,then)=>{try{const r=await work();if(id!==lookJob)return;msg.textContent=r==='full'?tr('고정은 20개까지 할 수 있어요. 다른 세션의 고정을 먼저 풀어 주세요.'):'';await load()}catch(e){console.error(e);if(id===lookJob)msg.textContent=tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.')}if(id===lookJob){draw();then?.()}};
   const draw=()=>{
-    const w=plain(q.value.trim()),L=shelf()[who].filter(c=>!w||plain(c.find+' '+c.title).includes(w));let day='';box.replaceChildren();
-    L.forEach(c=>{
-      const d=dayOf(c.at);if(d!==day)box.append(el('h3','',day=d));
+    const f=plain(q.value.trim()),L=all.filter(c=>!f||plain(c.find+' '+c.title).includes(f));let day='';box.replaceChildren();
+    [...L.filter(c=>c.pinned),...L.filter(c=>!c.pinned)].forEach(c=>{
+      const today=dayOf(c.at),d=c.pinned?tr('고정됨'):today;if(d!==day)box.append(el('h3','',day=d));
       const r=el('div','one'),b=el('button'),x=el('button','x','×'),when=new Date(c.at);b.type=x.type='button';
-      b.append(el('b','',c.title),el('small','',`${d===tr('오늘')||d===tr('어제')?when.toLocaleTimeString(lang,{hour:'numeric',minute:'2-digit'}):when.toLocaleDateString(lang,{month:'short',day:'numeric'})} · ${tr`질문 ${c.n}개`}`));
-      if(c.id===now2[who])b.setAttribute('aria-current','true');
-      b.onclick=()=>{job++;save();resume(who,c.id);look(false);talk.scrollTop=1e9};
-      x.setAttribute('aria-label',tr`${c.title} 세션 지우기`);x.onclick=()=>{const s=shelf();s[who]=s[who].filter(o=>o.id!==c.id);store(s);if(c.id===now2[who]){fresh();look(true)}else draw()};
-      r.append(b,x);box.append(r)});
-    if(!L.length)box.append(el('p','none',tr(w?'맞는 세션이 없어요.':'아직 지난 세션이 없어요.')));
+      b.append(el('b','',c.title),el('small','',`${today===tr('오늘')||today===tr('어제')?when.toLocaleTimeString(lang,{hour:'numeric',minute:'2-digit'}):when.toLocaleDateString(lang,{month:'short',day:'numeric'})} · ${tr`질문 ${c.n}개`}`));
+      if(c.id===now())b.setAttribute('aria-current','true');
+      b.onclick=()=>{job++;save();by?redraw(c,w):resume(who,c.id);look(false);talk.scrollTop=1e9};
+      x.setAttribute('aria-label',tr`${c.title} 세션 지우기`);x.onclick=()=>{
+        if(!by){const s=shelf();s[who]=s[who].filter(o=>o.id!==c.id);store(s);if(c.id===now2[who]){fresh();look(true)}else{all=s[who];draw()}return}
+        if(c.pinned&&!confirm(tr('고정한 세션이에요. 지울까요?')))return;
+        change(async()=>{wiped.add(c.id);try{await turnsKept;await w.chats.remove(by,c.id)}catch(e){wiped.delete(c.id);throw e}},()=>{if(c.id===townRoom.id){fresh();look(true)}});
+      };
+      r.append(b);
+      if(by){const k=el('button','x pinit');k.type='button';k.innerHTML='<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4zM12 15v6"/></svg>';k.dataset.id=c.id;k.setAttribute('aria-pressed',c.pinned);k.setAttribute('aria-label',tr`${c.title} 고정`);k.title=tr(c.pinned?'고정 풀기':'고정');k.onclick=()=>change(()=>w.chats.pin(by,c.id,!c.pinned),()=>box.querySelector(`[data-id="${c.id}"]`)?.focus());r.append(k)}
+      r.append(x);box.append(r)});
+    if(!L.length)box.append(el('p','none',tr(f?'맞는 세션이 없어요.':'아직 지난 세션이 없어요.')));
   };
   q.oninput=draw;draw();
-  P.replaceChildren(...(all.length>3?[q]:[]),box,el('p','fine',tr('지난 세션은 이 브라우저에만 저장돼요.')));
+  P.replaceChildren(...(all.length>3?[q]:[]),msg,box,el('p','fine',tr(by?'내 계정에 저장돼요. 마지막 질문에서 7일이 지나면 지워지고, 고정한 세션은 계속 남아요.':who==='town'?'로그인하지 않으면 사이트를 나갈 때 지난 세션이 지워져요. 로그인하면 7일 동안 다시 볼 수 있고, 고정하면 계속 남아요.':'지난 세션은 이 브라우저에만 저장돼요.')));
 }
 addEventListener('pagehide',()=>{save();try{sessionStorage.keep||keep('')}catch{}});
 const home0=()=>nation&&SPEAK[nation.id]!==lang?SPEAK[nation.id]||'':'';
 watch();
-try{const k=JSON.parse(sessionStorage.chats||'null');for(const w in k||{})if(TALKS[w]&&k[w])resume(w,k[w])}catch(e){console.error(e)}
+// 새로 고쳤을 때만 게시글 검색의 대화를 이어 감. 사이트를 나갔다 오면 로그인하지 않은 사람의 지난 세션은 지움
+const leftSite=()=>{store({...shelf(),town:[]});now2.town=''};
+if(performance.getEntriesByType('navigation')[0]?.type!=='reload')leftSite();
+addEventListener('pageshow',e=>{if(e.persisted)ownerChanged();if(e.persisted&&!chatOwner){leftSite();TALKS.town.replaceChildren();if(who==='town'){chat.classList.remove('on');look(false)}remember()}});
+try{const k=JSON.parse(sessionStorage.chats||'null')||{};if(chatOwner&&k.owner===chatOwner)recallId=k.room||'';if(k.map)resume('map',k.map);if(!chatOwner&&k.town&&!k.owner)resume('town',k.town)}catch(e){console.error(e)}
 // ---- 게시글 검색에 사진·PDF 넣기. 로그인한 사람만. 저장하지 않고 질문할 때 한 번 보냄 ----
 let carried=null,carryJob=0; // carried: 넣어 둔 것 {name,type,data,wait}. carryJob: 읽는 중에 빼거나 바꾸면 번호가 바뀌어 늦게 온 것을 버림
 const FILEMAX=4; // PDF 크기 한도(MB)
@@ -447,8 +511,8 @@ $('#pickFile').onchange=async e=>{
 function send(){
   if(!carried)return listen(line.value);
   if(carried.wait)return;
-  const f=carried,text=line.value.trim()||tr('이 내용과 관련된 글을 찾아 주세요.');line.value='';carry();look(false);
-  turnOf=turnOf.then(()=>{const q=el('div','said',text);q.prepend(el('small','ko',tr`첨부: ${f.name}`));if(who!=='town'){const s=el('section','qa');s.append(q);TALKS.town.append(s);return save('town')}freeze();add(q);posts(text,f)}).catch(e=>console.error(e));
+  const by=chatOwner,f=carried,text=line.value.trim()||tr('이 내용과 관련된 글을 찾아 주세요.');line.value='';carry();look(false);
+  turnOf=turnOf.then(()=>{const q=el('div','said',text);const a=el('small','ko',tr`첨부: ${f.name}`);a.dataset.file=1;q.prepend(a);if(by!==chatOwner)return;if(who!=='town'){const s=el('section','qa');s.append(q);TALKS.town.append(s);keepTurn(s);return save('town')}freeze();add(q);posts(text,f)}).catch(e=>console.error(e));
 }
 $('#ask2').onsubmit=e=>{e.preventDefault();send()};
 line.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}};

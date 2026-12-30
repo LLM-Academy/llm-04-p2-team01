@@ -198,7 +198,7 @@ async function account(){
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
-window.accountChanged=()=>{door();guestBox();if(!$('#me').hidden)account()};
+window.accountChanged=()=>{door();guestBox();window.ownerChanged?.();if(!$('#me').hidden)account()};
 addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))guestBox()});
 function mePage(){
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
@@ -206,7 +206,7 @@ function mePage(){
   const at=M.scrollTop,f=document.activeElement?.id;
   const list=(h,n)=>{const a=el('a','line');a.href='#'+h;a.append(el('b','',tr(n)),el('span','','›'));return a};
   box.append(acc,
-    sec(tr('커뮤니티 글'),'',list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글')),
+    sec(tr('커뮤니티 글'),'',list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로우한 사람')),
     sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne()),
     el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말만 번역과 조건 읽기를 위해 Google Gemini로 보내요.')));
