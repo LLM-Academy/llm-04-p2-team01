@@ -28,11 +28,16 @@ fs.readFileSync(`${__dirname}/../data/전월세_실거래_202512-202611.csv`,'ut
 // 월세가 아주 싸거나 비싼 거래는 뺌: 방 1개는 하위 5%~상위 5%, 방 2개는 하위 25%~상위 10%(좁은 집이 섞여 원룸보다 싸지지 않게)
 const range=(L,a,b)=>{const S=L.map(d=>d.rent).sort((x,y)=>x-y),at=p=>S[Math.round((S.length-1)*p)];return L.filter(d=>d.rent>=at(a)&&d.rent<=at(b))};
 Object.keys(DEAL).forEach(q=>{DEAL[q]=range(DEAL[q],...(q.endsWith('2')?[.25,.9]:[.05,.95]))});
-const used=new Set();
+const used=new Set(),same=new Set();
+let seed2=7;const again=()=>(seed2=seed2*16807%2147483647)/2147483647;
 function deal(town,kind,rooms){
   const near=DEAL[`${town} ${kind} ${rooms}`],L=near?.length>=5?near:DEAL[`${kind} ${rooms}`],mine=(kind==='officetel'?[kind]:['house','villa']).flatMap(k=>DEAL[`${town} ${k} 1`]||[]),ones=mine.length?mine:DEAL[`${kind} 1`],
     low=rooms>1?ones.map(d=>d.rent).sort((a,b)=>a-b)[ones.length>>1]*1.15:0, // 투룸은 그 동네 원룸 가운데 값보다 15% 넘게 비싼 거래에서만
-    left=L.filter(d=>!used.has(d)&&d.rent>=low),d=pick(left.length?left:DEAL[`${kind} ${rooms}`].filter(d=>d.rent>=low));used.add(d);return d;
+    left=L.filter(d=>!used.has(d)&&d.rent>=low),d=pick(left.length?left:DEAL[`${kind} ${rooms}`].filter(d=>d.rent>=low));used.add(d);
+  // 같은 종류 가운데 값의 1.6배가 넘는 값과, 이미 쓴 값(보증금·월세·면적이 모두 같음)은 다시 뽑음. 다른 집의 값이 바뀌지 않게 난수를 따로 씀
+  const all=DEAL[`${kind} ${rooms}`],mid=all.map(d=>d.rent).sort((a,b)=>a-b)[all.length>>1],key=d=>[town,d.dep,d.rent,d.area].join(),ok=d=>d.rent<=mid*1.6&&d.rent>=low&&!same.has(key(d));
+  let e=d;if(!ok(d)){const P=[left,all].map(L=>L.filter(d=>ok(d)&&!used.has(d))).find(L=>L.length);e=P[Math.floor(again()*P.length)];used.add(e)}
+  same.add(key(e));return e;
 }
 
 const homes=require('./home-spots.js').map(([id,y,x,code,town,kind,rooms])=>{
@@ -45,7 +50,7 @@ const homes=require('./home-spots.js').map(([id,y,x,code,town,kind,rooms])=>{
     d.top=office?Math.max(d.floor,int(9,18)):Math.max(d.floor,int(3,5));d.floor||=int(1,d.top); // 단독·다가구 거래에는 층이 없음
   }
   const {rent,dep,area,floor,top,year}=d,fresh=year>=2012;
-  put('report',office?.85:.98);put('two',rooms>1?.95:area>=25?.4:.12);if(!flat)put('women',.04);
+  put('report',office?.85:.98);put('two',rooms>1?.95:area>=25?.4:area>=20?.12:0);if(!flat)put('women',.04);
   const fee=flat?int(12,rooms>2?25:18):office?pick([7,8,8,9,10,10,10,11,12,13]):pick([0,0,0,3,3,4,5,5,5,5,6,7,7,8,8,9]);
   // 풀옵션 여부를 먼저 정해 네 가지가 같이 있거나 없게 함. 조리기구는 가스레인지인 집도 있어 새 건물일수록 인덕션
   const set=yes(flat?.15:rooms>1?.6:.85);['washer','fridge','aircon'].forEach(k=>put(k,set?1:flat?.3:.45));put('induction',(set?1:.5)*(fresh||office?.85:.45));
@@ -65,6 +70,9 @@ require('./review-links.js').forEach(([post,id,{add=[],del=[],...set}])=>{
   const h=homes.find(h=>h.id===id);if(!h)throw Error(`매물 ${id}이 없음(후기 ${post})`);
   Object.assign(h,set);h.top=Math.max(h.top,h.floor);h.has=[...new Set(h.has.filter(k=>!del.includes(k)).concat(add))];
 });
+// 1개월 계약은 방 1개인 집에만 둠: 방이 2개 이상인 집의 1개월은 가까운 원룸(후기와 짝지은 집은 빼고)과 계약 기간을 바꿈. 개수는 그대로
+const paired=new Set(require('./review-links.js').map(l=>l[1]));
+homes.filter(h=>h.rooms>1&&h.stay===1).forEach(h=>{const o=homes.filter(o=>o.rooms===1&&o.stay===12&&!paired.has(o.id)).sort((a,b)=>Math.hypot(a.y-h.y,a.x-h.x)-Math.hypot(b.y-h.y,b.x-h.x))[0];[h.stay,o.stay]=[o.stay,h.stay]});
 fs.writeFileSync(`${__dirname}/public/data/homes.js`,`// 예시 매물 ${homes.length}개. 모두 make-homes.js가 만든 가짜 데이터이며 실제로 계약할 수 있는 집이 아님
 // rent 월세, dep 보증금, fee 관리비(만원). from 입주 가능일(빈칸은 바로). stay 최소 계약 개월.
 // kind: house 단독·다가구, villa 빌라, officetel 오피스텔, apt 아파트(월세는 실거래가가 아니라 동네 가운데 값의 2~3배). bath 욕실 수(없으면 1). rooms가 1이고 has에 kitchen이 있으면 1.5룸

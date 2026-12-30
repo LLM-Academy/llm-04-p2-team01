@@ -34,6 +34,11 @@ function parse(text){
   [['near',/(?:학교\S*\s*)?(?:제일|가장)\s*가까운|(?:학교\S*\s*)?가까운\s*(?:순|곳부터|집부터)\S*|(?:nearest|closest)(?: first)?|gan nhat/],['cheap',/(?:제일|가장)?\s*(?:싼|저렴한|저렴하\S*)|(?:월세\s*)?낮은\s*순|cheap\w*(?: first)?|re nhat/],['area',/(?:제일|가장)?\s*(?:넓은|큰)\s*(?:순|방|집|곳)?|largest|biggest|spacious|rong (?:nhat|rai)/],['fresh',/새\s*건물\s*순|최신\s*순|newest|moi nhat/]].forEach(([k,re])=>eat(re,()=>{r.order=k}));
   // 돈: '보증금 300에 40', '300/40'
   eat(/(\d{2,4})\s*만?\s*(?:\/|에)\s*(\d{2,3})(?!\d|\s*(?:분|층|평|개월))\s*(?:만\s*)?원?/,m=>{if(+m[1]<50)return false;r.dep=+m[1];r.fee=+m[2]});
+  // '30만원대'는 30~39만원, '100만원대'는 100~199만원. band: AI가 잘못 읽어도 이 값을 씀(search.js)
+  eat(/(보증금|관리비)?([^\d,.]{0,6})(\d{1,4})\s*만\s*원?\s*대(?![가-힣])\s*(이하|까지|미만)?/,m=>{
+    const lo=+m[3],hi=lo+10**m[3].match(/0*$/)[0].length-1,k=m[1]==='보증금'?'dep':m[1]&&!/포함|합|\+/.test(m[2])?'':'rent';if(!lo||!k)return false;
+    r[k==='dep'?'dep':'fee']=hi;if(!m[4])r.set.set(k+'Min',lo);r.band=k});
+  eat(/보증금\s*(?:이|은|도)?\s*(?:없\S*|0\s*원)|무\s*보증금?(?!\s*보험)|(?:no|without(?: an?)?|zero) (?:security )?deposit|deposit[- ]free|khong (?:can |mat |phai )?(?:dat )?(?:tien )?(?:dat )?coc/,()=>{r.dep=0});
   const cash=(words,go,free)=>{
     if(eat(new RegExp(`(?:${words})([^\\d,.]{0,18}?)${MONEY}\\s*(이상|부터|초과|넘는|or more|tro len)?`),m=>{go(toMan(m[2],m[3]),OVER.test(m[1]+(m[4]||'')))}))return;
     if(free)eat(new RegExp(`(?:${words})(?:은|는|이|가)?\\s*(?:상관\\s*없\\S*|아무\\S*|doesn't matter|khong quan trong)`),()=>free())};
@@ -56,7 +61,7 @@ function parse(text){
   eat(/(\d+)\s*층(?!간)\s*(이하|까지|아래)?/,m=>{r.set.set(m[2]?'floorMax':'floorMin',+m[1])})||eat(/(\d+)(?:st|nd|rd|th) floor|(?:floor|tang) (\d+)/,m=>{r.set.set('floorMin',+(m[1]||m[2]))});
   eat(/(\d+(?:\.\d+)?)\s*(평|㎡|m2|m²|sqm|제곱\S*)\s*(이하|까지|or less|tro xuong)?/,m=>{r.set.set(m[3]?'areaMax':'areaMin',m[2]==='평'?Math.round(m[1]*3.3058):+m[1])});
   eat(/신축|새\s*(?:건물|집)|new(?:ly built)? building|(?:nha )?moi xay/,()=>{r.set.set('age',5)})||eat(/(?:지은\s*지|건물|연식|built|xay)[^\d,.]{0,14}(\d+)\s*(?:년|years?|nam)/,m=>{r.set.set('age',+m[1])});
-  eat(/(\d+)\s*(?:개월|달|-?\s*months?|thang)/,m=>{r.set.set('stay',+m[1])})||eat(/(\d+)\s*(?:년|year|nam)\s*(?:계약|lease|contract)/,m=>{r.set.set('stay',m[1]*12)})||eat(/한\s*학기|단기|semester|short[- ]term|hoc ky|ngan han/,()=>{r.set.set('stay',6)});
+  eat(/(\d+)\s*(?:개월|달|-?\s*months?|thang)/,m=>{r.set.set('stay',+m[1])})||eat(/(한|두|세|석)\s*달\s*(?:만(?!에)|동안|정도|짜리|간|계약|살)\S*|(?:only|just) (?:a|one) month|one[- ]month (?:lease|contract|stay|rental)|(?:chi|trong) mot thang/,m=>{r.set.set('stay',{두:2,세:3,석:3}[m[1]]||1)})||eat(/(\d+)\s*(?:년|year|nam)\s*(?:계약|lease|contract)/,m=>{r.set.set('stay',m[1]*12)})||eat(/한\s*학기|단기|semester|short[- ]term|hoc ky|ngan han/,()=>{r.set.set('stay',6)});
   const until=(m,d)=>{const n=new Date,y=n.getFullYear()+(m<n.getMonth()+1?1:0),z=x=>String(x).padStart(2,'0');r.set.set('move',`${y}-${z(m)}-${z(d||new Date(y,m,0).getDate())}`)};
   eat(/즉시(?:\s*입주)?|바로\s*(?:입주|들어)\S*|당장|(?:move in|available) (?:right )?now|immediately|right away|(?:vao )?o ngay/,()=>{r.set.set('move',today())})
     ||eat(/(?<!\d)(1[0-2]|[1-9])\s*월(?!\s*세)(?:\s*(\d{1,2})\s*일)?|\bthang (1[0-2]|[1-9])\b/,m=>until(+(m[1]||m[3]),+m[2]))||eat(new RegExp(`\\b(?:in|by|from|before|until|since) (${MONTH.join('|')})[a-z]*(?: (\\d{1,2})\\b)?`),m=>until(MONTH.indexOf(m[1])+1,+m[2]));
@@ -162,10 +167,12 @@ function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n)
 // 읽은 조건을 화면에 반영. did: 더한 조건, off: 뺀 조건
 function apply(r){
   const did=[],off=[];
+  // 새로 말한 한도가 전에 말한 '이상'보다 낮으면 앞의 것은 뺌
+  [['fee','rentMin'],['dep','depMin']].forEach(([k,min])=>{if(r[k]!==undefined&&!r.set.has(min)&&extra.get(min)>r[k])extra.delete(min)});
   if(r.reset){session='';extra.clear();wants.clear();feels.clear();adds.clear();tale=null;order='fit';limit=Infinity;forms.clear();limits();kinds();slide('fee',Infinity);slide('dep',Infinity);off.push(tr('모든 조건'))}
   if(r.uni&&r.uni!==picked){pick(r.uni);did.push(nick(r.uni))}else if(r.uni)did.push(nick(r.uni));
   if(r.forms){forms.clear();r.forms.forEach(f=>forms.add(f));kinds();forms.size?FORMS.forEach(f=>forms.has(f[0])&&did.push(f[1])):off.push(tr('방 구조'))}
-  [['fee','월세'],['dep','보증금']].forEach(([k,n])=>{if(r[k]===undefined)return;slide(k,r[k]);r[k]<Infinity?did.push(k==='fee'?tr`월세 ${won(r[k])} 이하`:tr`보증금 ${won(r[k])} 이하`):off.push(tr(n))});
+  [['fee','월세'],['dep','보증금']].forEach(([k,n])=>{if(r[k]===undefined)return;slide(k,r[k]);r[k]<Infinity?did.push(k==='fee'?tr`월세 ${won(r[k])} 이하`:r[k]?tr`보증금 ${won(r[k])} 이하`:tr('보증금 없음')):off.push(tr(n))});
   // 통학 시간은 하나만 둠: 새로 말한 것이 앞의 것을 대신함
   if(r.set.has('time'))limit=Infinity,limits();else if(r.limit!==undefined)extra.delete('time');
   if(r.limit!==undefined){limit=r.limit;limits();limit<Infinity?did.push(tr(limit+'분 이내')):off.push(tr('통학 시간'))}
@@ -272,7 +279,7 @@ function hear(text,shown){
     if(about&&!now){say();return bot(tr('먼저 지도나 목록에서 매물을 하나 눌러 주세요.'))}
     if(/도움|뭐\S*\s*(?:물어|검색|할\s*수)|무엇|help|what can|giup/.test(t)){say();return help()}
   }
-  const f=folkIn(t),r=parse(f?f.rest:text),miss=MISS.filter(m=>m[1].test(t)).map(m=>tr(m[0]));direct(t,r);
+  const f=folkIn(t),r=parse(f?f.rest:text),safe=wantSafe(t),miss=MISS.filter(m=>m[1].test(t)&&!(safe&&m[0]==='안전한 곳')).map(m=>tr(m[0]));direct(t,r);
   if(/동네\s*(?:상관\s*없|아무)/.test(t)&&extra.has('place'))r.del.add('place');
   const room=r.reset||[r.fee,r.dep,r.forms,r.limit].some(v=>v!==undefined)||/매물|(?:방|집|동네)\S*\s*(?:찾|추천|보여|구해|구하)|(?:find|show|looking for)\b.*\b(?:rooms?|homes?|places?|areas?)|tim (?:phong|nha|khu)/.test(t);
   const wantsPost=/커뮤니티|게시\s*[글물]|후기|(?<![가-힣])글\S?\s*(?:찾|보여|있)|\bposts?\b|\breviews?\b|community|bai viet|danh gia|cong dong/.test(f?f.rest:t);
@@ -289,6 +296,7 @@ function hear(text,shown){
     say(r.hits);if(r.reset)apply({...r,limit:undefined,order:undefined,set:new Map()});
     return bot(tr('대학까지 걸리는 시간을 보려면 먼저 대학교를 골라 주세요.'),row(U.map(u=>chip(nick(u),()=>hear(`${nick(u)} ${text}`)))))}
   say(r.hits);
+  if(safe)safer(r,t);
   const what=apply(r),all=/평균|average|trung binh/.test(t),count=/몇\s*(?:개|곳)|how many|bao nhieu (?:phong|nha)|보여|찾아|추천|매물|show|find|list|\btim\b/.test(t);
   if(what.did.length||what.off.length||!miss.length&&(all||count)){refresh();const m=noPass(miss).length&&member();reply(r,what,{all,miss:m?miss.filter(isPass):miss});return m?void dream(shown||text,noPass(miss)):undefined}
   guess(shown||text,miss);

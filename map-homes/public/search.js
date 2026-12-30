@@ -63,7 +63,7 @@ async function understand(text){
   let g=read.get(text),out=false; // out: 로그인이 끊김
   if(!g&&signedIn())try{const r=await askAI('api/find',{q:text,today:today()},18000);out=r.status===401;if(r.ok)read.set(text,g=await r.json())}catch{}
   const t=plain(text),p=parse(text);
-  if(!g){direct(t,p);return moods(Object.assign(p,{ai:false,out,wants:[],unknown:MISS.filter(m=>m[1].test(t)).map(m=>tr(m[0])),skip:[]}),t)}
+  if(!g){direct(t,p);const safe=wantSafe(t),R=moods(Object.assign(p,{ai:false,out,wants:[],unknown:MISS.filter(m=>m[1].test(t)&&!(safe&&m[0]==='안전한 곳')).map(m=>tr(m[0])),skip:[]}),t);return safe?safer(R,t):R}
   const r={set:new Map(),del:new Set(g.no),hits:[],ai:true,wants:g.want,unknown:[...g.unknown],skip:g.skip,lang:g.lang,ask:g.ask};
   const S=(k,v)=>v!==undefined&&r.set.set(k,v);
   if(g.uni)r.uni=U.find(u=>u.name===g.uni);
@@ -83,8 +83,9 @@ async function understand(text){
   g.must.forEach(k=>YES[k]&&S(k,true));
   if(g.forms.length)r.forms=new Set(g.forms);
   if(g.order)r.order=g.order;
+  if(p.band){const k=p.band==='dep'?'dep':'fee',min=p.band+'Min';r[k]=p[k];p.set.has(min)?S(min,p.set.get(min)):r.set.delete(min)}
   NODATA.forEach(([n,re,said])=>re.test(t)&&!r.unknown.some(u=>said.test(plain(u))||re.test(plain(u)))&&r.unknown.push(tr(n)));
-  return moods(r,t,g.feel);
+  moods(r,t,g.feel);return wantSafe(t)?safer(r,t):r;
 }
 // ---- 검색하기 ----
 let query='',missed=[],byAI=true,told='',turn=0,session='',note=''; // told: 결과를 번역해 줄 언어, session: 지금 이어서 적어 두는 최근 검색(q), note: 더한 조건에 대해 알릴 말
@@ -246,12 +247,6 @@ async function refine(text,room){
   const r=await understand(text);if(id!==turn)return;if(r.ask&&!room){reading=false;return inquire(text)}
   const found=await lookUp(text,r);if(id!==turn)return;
   const t=plain(text),told0=parse(text).set,any=r.skip.length||r.reset;
-  // 안전을 말하면 보안 하나로 묶음. CCTV나 공동현관을 콕 집어 말했으면 그것도 따로 봄
-  if((SAFE.test(t)||/安全/.test(t))&&!/(?:치안|안전|보안)\S*\s*(?:상관\s*없|안\s*중요)/.test(t)){
-    r.set.set('safe',true);
-    for(const[k,w]of[['cctv',/cctv|씨씨티비|camera/],['lock',/현관|door|entrance|khoa cua/],['nobase',YES.nobase[2]]])if(!w.test(t)){r.set.delete(k);r.wants=r.wants.filter(x=>x!==k)}
-    r.lack=r.lack.filter(u=>!SAFE.test(plain(u)));
-  }
   // 콕 집어 말한 것은 거르는 조건으로, AI가 짐작한 것은 있으면 좋은 것으로
   r.wants=r.wants.filter(k=>told0.has(k)?(r.set.set(k,true),false):YES[k]&&!extra.has(k)&&!r.set.has(k));
   if(r.skip.includes('money')&&r.fee===undefined){r.fee=Infinity;r.del.add('total')}
@@ -277,8 +272,15 @@ function useTale(s,r){
   tale=was;return lack;
 }
 // YES, VAL에 없는 조건: [이름, 맞는지]. 보안은 공동현관 잠금이나 CCTV 가운데 하나만 있어도 맞음
-const SAFE=/치안|안전|보안|방범|\bsaf(?:e|er|ety)\b|secur|an toan|an ninh/;
-const ADD={rent:[v=>tr`월세 ${won(v)} 이하`,(o,v)=>o.rent<=v],dep:[v=>tr`보증금 ${won(v)} 이하`,(o,v)=>o.dep<=v],...Object.fromEntries(Object.keys(VOICES).map(k=>[k,[()=>tr(VOICES[k][0]),o=>heard(o,k)>0]])),form:[v=>v.map(f=>nameIn(FORMS,f)).join(', '),(o,v)=>v.includes(formOf(o))]};
+const SAFE=/치안|안전|보안|방범|\bsaf(?:e|er|ety)\b|secur|an toan|an ninh/,wantSafe=t=>(SAFE.test(t)||/安全/.test(t))&&!/(?:치안|안전|보안)\S*\s*(?:상관\s*없|안\s*중요)/.test(t);
+// 안전을 말하면 보안(공동현관 잠금이나 CCTV) 조건 하나로 묶음. CCTV나 공동현관을 콕 집어 말했으면 그것도 따로 봄
+function safer(r,t){
+  r.set.set('safe',true);
+  for(const[k,w]of[['cctv',/cctv|씨씨티비|camera/],['lock',/현관|door|entrance|khoa cua/],['nobase',YES.nobase[2]]])if(!w.test(t)){r.set.delete(k);if(r.wants)r.wants=r.wants.filter(x=>x!==k)}
+  if(r.lack)r.lack=r.lack.filter(u=>!SAFE.test(plain(u)));
+  return r;
+}
+const ADD={rent:[v=>tr`월세 ${won(v)} 이하`,(o,v)=>o.rent<=v],dep:[v=>v?tr`보증금 ${won(v)} 이하`:tr('보증금 없음'),(o,v)=>o.dep<=v],...Object.fromEntries(Object.keys(VOICES).map(k=>[k,[()=>tr(VOICES[k][0]),o=>heard(o,k)>0]])),form:[v=>v.map(f=>nameIn(FORMS,f)).join(', '),(o,v)=>v.includes(formOf(o))]};
 const addName=(id,v)=>ADD[id]?ADD[id][0](v):nameOfCond(id,v),addOK=(o,id,v)=>ADD[id]?ADD[id][1](o,v):YES[id]?yes(id,o):VAL[id][1](o,v);
 // ---- 조건에 맞아도 더 잘 맞는 매물: 세 매물을 견주어 카드에 '더 추천해요'로 적음(README '더 추천하는 까닭') ----
 // 가게까지 걷는 시간(분). 조건은 5분 안이면 모두 맞음
