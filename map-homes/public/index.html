@@ -44,7 +44,7 @@ body[data-pane=list]{grid-template:"dock find" auto "dock list" minmax(0,1fr)/84
 #bar h2,#done{display:none}
 .two{display:flex;flex-wrap:wrap;gap:8px 26px}
 .slide label{font-size:13px;font-weight:700;white-space:nowrap}
-.slide input{appearance:none;-webkit-appearance:none;width:200px;height:28px;margin:0;background:linear-gradient(90deg,var(--blue) var(--p,100%),#d5dde1 0) center/100% 5px no-repeat;border-radius:3px;cursor:pointer}
+.slide input{appearance:none;-webkit-appearance:none;width:200px;height:28px;margin:0;background:linear-gradient(90deg,var(--text) var(--p,100%),#d5dde1 0) center/100% 5px no-repeat;accent-color:var(--text);border-radius:3px;cursor:pointer}
 .slide input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border:1px solid #cfd9de;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004}
 .slide input::-moz-range-thumb{width:22px;height:22px;border:1px solid #cfd9de;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004}
 .slide output{min-width:100px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -118,6 +118,7 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 #sheet dt,.b dt{color:var(--dim);max-width:120px}
 #sheet dd,.b dd{margin:0}
 .plan{display:block;width:100%;margin-top:8px;font:600 11px 'Noto Sans KR',sans-serif;fill:#38454f}
+html:lang(vi) .plan text{font-size:10px}
 #cheap .lived{color:var(--link,#0b66a8);font-weight:700}
 #sheet .lived{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
 #sheet .lived h3{margin:0 0 6px}
@@ -136,8 +137,8 @@ aside #sheet .plan{max-width:420px}
 #sheet .top{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;max-width:none;margin:0 -18px 8px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff}
 .top button{padding:6px 14px;border:1px solid #cfd9de;border-radius:18px;background:#fff;font-weight:700;cursor:pointer}
 .top button:hover{background:var(--up)}
-.top .go{border-color:var(--link);background:var(--link);color:#fff}
-.top .go:hover{background:#084f83}
+.top .go{border-color:var(--text);background:var(--text);color:#fff}
+.top .go:hover{background:#272c30}
 #cheap li .more{margin-top:6px;color:var(--link);font-size:14px;font-weight:700}
 body[data-pane=map] #cheap li .more{margin-top:2px}
 /* 추천 결과 없이 연 지도: 목록 자리 없이 지도만 */
@@ -243,7 +244,7 @@ body[data-pane=list] #cheap .area :is(b,small){display:inline;margin-right:6px}
 #start button{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:none;text-align:left;cursor:pointer}
 #start button:enabled:hover{background:var(--up)}
 #start button:disabled{opacity:.5;cursor:not-allowed}
-#start button[aria-pressed=true]{border-color:var(--blue);background:#e8f5fd}
+#start button[aria-pressed=true]{border-color:var(--text);background:var(--up)}
 #start button .flag{flex:none;width:33px;height:22px;border-radius:3px}
 #start button:last-child{grid-column:1/-1}
 #start b{display:block;font-size:16px;font-weight:700}
@@ -272,10 +273,12 @@ body[data-bare] #stage{grid-column:1}
 body[data-bare] #shops:not([hidden])~#msg{bottom:78px}
 body[data-pane=map] aside .src{display:none}
 .src summary{padding:5px 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#filter:not([hidden]){display:flex}
+#filter:not([hidden]){display:flex;white-space:nowrap}
 #dock{flex-direction:row;gap:0;padding:0 0 env(safe-area-inset-bottom);border:0;border-top:1px solid var(--line);background:var(--bg)}
 #dock a{flex:1;align-content:center;gap:0;height:56px;padding:0;font-size:11px;white-space:nowrap}
 #dock .main{height:30px;margin:0}
+html:lang(vi) #dock{gap:2px;padding-inline:2px}
+html:lang(vi) #dock a{font-size:min(11px,3vw)}
 .page,#town{grid-area:1/1/-2/2}
 aside{border:0}
 /* 조건은 아래에서 올라오는 창 */

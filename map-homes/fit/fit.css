@@ -8,6 +8,10 @@ body[data-view="notifications"] #viewTitle { position: static; padding-bottom: 6
 body:not([data-view="bookmarks"]) #toProfile { display: none; }
 body .layout { grid-template-columns: minmax(0, 1fr); max-width: none; }
 body .feed { min-height: 100dvh; padding-bottom: 80px; border-left: 0; }
+/* 투표와 활성 탭 */
+.poll .choice:enabled { border-color: #8b98a5; border-radius: 999px; background: #fff; color: var(--text); }
+.poll .choice:enabled:hover { background: #f1f4f5; }
+.tab[aria-pressed="true"] span::after { background: var(--text); }
 /* 알림은 넓은 화면에서 가운데 한 줄로 좁힘 */
 @media (min-width: 601px) {
   body[data-view="notifications"] .feed { width: 100%; max-width: 600px; margin-inline: auto; border-inline: 1px solid var(--line); }

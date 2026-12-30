@@ -67,7 +67,7 @@ body[data-chat=none] #chat{display:none}
 .turn{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 10px;margin-bottom:16px}
 .turn>svg{width:28px;height:34px}
 .turn>*{grid-column:2}.turn>svg{grid-column:1;grid-row:1}
-.say{width:fit-content;max-width:100%;padding:10px 15px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #cfe0ec;overflow-wrap:anywhere}
+.say{width:fit-content;max-width:100%;padding:10px 15px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #cfd9de;overflow-wrap:anywhere}
 .say p{margin:0;text-wrap:pretty}
 .say p+p,.say p+dl{margin-top:4px}
 .say dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;margin:0}
@@ -75,14 +75,14 @@ body[data-chat=none] #chat{display:none}
 .say dd{margin:0}
 .say .n,.menu .n{font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}
-.chips button{flex:none;min-height:36px;max-width:100%;padding:6px 14px;border:1px solid #8db9d8;border-radius:18px;background:#fff;font-size:14px;text-align:left;cursor:pointer}
+.chips button{flex:none;min-height:36px;max-width:100%;padding:6px 14px;border:1px solid #cfd9de;border-radius:18px;background:#fff;font-size:14px;text-align:left;cursor:pointer}
 .chips button:hover{background:var(--up)}
 .chips [aria-pressed=true]{border-color:#0f1419;background:#0f1419;color:#fff;font-weight:700}
 .chips button:disabled{border-color:var(--line);color:var(--dim);cursor:default}
 /* 지도 챗봇의 예문과 고를 답은 버튼 모양 없이 한 줄씩 글로. 많으면(대학교, 나라) 두 줄로 나눔 */
 body[data-chat=float] #chat .chips{display:grid;gap:0;margin-top:6px}
 body[data-chat=float] #chat .chips:has(:nth-child(7)){grid-template-columns:1fr 1fr;column-gap:16px}
-body[data-chat=float] #chat .chips button{min-height:44px;padding:10px 0;border:0;border-top:1px solid #cfe0ec;border-radius:0;background:none;font-size:15px}
+body[data-chat=float] #chat .chips button{min-height:44px;padding:10px 0;border:0;border-top:1px solid #cfd9de;border-radius:0;background:none;font-size:15px}
 body[data-chat=float] #chat .chips button:enabled:hover{color:var(--link)}
 .menu{margin-top:10px}
 .menu>b{display:block;margin-top:10px}
@@ -127,6 +127,16 @@ body[data-chat=bar] #who b{position:absolute;clip-path:inset(50%)}
 body[data-chat=bar] #ask2{flex:1}
 body[data-chat=bar] #ask2 button{width:44px;height:44px}
 body[data-chat=bar] #log{position:absolute;left:8px;right:8px;top:calc(100% + 8px);height:62dvh;border-radius:16px;background:var(--tint);box-shadow:0 4px 18px #0003}
+/* 지도 챗봇 */
+body[data-page=map] #chat{--tint:var(--up)}
+body[data-page=map] :is(#who,#log .top,#ask2){--link:var(--text)}
+body[data-page=map] #chat:has(#log[hidden]){background:var(--text)}
+body[data-page=map] #who:focus-visible{outline-offset:-4px;border-radius:30px}
+body[data-page=map] #log .top b{margin-right:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-page=map] #log .top button{flex:none;white-space:nowrap}
+#talkMap .turn>svg>path{fill:var(--text)}
+#talkMap .qa:not(.fold) .said mark{background:#e7e7e8;color:var(--text)}
+#talkMap .said mark small{color:inherit}
 /* 커뮤니티의 게시글 검색은 게시글과 같은 색(흰 바탕, 검은 글자와 단추, 옅은 줄) */
 body[data-page=community] #chat{--tint:#fff;--link:#0f1419;--line:#eff3f4}
 body[data-page=community] #log .top{border-bottom:1px solid var(--line);background:#fff;color:var(--text)}
@@ -151,9 +161,12 @@ body[data-page=community]{grid-template:"dock town chat" minmax(0,1fr)/84px minm
 @media (max-width:389px){
 #log .top{gap:3px;padding-left:12px}
 #log .top button{padding:4px 8px}
-#log .top #shut{width:30px}
+body[data-page=map] #log .top button:not(#shut){padding-inline:6px}
+body[data-page=map] #log .top b{font-size:15px}
+body[data-page=community] #log .top #shut{width:30px}
 }
 @media (max-width:760px){
+body:is([data-page=community],[data-page=map]) #say:placeholder-shown,body:is([data-page=community],[data-page=map]) #say::placeholder{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body[data-page=community]{grid-template:"chat" auto "town" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
 body[data-chat=float] #chat{right:10px;bottom:calc(64px + env(safe-area-inset-bottom));width:calc(100vw - 20px)}
 body[data-chat=float] #chat:has(#log[hidden]) #who{padding:7px 16px 7px 7px}
