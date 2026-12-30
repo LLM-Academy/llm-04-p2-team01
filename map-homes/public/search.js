@@ -3,10 +3,10 @@
 // ---- 내 정보: 한 번만 넣으면 검색할 때마다 저절로 들어감. 이 브라우저에만 저장(로그인 계정에는 아직 저장할 곳이 없음) ----
 // 가입할 때 묻는 것은 대학교, 성별, 나라 세 가지뿐(나라는 index.html의 nation). 돈과 통학 시간은 검색할 때마다 조건으로 받음
 let my={};try{const o=JSON.parse(localStorage['gj-me'])||{};for(const k of ['uni','gender'])if(o[k])my[k]=o[k]}catch{}
-// my: uni 대학교, gender 성별(f, m, x는 밝히지 않음). 남성이면 여성 전용 매물을 뺌(room.js의 meets)
+// my: uni 대학교, gender 성별(f, m, x는 밝히지 않음). 여성이 아니면 여성 전용 매물을 뺌(room.js의 barred)
 const MINE={
   uni:v=>choose(U.find(u=>u.name===v)||null),
-  gender:v=>{window.male=v==='m';veil();try{$('#town')?.contentWindow.redraw?.()}catch{}}
+  gender:v=>{window.sex=v;veil();try{$('#town')?.contentWindow.redraw?.()}catch{}}
 };
 function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);if(k==='uni'&&!v)window.sought=false;refresh();myBox()}
 // 모든 조건을 비우고 내 정보만 넣음
@@ -368,7 +368,7 @@ const EG=[
 function examples(){
   const was=picked;picked=U.find(u=>u.name===my.uni)||null;
   try{return EG.map(([k,v0,more,say])=>{
-    const[id,x]=more(),L=(window.HOMES||[]).filter(o=>!barred(o)&&(YES[id]?yes(id,o):VAL[id][1](o,x))),val=o=>k==='fee'?o.rent:k==='dep'?o.dep:tripTo(o)?.[0]??0;
+    const[id,x]=more(),L=(window.HOMES||[]).filter(o=>(window.sex==='f'||!o.has.includes('women'))&&(YES[id]?yes(id,o):VAL[id][1](o,x))),val=o=>k==='fee'?o.rent:k==='dep'?o.dep:tripTo(o)?.[0]??0;
     const v=v0+(WIDER[k].find(d=>L.filter(o=>val(o)<=v0+d).length>=3)??0);
     return{text:say(v),r:{ai:true,set:new Map([[id,x]]),del:new Set,hits:[],[k]:v,wants:[],unknown:[],skip:[]}};
   })}finally{picked=was}

@@ -105,8 +105,8 @@ function leave(place,o){
   asked=true;if(place&&!extra.has('place'))extra.set('place',put=place);window.sought=true;refresh();save();location.hash='list';if(o)setTimeout(()=>show(o));
 }
 function homeBtn(o,head){const b=el('button'),t=tripTo(o);b.type='button';b.dataset.home=o.id;b.append(el('b','',head),el('small','',`${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}`+(t?` · ${tr(t[1])} ${tr`${t[0]}분`}`:'')));return b}
-// 지난 대화에 남은 매물 버튼 가운데 보여 주면 안 되는 것(barred)을 감춤
-function veil(){for(const k in TALKS)TALKS[k].querySelectorAll('[data-home]').forEach(b=>{const o=(window.HOMES||[]).find(o=>o.id===+b.dataset.home);b.hidden=!!o&&barred(o)})}
+// 지난 대화에 남은 매물 버튼 가운데 남성에게 보여 주면 안 되는 것(여성 전용)을 감춤
+function veil(){for(const k in TALKS)TALKS[k].querySelectorAll('[data-home]').forEach(b=>{const o=(window.HOMES||[]).find(o=>o.id===+b.dataset.home);b.hidden=!!o&&window.sex==='m'&&o.has.includes('women')})}
 function cards(L){
   talked=L.slice(0,3);if(!talked.length)return;
   const d=el('div','cards');d.append(...talked.map((o,i)=>homeBtn(o,`${i+1}. ${tr`월세 ${won(o.rent)}`} · ${tr`보증금 ${won(o.dep)}`}`)));return d;

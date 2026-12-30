@@ -91,9 +91,8 @@ const today=()=>{const d=new Date;return new Date(d-d.getTimezoneOffset()*6e4).t
 // 챗봇으로 더한 조건. id → 값(있다/없다 조건은 true)
 const extra=new Map();
 const nameOfCond=(id,v)=>YES[id]?tr(YES[id][0]):VAL[id][0](v);
-// 남성에게는 여성 전용 매물을 보여 주지 않음(내 정보의 성별)
-// 내 정보가 남성이면 여성 전용 매물은 어디에서도 보여 주지 않음(추천, 대안, 지도, 챗봇, 커뮤니티 후기의 매물 버튼)
-const barred=o=>!!window.male&&o.has.includes('women');
+// 여성 전용 매물은 내 정보에서 여성을 고른 사람에게만 나옴. 성별을 밝히지 않았거나 아직 안 골랐으면 여성 전용을 직접 찾을 때만 나오고, 남성에게는 늘 나오지 않음
+const barred=o=>o.has.includes('women')&&window.sex!=='f'&&(window.sex==='m'||!(extra.has('women')||wants.has('women')));
 const meets=(o,skip)=>!barred(o)&&[...extra].every(([id,v])=>id===skip||(YES[id]?yes(id,o):VAL[id][1](o,v)));
 // 있으면 좋은 것(검색에서 AI가 읽음). 매물을 거르지 않고 잘 맞는 순서에만 씀
 const wants=new Set();
