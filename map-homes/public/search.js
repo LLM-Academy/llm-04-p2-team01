@@ -70,19 +70,20 @@ async function understand(text){
   // 금액이 적은 글과 맞지 않아 버렸으면 낱말 읽기로 찾은 금액을 씀
   if(g.lost){g={...g};if(g.rent===undefined&&p.fee<Infinity)g.rent=p.fee;if(g.dep===undefined&&p.dep<Infinity)g.dep=p.dep;if(g.rent===undefined&&g.dep===undefined&&g.total===undefined)r.unknown.push(tr('금액(숫자로 다시 적어 주세요)'))}
   if(g.rent!==undefined)r.fee=g.rent;if(g.dep!==undefined)r.dep=g.dep;
-  S('total',g.total);S('fee',g.fee);S('rentMin',g.rentMin);S('depMin',g.depMin);S('stay',g.stay);S('move',g.move);S('walk',g.walk);S('areaMin',g.area);S('floorMin',g.floor);S('age',g.age);S('house',g.house);S('talk',g.talk);S('flat',g.flat);
-  // AI가 빠뜨린 것은 낱말 읽기로 채움. 확실하지 않으므로 여권 말고는 '있으면 좋음'으로만 넣음
+  S('total',g.total);S('fee',g.fee);S('rentMin',g.rentMin);S('depMin',g.depMin);S('stay',g.stay);S('move',g.move);S('walk',g.walk);S('areaMin',g.area);S('floorMin',g.floor);S('age',g.age);S('house',g.house);S('flat',g.flat);
+  // AI가 빠뜨린 것은 낱말 읽기로 채움. 확실하지 않으므로 '있으면 좋음'으로만 넣음
   if(!r.uni&&p.uni&&!g.skip.includes('uni'))r.uni=p.uni;
   if(g.rent===undefined&&g.total===undefined&&g.rentMin===undefined){if(p.set.has('total'))S('total',p.set.get('total'));else if(p.fee<Infinity&&p.fee!==g.dep)r.fee=p.fee}
   if(g.dep===undefined&&g.depMin===undefined&&p.dep<Infinity)r.dep=p.dep;
   ['stay','move','fee'].forEach(k=>g[k]===undefined&&S(k,p.set.get(k)));
   const extraWant=[...p.set.keys()].filter(k=>YES[k]&&![...g.must,...g.want,...g.no].includes(k));
-  if(extraWant.includes('passport'))S('passport',true);r.wants=[...g.want,...extraWant.filter(k=>k!=='passport')];
+  r.wants=[...g.want,...extraWant];
   if(g.ride)g.ride===30||g.ride===45?r.limit=g.ride:S('time',g.ride);
   if(g.place){const w=GU[g.place]||g.place;PLACES.includes(w)?S('place',w):r.unknown.push(g.place)}
   g.must.forEach(k=>YES[k]&&S(k,true));
   if(g.forms.length)r.forms=new Set(g.forms);
   if(g.order)r.order=g.order;
+  NODATA.forEach(([n,re,said])=>re.test(t)&&!r.unknown.some(u=>said.test(plain(u))||re.test(plain(u)))&&r.unknown.push(tr(n)));
   return moods(r,t,g.feel);
 }
 // ---- 검색하기 ----
@@ -168,7 +169,7 @@ want.onkeydown=e=>{if(tabKey(e))return;if(e.key==='Enter'&&!e.shiftKey&&!e.isCom
 // ---- 추천 문구 채우기: 빈 칸이면 안내에 적힌 예문을, 적는 중이면 이어질 말을 흐리게 보여 줌 ----
 // 컴퓨터는 Tab, 휴대폰은 빈 칸일 때 검색 단추(화살표로 바뀜), 적는 중일 때 흐린 글자를 누르면 채워짐. AI를 부르지 않음
 // [조건, 문장]. 앞에 있는 것부터 권함. 문장은 AI가 없을 때의 낱말 읽기(parse, FEEL)로도 읽혀야 함
-const TIPS=[['safe','치안이 좋은 집'],['conv','편의점이 가까운 집'],['full','풀옵션 방'],['sunny','햇빛이 잘 드는 방'],['quiet','조용한 동네'],['kitchen','분리형 주방이 있는 방'],['mart','마트가 가까운 집'],['move','바로 입주할 수 있는 방'],['bed','침대 있는 방'],['elev','엘리베이터 있는 건물'],['report','전입신고 가능한 집'],['passport','여권으로 계약할 수 있는 집'],['net','인터넷 포함된 방'],['bills','공과금 포함된 방'],['washer','세탁기 있는 방'],['desk','책상 있는 방'],['park','공원이 가까운 집'],['pill','약국이 가까운 집'],['laundry','빨래방이 가까운 집'],['library','도서관이 가까운 집'],['gym','헬스장이 가까운 집'],['study','스터디카페가 가까운 집'],['two','친구랑 둘이 살 수 있는 집'],['pet','반려동물 키울 수 있는 집'],['women','여성 전용 건물']];
+const TIPS=[['safe','치안이 좋은 집'],['conv','편의점이 가까운 집'],['full','풀옵션 방'],['sunny','햇빛이 잘 드는 방'],['quiet','조용한 동네'],['kitchen','분리형 주방이 있는 방'],['mart','마트가 가까운 집'],['move','바로 입주할 수 있는 방'],['bed','침대 있는 방'],['elev','엘리베이터 있는 건물'],['report','전입신고 가능한 집'],['net','인터넷 포함된 방'],['bills','공과금 포함된 방'],['washer','세탁기 있는 방'],['desk','책상 있는 방'],['park','공원이 가까운 집'],['pill','약국이 가까운 집'],['laundry','빨래방이 가까운 집'],['library','도서관이 가까운 집'],['gym','헬스장이 가까운 집'],['study','스터디카페가 가까운 집'],['two','친구랑 둘이 살 수 있는 집'],['pet','반려동물 키울 수 있는 집'],['women','여성 전용 건물']];
 const onStart=()=>document.body.dataset.page==='start',tipsNow=()=>TIPS.filter(([id])=>nowOf(id)===undefined&&(id!=='women'||window.sex==='f'));
 // 빈 칸에 권할 문장. 결과에서는 아직 넣지 않았고, 더해도 매물이 3개 이상 남고, 결과가 달라질 수 있는 조건
 function tip(){

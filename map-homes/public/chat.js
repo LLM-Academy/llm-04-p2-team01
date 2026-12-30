@@ -60,7 +60,6 @@ function parse(text){
   const until=(m,d)=>{const n=new Date,y=n.getFullYear()+(m<n.getMonth()+1?1:0),z=x=>String(x).padStart(2,'0');r.set.set('move',`${y}-${z(m)}-${z(d||new Date(y,m,0).getDate())}`)};
   eat(/즉시(?:\s*입주)?|바로\s*(?:입주|들어)\S*|당장|(?:move in|available) (?:right )?now|immediately|right away|(?:vao )?o ngay/,()=>{r.set.set('move',today())})
     ||eat(/(?<!\d)(1[0-2]|[1-9])\s*월(?!\s*세)(?:\s*(\d{1,2})\s*일)?|\bthang (1[0-2]|[1-9])\b/,m=>until(+(m[1]||m[3]),+m[2]))||eat(new RegExp(`\\b(?:in|by|from|before|until|since) (${MONTH.join('|')})[a-z]*(?: (\\d{1,2})\\b)?`),m=>until(MONTH.indexOf(m[1])+1,+m[2]));
-  for(const k in TALK)if(k!=='ko')eat(TALK[k][1],(m,a,b)=>{drop(a,b)?r.del.add('talk'):r.set.set('talk',k)});
   flags(Object.keys(YES).filter(k=>YES[k][1]!=='가까운 편의시설'));
   // 영어 apartment는 그냥 집이라는 뜻일 때가 많아, 방 구조를 함께 적었으면(2 bedroom apartment) 아파트로 좁히지 않음
   eat(/오피스텔|(?:high-rise building )?\(?officetels?\)?|toa (?:nha )?cao tang/,()=>{r.set.set('house','officetel')})||eat(/아파트|\bapartments?(?: complex)?|\bapts?\b|(?:can ho |khu )?chung cu/,m=>{/^apartments?$/.test(m[0])&&r.forms?.size||r.set.set('house','apt')})||eat(/빌라|주택|villas?|low-rise(?: building)?|(?:toa )?nha (?:nho|thap tang)/,()=>{r.set.set('house','small')})||eat(/집\s*종류\S*\s*(?:상관\s*없|아무)\S*/,()=>{r.del.add('house')});
@@ -116,8 +115,8 @@ const refresh=()=>changed();
 // 예문: 지도 챗봇에서는 버튼 모양이 아니라 글로만 보임(chat.css). 누르면 그대로 물어봄
 const samples=(L,go=hear)=>row(L.map(s=>chip(tr(s),()=>go(tr(s)))));
 // 있다/없다 조건을 모두 눌러서 고르는 칸. 검색 화면의 '조건 더 고르기'에서 씀
-function picker(after){
-  const g={};Object.entries(YES).forEach(([id,c])=>id!=='foreign'&&id!=='passport'&&(g[c[1]]||=[]).push(id));
+function picker(after){ // 모든 매물이 맞는 조건(외국인 계약, 반지하 아님)은 고르는 목록에 넣지 않음
+  const g={};Object.entries(YES).forEach(([id,c])=>id!=='foreign'&&id!=='nobase'&&(g[c[1]]||=[]).push(id));
   const box=el('div','menu'),draw=()=>box.replaceChildren(...Object.entries(g).flatMap(([n,L])=>[el('b','',tr(n)),row(L.map(id=>chip(tr(YES[id][0]),()=>{wants.delete(id);extra.has(id)?extra.delete(id):extra.set(id,true);after(draw)},extra.has(id))))]),el('p','n',tr`맞는 매물 ${rents().length}개`));
   draw();return box;
 }
@@ -128,6 +127,7 @@ function answer(o,t,first){
   // '얼마'만 있으면 처음에 필요한 돈. '관리비 얼마'처럼 다른 줄이 있으면 그 줄만
   let R=ROWS.filter(r=>r[1].test(t));if(R.length>1&&!/처음|초기|총|전부|수수료|복비|upfront|total|agent fee|broker|tong|moi gioi/.test(t))R=R.filter(r=>r[0]!=='처음에 필요한 돈');
   const L=[...R.map(r=>[tr(r[0]),r[2](o)]),...Object.keys(YES).filter(k=>YES[k][2].test(t)).map(k=>[tr(YES[k][0]),yes(k,o)?tr('네'):tr('아니요')])].filter(r=>r[1]);
+  NODATA.filter(m=>m[1].test(t)).reverse().forEach(m=>L.unshift([tr(m[0]),tr('자료 없음')]));
   if(!L.length)return false;
   const d=el('dl');L.forEach(([a,b])=>d.append(el('dt','',a),el('dd','',b)));
   first?.();bot(el('p','',titleOf(o)),d);return true;
@@ -176,7 +176,7 @@ function apply(r){
 }
 // 알아들은 부분을 원래 문장에서 찾아 색칠. 성조 부호와 대소문자를 뺀 글자 위치를 원래 글자 위치로 되돌림
 const NAME={uni:'대학교',fee:'월세',dep:'보증금',limit:'통학',order:'순서',forms:'방 구조'};
-const SET={walk:'통학',time:'통학',flat:'통학',place:'동네',house:'건물',talk:'상담 언어',move:'입주',stay:'계약 기간',total:'월세+관리비',fee:'관리비',rentMin:'월세',depMin:'보증금',areaMin:'면적',areaMax:'면적',floorMin:'층',floorMax:'층',age:'지은 해'};
+const SET={walk:'통학',time:'통학',flat:'통학',place:'동네',house:'건물',move:'입주',stay:'계약 기간',total:'월세+관리비',fee:'관리비',rentMin:'월세',depMin:'보증금',areaMin:'면적',areaMax:'면적',floorMin:'층',floorMax:'층',age:'지은 해'};
 function paint(text,hits){
   const src=text.normalize('NFC'),at=[];let p='';[...src].forEach((c,i,a)=>{const q=plain(c);p+=q;for(let k=0;k<q.length;k++)at.push(i)});
   const cs=[...src],took=Array(p.length).fill(null);
@@ -246,7 +246,13 @@ async function posts(text,file){
 }
 async function openPost(id){location.hash='community';if(small.matches)openLog(false);const w=await inTown().catch(()=>{});w?.openTown(id)}
 // 자료가 없어 못 찾는 말. 못 알아들은 척하지 않고 알려 줌
-const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['카페나 놀 곳',/(?<!스터디\s*)카페|술집|놀\s*곳|(?<!study )\bcafes?\b/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/]];
+const SPOKEN=/(?:영|베트남|중국|우즈베?크?|우즈벡|네팔|몽골|외국|모국)어(?!\s*(?:학원|수업|공부|과외))|통역|(?:(?<!\bi (?:can )?)speaks?|speaking|\bin) (?:my language|english|vietnamese|chinese|mandarin|uzbek|nepali|mongolian)|(?:english|vietnamese|chinese|mandarin|uzbek|nepali|mongolian)[- ](?:speak\w*|spoken|ok\b)|interpreter|tieng (?:anh|viet|trung|uzbek|nepal|mong co)|phien dich/;
+// 실제 매물 글에 거의 적혀 있지 않아 자료에 넣지 않은 것: [이름, 알아듣는 말, AI가 이미 알렸는지 볼 말]
+const NODATA=[['외국어 상담',SPOKEN,/언어|외국어|language|ngon ngu|speak|speaker|noi tieng/],
+  ['보증금 나눠 내기',/분납|보증금\S*\s*(?:을\s*)?(?:나눠|나누어|쪼개)|(?:deposit|bond)\b.{0,20}\binstall?ments?|installments?.{0,20}\bdeposit|(?:coc|dat coc).{0,20}(?:tra gop|chia nho)|(?:tra gop|chia nho).{0,20}\bcoc/,/분납|나눠|instal|gop|chia nho/],
+  ['보증금 보증보험',/보증\s*보험|deposit (?:guarantee|insurance)|bao hiem (?:tien )?(?:dat )?coc/,/보증\s*보험|insurance|guarantee|bao hiem/],
+  ['여권만으로 계약',/여권(?:만|으로)|등록증\s*(?:이|은)?\s*(?:아직\s*)?(?:없|전|안|나오기)|(?:only|just|with) (?:have |got )?(?:a |my )?passport|(?:no|without|(?:don'?t|do not) have|not have|waiting for|chua co)\s*(?:an?|my|the)?\s*(?:arc\b|alien registration)|(?:chi (?:co )?|bang )ho chieu/,/여권|등록증|passport|\barc\b|alien reg|ho chieu/]];
+const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['카페나 놀 곳',/(?<!스터디\s*)카페|술집|놀\s*곳|(?<!study )\bcafes?\b/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/],...NODATA];
 // 적은 말을 읽고 답함
 // shown: 다른 언어로 적어 번역한 말이면 화면에 보여 줄 원문
 function hear(text,shown){
