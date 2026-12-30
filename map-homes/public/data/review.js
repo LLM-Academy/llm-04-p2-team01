@@ -1,7 +1,7 @@
 // 매물 번호마다 그 집에 살았던 사람의 후기. make-reviews.js가 만듦. 매물도 후기도 모두 지어낸 예시임
 // {post: 커뮤니티 글 번호, name, year, 언어: [후기, 좋은 점, 아쉬운 점]}
 window.REVIEW={
-7:{"post":29,"name":"ở 2 kỳ rồi","year":2026,"ko":["후문 가까워서 학교 금방감. 금요일밤엔 잠은 포기","학교 가까움","금요일밤 시끄러움"],"en":["close to the back gate. forget about sleep on Friday nights","near school","loud on Fridays"],"vi":["gần cổng sau, đi học 5p. tối t6 thì thôi khỏi ngủ","gần trường","ồn t6"]},
+7:{"post":29,"name":"ở 2 kỳ rồi","year":2026,"ko":["상대 골목이라 학교 금방감. 금요일밤엔 잠은 포기","학교 가까움","금요일밤 시끄러움"],"en":["in the Sangdae area, west side of campus. forget about sleep on Friday nights","near school","loud on Fridays"],"vi":["ngay khu Sangdae (phía tây trường), đi học 5p. tối t6 thì thôi khỏi ngủ","gần trường","ồn t6"]},
 46:{"post":38,"name":"k rành","year":2026,"ko":["버스 마트 바로앞. 나머진 평범","장보기 편함","특별한거 없음"],"en":["bus stop and supermarket right there. otherwise average","easy shopping","nothing special"],"vi":["bus với siêu thị ngay dưới nhà. còn lại bình thường","tiện mua đồ","ko có gì đặc biệt"]},
 80:{"post":92,"name":"पार्टटाइम","year":2026,"ko":["근처 식당많아서 알바 바로구함. 저녁에 차많음","알바자리 있음","차많음"],"en":["lots of restaurants, found a part-time job fast. heavy traffic in the evening","jobs nearby","traffic"],"vi":["gần nhiều quán ăn, kiếm việc làm thêm nhanh. tối nhiều xe","có việc làm thêm","nhiều xe"]},
 95:{"post":80,"name":"kutubxona","year":2026,"ko":["학교 바로앞 밤에도 밝음. 방은 성냥갑","밝고 가까움","개좁음"],"en":["right by the school, bright at night. the room is a matchbox","bright, close","tiny"],"vi":["ngay trước trường, đêm vẫn sáng. phòng như hộp diêm","sáng, gần","nhỏ xíu"]},
