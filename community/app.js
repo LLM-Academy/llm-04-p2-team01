@@ -226,10 +226,27 @@ function translationHtml(x) {
   return needs ? bar('', 'translate', t('translate')) : '';
 }
 
+// 글 속의 인터넷 주소를 새 탭으로 여는 링크로 바꿉니다. 주소 뒤에 붙은 조사와 문장 부호는 뺍니다.
+function linkHtml(text) {
+  let html = '';
+  let end = 0;
+  for (const found of text.matchAll(/(^|[^\w@.\/-])((?:https?:\/\/|www\.)[\w\u00c0-\u036f\u1e00-\u1eff\-.~:\/?#[\]@!$&'()*+,;=%]+)/gi)) {
+    const start = found.index + found[1].length;
+    let url = found[2];
+    const extra = () => /[.,:;!?'*([]$/.test(url) || (url.endsWith(')') && url.split(')').length > url.split('(').length) || (url.endsWith(']') && url.split(']').length > url.split('[').length);
+    while (extra()) url = url.slice(0, -1);
+    const href = /^http/i.test(url) ? url : `https://${url}`;
+    if (!/^https?:\/\/(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z][a-z\d-]*[a-z\d](?::\d{1,5})?(?:[\/?#]|$)/i.test(href)) continue;
+    html += `${esc(text.slice(end, start))}<a class="link" href="${esc(href)}" target="_blank" rel="noopener noreferrer nofollow ugc">${esc(url)}</a>`;
+    end = start + url.length;
+  }
+  return html + esc(text.slice(end));
+}
+
 const textHtml = (x) => {
   const tr = shownTranslation(x);
   const lang = tr ? state.lang : x.lang;
-  return x.text ? `<p class="post-text"${lang ? ` lang="${esc(lang)}"` : ''}>${esc(tr ? tr.body : x.text)}</p>` : '';
+  return x.text ? `<p class="post-text"${lang ? ` lang="${esc(lang)}"` : ''}>${linkHtml(tr ? tr.body : x.text)}</p>` : '';
 };
 
 const reviewRows = (r) => [
@@ -275,7 +292,7 @@ function postHtml(p) {
       ${menuId === p.id ? `<div class="pop">${items.map(([a, label]) => `<button type="button" data-act="${a}">${t(label)}</button>`).join('')}</div>` : ''}
       ${translationHtml(p)}
       ${textHtml(p)}
-      ${p.review ? `<div class="review"><dl>${reviewRows({ ...p.review, ...tr }).map(([k, v]) => `<dt>${t(k)}</dt><dd${p.lang && !tr && (k === 'good' || k === 'bad') ? ` lang="${esc(p.lang)}"` : ''}>${esc(v)}</dd>`).join('')}</dl></div>` : ''}
+      ${p.review ? `<div class="review"><dl>${reviewRows({ ...p.review, ...tr }).map(([k, v]) => `<dt>${t(k)}</dt><dd${p.lang && !tr && (k === 'good' || k === 'bad') ? ` lang="${esc(p.lang)}"` : ''}>${k === 'good' || k === 'bad' ? linkHtml(v) : esc(v)}</dd>`).join('')}</dl></div>` : ''}
       ${p.poll ? pollHtml(p) : ''}
       ${p.photoUrl ? `<img class="photo" src="${esc(p.photoUrl)}" alt="${t('photoAlt')}">` : ''}
       ${paper ? `<div class="paper"><h2>${esc(paper[0])}</h2><ul>${paper.slice(1).map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}

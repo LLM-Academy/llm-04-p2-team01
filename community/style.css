@@ -161,6 +161,8 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .translated i { width: 15px; height: 15px; }
 .translated button { flex: none; color: var(--link); }
 .post-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.link { color: var(--link); }
+.link:hover { text-decoration: underline; }
 .photo, .paper { margin-top: 12px; }
 .paper { width: 340px; max-width: 100%; padding: 26px 26px 30px; border: 1px solid #cfd9de; border-radius: 16px; background: #f3ead6; color: #46392a; }
 .paper h2 { margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid #b9a789; font-size: 18px; line-height: 26px; text-align: center; }
