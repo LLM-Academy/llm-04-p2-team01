@@ -9,6 +9,7 @@
 .cta:disabled{background:#dccfc7}
 .find button,.chips button,.btn,.top button,.name input{border-color:#d9c8bd}
 /* 홈 */
+#find .lead h2{margin-bottom:16px}
 #want{border-color:#d9c8bd}
 #want:focus{border-color:var(--blue);outline:0}
 /* 결과와 매물 */
