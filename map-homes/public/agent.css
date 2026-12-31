@@ -2,7 +2,7 @@
 :root{--text:#0f1419;--dim:#536471;--line:#e3e8eb;--link:#0b66a8;--up:#eff3f4;--bad:#b3151f}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:#fff;color:var(--text);font:500 16px/1.55 'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:#fff;color:var(--text);font:500 16px/1.55 'Be Vietnam Pro','Pretendard Variable','Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
 button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
 header a{color:var(--link);text-decoration:none;white-space:nowrap}

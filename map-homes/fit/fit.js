@@ -10,6 +10,8 @@ if (top === self) {
   if (back === 'agent') { const at = location.search + location.hash; sessionStorage.removeItem('town'); location.replace(new URL(`../agent.html${at}`, location.href)); }
   else location.replace(new URL(`../#${back}`, location.href));
 } else {
+  // 언어는 이 탭의 사이트를 따름. app.js가 다른 탭에서 쓴 언어로 바꾸지 않게 먼저 막음
+  addEventListener('storage', (e) => { if (e.key === 'gj-community.v2') e.stopImmediatePropagation(); });
   // 구글 로그인은 안쪽 틀에서 열리지 않아 전체 창에서 엶
   // back: 로그인한 뒤 돌아갈 사이트 화면
   const google = async (back) => {
@@ -239,7 +241,8 @@ if (top === self) {
     up.target = '_parent';
     // 주소에 ?가 붙어 있어도 사이트를 새로 불러오지 않게 # 뒤만 바꿈
     up.onclick = (e) => { e.preventDefault(); parent.location.hash = 'me'; };
-    up.innerHTML = `<span>${icon('back')}</span><b data-t="profile">${t('profile')}</b>`;
+    for (const [lang, name] of [['ko', '내 계정'], ['vi', 'Tài khoản'], ['en', 'Account']]) if (TEXT[lang]) TEXT[lang].siteMe = name;
+    up.innerHTML = `<span>${icon('back')}</span><b data-t="siteMe">${t('siteMe')}</b>`;
     $('shelf').before(up);
     // 후기 표의 금액은 사이트의 매물 금액과 같이 K, M으로 씀(값은 만원)
     const km = (n) => (n >= 100 ? n / 100 + 'M' : n ? n * 10 + 'K' : 0) + ' won';

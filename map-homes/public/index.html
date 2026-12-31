@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>광주 유학생 동네 추천</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&amp;family=Noto+Sans+KR:wght@500;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 색: 흰 바탕, 검은 글자, 옅은 회색 선. --link는 흰 바탕에서 잘 읽히는 진한 파랑 */
 :root{--bg:#fff;--up:#f1f4f5;--line:#e1e7ea;--text:#0f1419;--dim:#536471;--blue:#1d9bf0;--link:#0b66a8;--tint:#eaf4fb;color-scheme:light}
@@ -13,7 +14,7 @@
 [hidden]{display:none!important}
 button,select,input{font:inherit;color:inherit}
 /* 틀: 넓은 화면은 메뉴가 왼쪽, 좁은 화면은 아래 */
-body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template:"dock bar bar" auto "dock list stage" minmax(0,1fr)/84px 370px minmax(0,1fr);color:var(--text);background:var(--bg);font:500 15px/1.5 'Be Vietnam Pro','Noto Sans KR',sans-serif;word-break:keep-all}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template:"dock bar bar" auto "dock list stage" minmax(0,1fr)/84px 370px minmax(0,1fr);color:var(--text);background:var(--bg);font:500 15px/1.5 'Be Vietnam Pro','Pretendard Variable','Noto Sans KR',sans-serif;word-break:keep-all}
 /* 화면 이름은 보이지 않고 화면 읽기 프로그램에만 알려 줌 */
 h1{position:absolute;clip-path:inset(50%);margin:0}
 #back{flex:none;padding:6px 12px;white-space:nowrap;border-radius:999px;color:var(--text);font-size:14px;text-decoration:none}
@@ -87,10 +88,10 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .pin text{font-size:12px;font-weight:700;fill:#14181d;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
 .pin.on circle{fill:#d3202a}
 .pin.on text{fill:#b3151f}
-.mark{padding:3px 9px;border:2px solid #fff;border-radius:999px;background:#222b38;color:#fff;font:700 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
+.mark{padding:3px 9px;border:2px solid #fff;border-radius:999px;background:#222b38;color:#fff;font:700 12px/1.4 'Pretendard Variable','Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
 .mark.on{background:#d3202a}
 /* 매물 개수 원: 매물마다 찍지 않고 동마다 몇 개인지만. 위치는 고른 매물만(.here) */
-.cnt{display:grid;place-content:center;width:54px;height:54px;padding:0;border:2px solid #fff;border-radius:50%;background:#1d4ed8e0;color:#fff;font:800 17px/1.15 'Noto Sans KR',sans-serif;text-align:center;white-space:nowrap;box-shadow:0 1px 5px #0005;cursor:pointer}
+.cnt{display:grid;place-content:center;width:54px;height:54px;padding:0;border:2px solid #fff;border-radius:50%;background:#1d4ed8e0;color:#fff;font:800 17px/1.15 'Pretendard Variable','Noto Sans KR',sans-serif;text-align:center;white-space:nowrap;box-shadow:0 1px 5px #0005;cursor:pointer}
 .cnt:hover{background:#1e40af}
 .cnt small{display:block;font-size:10px;font-weight:600}
 .cnt.num{width:38px;height:38px;font-size:15px}
@@ -119,7 +120,7 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 #sheet dl,.b dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0}
 #sheet dt,.b dt{color:var(--dim);max-width:120px}
 #sheet dd,.b dd{margin:0}
-.plan{display:block;width:100%;margin-top:8px;font:600 11px 'Noto Sans KR',sans-serif;fill:#38454f}
+.plan{display:block;width:100%;margin-top:8px;font:600 11px 'Pretendard Variable','Noto Sans KR',sans-serif;fill:#38454f}
 html:lang(vi) .plan text{font-size:10px}
 #cheap .lived{color:var(--link,#0b66a8);font-weight:700}
 #sheet .lived{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
@@ -166,7 +167,7 @@ body[data-pane=map][data-wing="0"] #stage{grid-column:2/-1}
 #stage:has(#sheet:not([hidden])) #msg{left:36px}
 }
 /* 지도에서 고른 매물의 위치 */
-.here{position:relative;margin-bottom:9px;padding:6px 13px;border:2px solid #fff;border-radius:999px;background:#d3202a;color:#fff;font:800 14px/1.3 'Noto Sans KR',sans-serif;white-space:nowrap;box-shadow:0 2px 8px #0006;pointer-events:none}
+.here{position:relative;margin-bottom:9px;padding:6px 13px;border:2px solid #fff;border-radius:999px;background:#d3202a;color:#fff;font:800 14px/1.3 'Pretendard Variable','Noto Sans KR',sans-serif;white-space:nowrap;box-shadow:0 2px 8px #0006;pointer-events:none}
 .here.tap{pointer-events:auto;cursor:pointer}
 .here.off{margin:0}
 .here.off::after{display:none}
@@ -222,7 +223,7 @@ body[data-pane=list] #cheap .area :is(b,small){display:inline;margin-right:6px}
 .shop .flag{position:absolute;inset:0}
 .shop .face{position:relative;display:grid;place-content:center;width:100%;height:100%;border-radius:50%;background:#18181b;color:#fff;box-shadow:0 0 0 1px #fff,0 1px 3px #0005;overflow:hidden}
 .shop .ico{width:12px;height:12px;stroke-width:2.6}
-.shop .name{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);width:max-content;max-width:96px;text-wrap:balance;font:700 11px/1.25 'Noto Sans KR',sans-serif;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.shop .name{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);width:max-content;max-width:96px;text-wrap:balance;font:700 11px/1.25 'Pretendard Variable','Noto Sans KR',sans-serif;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
 .shop.key{width:22px;height:22px}
 .shop.key .ico{width:14px;height:14px}
 .shop.key .face{box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #18181b,0 1px 5px #0007}
@@ -250,7 +251,7 @@ body[data-pane=list] #cheap .area :is(b,small){display:inline;margin-right:6px}
 .flag{display:block;width:100%;height:100%}
 .card .flag{display:inline-block;width:24px;height:16px;margin-right:6px;border-radius:2px;outline:1px solid #0002;vertical-align:-2px}
 .ico{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.card{position:relative;margin-bottom:14px;padding:9px 32px 9px 12px;width:max-content;max-width:260px;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text);box-shadow:0 2px 10px #0003;font:500 13px/1.5 'Noto Sans KR',sans-serif;white-space:normal}
+.card{position:relative;margin-bottom:14px;padding:9px 32px 9px 12px;width:max-content;max-width:260px;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text);box-shadow:0 2px 10px #0003;font:500 13px/1.5 'Pretendard Variable','Noto Sans KR',sans-serif;white-space:normal}
 .card b{display:block;font-size:14px}
 .card a{color:var(--link)}
 .card p{margin:4px 0;padding:5px 8px;border-radius:8px;background:#fff3d1}
@@ -333,6 +334,8 @@ aside{border:0}
 <link rel="stylesheet" href="inquiry.css">
 <link rel="stylesheet" href="contract.css">
 <link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="ourzip.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body data-pane="list">
 <dialog id="start" aria-labelledby="sh"><h2 id="sh">어느 나라에서 오셨습니까?</h2><p>고른 나라에 맞춰 화면 언어와 식당, 식료품점을 보여 드립니다.</p><div></div></dialog>
@@ -340,15 +343,16 @@ aside{border:0}
 <nav id="dock" aria-label="메뉴"></nav>
 <section id="find" aria-label="검색">
 <a id="back" href="#" aria-label="새 검색" hidden>← <span>새 검색</span></a>
-<div class="lead"><h2>어떤 방을 찾으십니까?</h2><p>편한 말로 적으면 AI가 맞는 매물을 보여 드립니다. 집 구하기나 광주 생활도 물어보세요.</p></div>
+<div id="logo" role="img" aria-label="OurZip 아워집"></div>
+<div class="lead"><h2>광주 생활, 뭐든 물어보세요</h2><p hidden></p></div>
 <form id="seek"><textarea id="want" rows="1" autocomplete="off" maxlength="300" enterkeyhint="search" aria-label="찾는 방"></textarea><div id="ghost" aria-hidden="true"></div><button aria-label="찾기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><svg class="ln put" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 18 7 7M7 15V7h8"/></svg></button></form>
 <div id="mine"></div><div class="lead" id="bypost"></div><div class="lead" id="recent"></div>
 </section>
-<section class="page" id="me" aria-label="프로필" hidden></section>
+<section class="page" id="me" aria-label="내 계정" hidden></section>
 <section class="page" id="watch" aria-label="매물" hidden></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
 <div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
-<div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div><small>원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있습니다. 여러 개 고를 수 있습니다.</small></div>
+<div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div><p class="tip">원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있습니다.</p></div>
 <div class="two"><div class="find slide" id="fee" hidden><label for="fr">월세</label><input id="fr" type="range" min="30" max="100" step="5" value="100"><output for="fr"></output></div>
 <div class="find slide" id="dep" hidden><label for="dr">보증금</label><input id="dr" type="range" min="100" max="3000" step="100" value="3000"><output for="dr"></output></div></div>
 <div id="more"></div><button class="cta" id="done"></button>
@@ -736,17 +740,11 @@ const PAGES=[
   ['map',tr('지도'),'<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/>'],
   ['community',tr('커뮤니티'),'<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/>'],
   ['alerts',tr('알림'),'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/>'],
-  ['me',tr('프로필'),'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>']
+  ['me',tr('내 계정'),'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>']
 ];
 $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}"><span class="main">${i}</span><span>${name}</span></a>`}).join('');
 // 커뮤니티나 알림에서 메뉴를 다시 누르면 그 첫 화면으로
 [2,3].forEach(i=>$('#dock').children[i].onclick=()=>{if(document.body.dataset.page===PAGES[i][0])$('#town').contentWindow.showTown?.(PAGES[i][0],'',true)});
-// 로그인하지 않았으면(닉네임만 정한 사람 포함) 프로필 자리에 '로그인'이라고 적음
-function door(){
-  PAGES[4][1]=tr(signedIn()?'프로필':'로그인');$('#dock').children[4].lastChild.textContent=PAGES[4][1];
-  if(document.body.dataset.page==='me')$('#title').textContent=PAGES[4][1];
-}
-addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))door()});
 // 메뉴의 '알림'에 안 읽은 알림 수를 적음. 커뮤니티 화면(fit.js)이 알려 줌
 window.showUnread=n=>{
   const a=$('#dock').children[3];let c=a.querySelector('.unread');
@@ -775,7 +773,7 @@ let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것
 // 지금 화면에 맞는 메뉴와 제목을 표시
 function dock(){
   const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'||P==='rooms'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
-  $('#title').textContent=p[1];door();if($('#town'))$('#town').title=p[1];
+  $('#title').textContent=p[1];if($('#town'))$('#town').title=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   // 다른 화면에서 검색을 누르면 보던 결과로, 결과에서 누르면 새 검색으로
   $('#dock').firstChild.href=(window.sought||window.asking?.())&&(P!=='start'&&!done)?'#list':'#';$('#back').hidden=!done;
