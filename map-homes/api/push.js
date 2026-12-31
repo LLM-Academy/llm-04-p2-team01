@@ -6,7 +6,7 @@ const num = (v) => v === null || (Number.isFinite(v) && v >= 0 && v <= 1e5), wor
 const val = (v) => v === true || (typeof v === 'number' && num(v)) || word(v);
 // 아는 모양의 조건만 골라 담음
 function clean(L) {
-  if (!Array.isArray(L) || L.length > 5) throw new Stop(400, 'list');
+  if (!Array.isArray(L) || L.length > 10) throw new Stop(400, 'list');
   return L.map((w) => {
     if (!w || !word(w.u) || ![w.fee, w.dep, w.limit].every(num) || !Array.isArray(w.forms) || w.forms.length > 4 || !w.forms.every((f) => word(f, 5))
       || !Array.isArray(w.extra) || w.extra.length > 60 || !w.extra.every((x) => Array.isArray(x) && x.length === 2 && word(x[0], 20) && val(x[1]))) throw new Stop(400, 'list');
@@ -14,7 +14,7 @@ function clean(L) {
   });
 }
 function saved(L = []) {
-  if (!Array.isArray(L) || L.length > 30 || !L.every((f) => f && Number.isInteger(f.id) && [f.rent, f.dep, f.fee].every((v) => v !== null && num(v)) && word(f.name, 80))) throw new Stop(400, 'favs');
+  if (!Array.isArray(L) || L.length > 60 || !L.every((f) => f && Number.isInteger(f.id) && [f.rent, f.dep, f.fee].every((v) => v !== null && num(v)) && word(f.name, 80))) throw new Stop(400, 'favs');
   return L.map(({ id, rent, dep, fee, name }) => ({ id, rent, dep, fee, name }));
 }
 async function go(req) {

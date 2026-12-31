@@ -1,4 +1,4 @@
-// 개인정보 수집·이용 동의. 구글로 로그인하기 전에 한 번 묻고, 로그인하면 동의한 때를 데이터베이스(supabase/agent.sql의 consents)에 남김
+// 개인정보 수집·이용 동의. 회원 가입할 때 구글 계정을 연결하기 전에 묻고(welcome.js), 연결되면 동의한 때를 데이터베이스(supabase/agent.sql의 consents)에 남김
 // 처리방침 전문은 privacy.html. 내용을 바꾸면 VER를 올림(모두에게 다시 물음)
 'use strict';
 {
@@ -32,28 +32,42 @@ function agreeText(kind,l='ko'){
   const d=el('dl','','agree-list'),a=el('a',T[l].more,'agree-more');({agent:AGENT,owner:OWNER}[kind]||T[l].user).forEach(([k,v])=>d.append(el('dt',k),el('dd',v)));
   a.href=`privacy.html?lang=${l}`;a.target='_blank';return[el('b',kind!=='user'?'개인정보 수집·이용 동의':''),d,a].filter(e=>e.textContent);
 }
-// 동의했으면 true. 이 브라우저에서 이미 동의했으면 다시 묻지 않음(force: 그래도 물음)
+// 동의서를 보여 주고, 동의했으면 true. kind: 가입할 역할(user, agent, owner). 중개사와 집주인은 가입 서류의 동의까지 한 번에 받음
 let asking=null;
-function agree(force){
-  if(!force&&read(localStorage,'gj-agree')===POLICY.ver)return Promise.resolve(true);
+function agree(kind='user'){
   return asking??=new Promise(done=>{
-    const l=now(),t=T[l],D=el('dialog'),h=el('h2',t.title),lab=el('label'),box=el('input'),row=el('div','','row'),yes=el('button',t.yes,'yes'),no=el('button',t.no);
-    D.id='agree';D.lang=l;h.id='agreeh';D.setAttribute('aria-labelledby','agreeh');box.type='checkbox';yes.type=no.type='button';yes.disabled=true;box.onchange=()=>{yes.disabled=!box.checked};
-    lab.append(box,el('span',t.tick));row.append(no,yes);D.append(h,...agreeText('user',l),lab,row);let ok=false;
-    yes.onclick=()=>{ok=true;write(localStorage,'gj-agree');write(sessionStorage,'gj-agreed');D.close()};no.onclick=()=>D.close();
+    const own=kind!=='user',l=own?'ko':now(),t=T[l],D=el('dialog'),h=el('h2',t.title),row=el('div','','row'),yes=el('button',t.yes,'yes'),no=el('button',t.no),ticks=[];
+    const tick=text=>{const lab=el('label'),box=el('input');box.type='checkbox';box.onchange=()=>{yes.disabled=!ticks.every(b=>b.checked)};ticks.push(box);lab.append(box,el('span',text));return lab};
+    D.id='agree';D.lang=l;h.id='agreeh';D.setAttribute('aria-labelledby','agreeh');yes.type=no.type='button';yes.disabled=true;
+    row.append(no,yes);D.append(h,...agreeText('user',l),tick(t.tick));
+    if(own)D.append(el('h3',kind==='owner'?'집주인 가입 서류':'공인중개사 가입 서류'),...agreeText(kind).slice(1),tick('[필수] 가입 서류의 수집·이용에 동의해요.'));
+    D.append(row);let ok=false;
+    yes.onclick=()=>{ok=true;write(sessionStorage,'gj-agreed');try{sessionStorage['gj-agreed-as']=kind}catch{}D.close()};no.onclick=()=>D.close();
     D.onclose=()=>{D.remove();asking=null;done(ok)};document.body.append(D);D.showModal();D.scrollTop=0;
   });
 }
+// 가입 서류의 동의를 방금 받은 역할(agent.js가 신청서에서 다시 묻지 않게)
+const agreedAs=()=>read(sessionStorage,'gj-agreed-as')||'';
 // 동의한 때를 남김. 이미 있으면 그대로 둠
 async function agreed(db,kind){const{error}=await db.from('consents').upsert({kind,ver:POLICY.ver},{onConflict:'user_id,kind,ver',ignoreDuplicates:true});if(error)throw error}
 // 로그인한 사람의 동의가 남아 있는지 보고, 없으면 남김. 이 계정으로 동의한 적이 없으면 물음. 거절하면 false
+// 가입하지 않고 '로그인하기'를 눌러 방금 생긴 계정이면 역할부터 고르게 하고(welcome.js의 newcomer), 거절하면 그 계정을 바로 지움
 let checked='';
-async function keepAgree(db,id){
-  if(checked===id)return true;
-  const{data,error}=await db.from('consents').select('ver').eq('kind','user').eq('ver',POLICY.ver);
+async function keepAgree(db,user){
+  if(checked===user.id)return true;
+  const{data,error}=await Promise.race([db.from('consents').select('ver').eq('kind','user').eq('ver',POLICY.ver),new Promise(r=>setTimeout(r,8000,{error:true}))]);
   if(error)return true; // 표가 아직 없거나 연결이 끊김. 다음에 다시 봄
-  if(!data.length){if(read(sessionStorage,'gj-agreed')!==POLICY.ver&&!await agree(true))return false;try{await agreed(db,'user')}catch{return true}}
-  checked=id;write(localStorage,'gj-agree');try{sessionStorage.removeItem('gj-agreed')}catch{}return true;
+  const fresh=Date.now()-Date.parse(user.created_at)<6e5;let came=false;
+  if(!data.length){
+    if(read(sessionStorage,'gj-agreed')!==POLICY.ver){
+      came=fresh&&!!window.newcomer;
+      if(!await(came?newcomer():agree())){if(fresh)try{await db.rpc('leave_account')}catch{}return false}
+    }
+    try{await agreed(db,'user')}catch{return true}
+  }
+  checked=user.id;try{sessionStorage.removeItem('gj-agreed')}catch{}
+  if(came)window.arrive?.();
+  return true;
 }
-Object.assign(window,{POLICY,agree,agreeText,agreed,keepAgree});
+Object.assign(window,{POLICY,agree,agreeText,agreed,agreedAs,keepAgree});
 }

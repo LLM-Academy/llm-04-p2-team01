@@ -9,14 +9,23 @@ const el=(tag,p={},...kids)=>{const{data,...rest}=p,e=Object.assign(document.cre
 const button=(cls,text,fn)=>el('button',{type:'button',className:cls,textContent:text,onclick:fn});
 const won=n=>Number(n).toLocaleString()+'만원',today=()=>new Date(Date.now()+324e5).toISOString().slice(0,10); // 한국 날짜
 const status=()=>{const p=el('p',{className:'msg'});p.setAttribute('role','status');return p};
-let me=null,mail='',agent=null,dirty=false;
+let me=null,mail='',user=null,agent=null,dirty=false;
 // 가입할 역할. 로그인하고 돌아와도 남게 적어 둠
+const goNew=location.hash==='#new'; // 프로필의 '매물 등록'으로 옴
 let as='';try{if(/^#(agent|owner)$/.test(location.hash))sessionStorage['gj-as']=location.hash.slice(1);as=sessionStorage['gj-as']||''}catch{}
 const setAs=v=>{as=v;try{sessionStorage['gj-as']=v}catch{}};
 const mineOwn=()=>agent?.role==='owner';
 addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
 app.addEventListener('input',e=>e.target.removeAttribute('aria-invalid')); // 고친 칸의 빨간 테두리를 없앰
 const page=(...k)=>{dirty=false;app.replaceChildren(...k.flat().filter(Boolean));scrollTo(0,0)};
+// 내 매물에서 연 화면(매물 올리기, 엑셀, 정보 고치기). 브라우저의 뒤로 가기와 맨 위 단추로 내 매물로 돌아감. inner: 열려 있으면 나갈 때 묻는 말
+const nav=document.querySelector('header a');let inner='';
+const topTo=()=>{nav.href=agent?'./#me':'./';nav.textContent=inner?'‹ 내 매물':agent?'‹ 프로필':'‹ 처음으로'};
+const enter=(say='적은 내용을 버리고 나갈까요?')=>{if(!inner)history.pushState({inner:1},'');inner=say;topTo()};
+const leaveAs=say=>{if(app.hasAttribute('data-busy')||dirty&&!confirm(say))return false;dirty=false;home().catch(()=>location.reload());return true};
+const leave=()=>leaveAs(inner);
+nav.addEventListener('click',e=>{if(inner){e.preventDefault();leave()}});
+addEventListener('popstate',()=>{if(!inner)return;const say=inner;inner='';if(!leaveAs(say)){history.pushState({inner:1},'');inner=say}});
 const ask=async q=>{const{data,error}=await q;if(error)throw error;return data};
 // 오류를 사람 말로
 const why=e=>{const m=`${e?.code||''} ${e?.message||''}`;
@@ -50,12 +59,12 @@ function check(f,msg){
 
 // ---- 1. 로그인 ----
 function login(){
-  const msg=status(),b=button('cta','Google로 로그인',async()=>{
-    if(!await agree())return;b.disabled=true;sessionStorage.townBack='agent'; // 로그인한 뒤 community/ 주소를 거쳐 이 화면으로 돌아옴(fit/fit.js)
+  const msg=status(),b=button('cta line','로그인하기',async()=>{
+    try{['gj-as','gj-agreed','gj-agreed-as'].forEach(k=>sessionStorage.removeItem(k))}catch{}b.disabled=true;sessionStorage.townBack='agent'; // 로그인한 뒤 community/ 주소를 거쳐 이 화면으로 돌아옴(fit/fit.js)
     const{error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('community/',location.href).href,queryParams:{prompt:'select_account'}}});
     if(error){b.disabled=false;msg.textContent='로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.'}
   });
-  page(el('h2',{textContent:'외국인 유학생에게 매물을 보여 주세요'}),el('p',{textContent:'공인중개사와 집주인이 가입할 수 있어요. 처음이면 로그인한 뒤 공인중개사는 사업자등록증과 중개사무소 등록증, 집주인은 등기 서류를 내 주세요. 확인하고 나서 매물 올리기를 열어 드려요. 돈은 받지 않아요.'}),b,msg);
+  page(el('h2',{textContent:'외국인 유학생에게 매물을 보여 주세요'}),el('p',{textContent:'공인중개사와 집주인이 가입할 수 있어요. 처음이면 회원 가입을 눌러 주세요. 공인중개사는 사업자등록증과 중개사무소 등록증, 집주인은 등기 서류를 내 주세요. 확인하고 나서 매물 올리기를 열어 드려요. 돈은 받지 않아요.'}),button('cta','회원 가입하기',()=>{try{sessionStorage['gj-join']=1}catch{}location.href='./'}),b,msg);
 }
 
 // ---- 2. 중개사 가입과 중개사무소 정보 ----
@@ -74,7 +83,7 @@ function paper(name,key,help='사진이나 PDF.'){
   o.need=()=>{msg.textContent=name+'을 올려 주세요.';pick.focus()};
   o.node=el('div',{className:'f wide'},el('span',{textContent:name}),el('span',{className:'file'},el('span',{className:'btn',textContent:'파일 고르기'}),pick),now,el('small',{textContent:help+' 가입을 확인하는 데만 쓰고 사이트에 공개하지 않아요.'}),msg);return o;
 }
-const joinRow=other=>el('div',{className:'row'},agent?button('btn','취소',home):[button('btn',other==='owner'?'집주인으로 가입하기':'공인중개사로 가입하기',()=>{setAs(other);join()}),button('btn','로그아웃',logout)]);
+const joinRow=other=>el('div',{className:'row'},agent?button('btn','취소',leave):[button('btn',other==='owner'?'집주인으로 가입하기':'공인중개사로 가입하기',()=>{setAs(other);join()}),button('btn','로그아웃',logout)]);
 // 서류를 올리고 가입 정보를 적음
 async function register(row,papers,role){
   const sent=[];let saved=false;papers.forEach(p=>{row[p.key]=p.was});
@@ -99,7 +108,7 @@ function owner(){
     field('전화번호',text('tel',a.tel,14,{required:true,type:'tel',autocomplete:'tel',pattern:'0[0-9]{1,3}-?[0-9]{3,4}-?[0-9]{4}',placeholder:'예: 010-1234-5678'}),'본인인지 확인할 때만 써요.',1),
     P.node,papers[0].node),
     el('p',{className:'dim',textContent:'이름과 전화번호는 사이트에 공개하지 않아요. 유학생의 문의는 메시지로 와요. 이 주소의 방만 올릴 수 있어요.'+(agent?.approved?' 전화번호가 아닌 것을 바꾸면 다시 확인받는 동안 매물이 사이트에서 빠져요.':'')}),
-    agent?null:el('div',{className:'card'},...agreeText('owner'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','이 집의 소유자이고, 적은 정보가 등기와 같아요.',false,true),go,joinRow('agent'),msg);
+    agent||agreedAs()==='owner'?null:el('div',{className:'card'},...agreeText('owner'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','이 집의 소유자이고, 적은 정보가 등기와 같아요.',false,true),go,joinRow('agent'),msg);
   f.oninput=()=>{dirty=true};
   f.onsubmit=async e=>{
     e.preventDefault();f.querySelectorAll('input[type=text],input[type=tel]').forEach(i=>i.value=i.value.trim());msg.textContent='';if(!check(f,msg))return;if(!P.spot)return P.need();const lack=papers.find(p=>!p.blob&&!p.was);if(lack)return lack.need();
@@ -117,7 +126,7 @@ function office(){
     field('사무소 주소',text('addr',a.addr,100,{required:true,minLength:5}),'',1),
     field('사무소 전화번호',text('tel',a.tel,14,{required:true,type:'tel',autocomplete:'tel',pattern:'0[0-9]{1,3}-?[0-9]{3,4}-?[0-9]{4}',placeholder:'예: 062-123-4567'}),'구청에 신고한 번호. 유학생이 이 번호로 연락해요.',1)),
     el('p',{className:'dim',textContent:'중개사무소 이름, 대표 이름, 등록번호, 주소, 전화번호는 매물 화면에 공개돼요.'+(agent?.approved?' 전화번호가 아닌 것을 바꾸면 다시 확인받는 동안 매물이 사이트에서 빠져요.':'')}),
-    agent?null:el('div',{className:'card'},...agreeText('agent'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','개업공인중개사이고, 적은 정보가 등록증과 같아요.',false,true),go,joinRow('owner'),msg);
+    agent||agreedAs()==='agent'?null:el('div',{className:'card'},...agreeText('agent'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','개업공인중개사이고, 적은 정보가 등록증과 같아요.',false,true),go,joinRow('owner'),msg);
   // 숫자가 모자라거나 틀린 번호면 알려 줌
   const seeBiz=()=>biz.setCustomValidity(!biz.value.trim()||bizOK(biz.value.replace(/[\s-]/g,''))?'':'번호를 다시 확인해 주세요.');
   f.oninput=()=>{dirty=true;seeBiz()};seeBiz();
@@ -134,7 +143,8 @@ const urlOf=p=>box.getPublicUrl(p).data.publicUrl;
 async function home(){
   const L=agent.approved?await ask(db.from('listings').select().order('id',{ascending:false})):[];
   const info=el('div',{className:'card'},el('span',{className:'tag'+(agent.approved?'':' wait'),textContent:agent.approved?'승인됨':'확인 중'}),el('b',{textContent:mineOwn()?`집주인 ${agent.boss}`:agent.office}),el('p',{className:'dim',textContent:mineOwn()?`${agent.addr} · ${agent.tel}`:`대표 ${agent.boss} · 등록번호 ${agent.reg_no} · ${agent.tel}`}),
-    agent.approved?null:el('p',{textContent:`운영자가 ${mineOwn()?'등기 서류':'사업자등록증과 중개사무소 등록증'}를 확인하고 있어요. 승인되면 이 화면에서 매물을 올릴 수 있어요.`.replace('등록증를','등록증을')}),el('div',{className:'row'},button('btn','정보 고치기',join),button('btn','로그아웃',logout)));
+    agent.approved?null:el('p',{textContent:`운영자가 ${mineOwn()?'등기 서류':'사업자등록증과 중개사무소 등록증'}를 확인하고 있어요. 승인되면 이 화면에서 매물을 올릴 수 있어요.`.replace('등록증를','등록증을')}),el('div',{className:'row'},button('btn','정보 고치기',()=>{enter();join()}),button('btn','로그아웃',logout)));
+  if(inner){inner='';history.back()}topTo();
   if(!agent.approved)return page(info);
   page(info,button('cta','매물 올리기',()=>form()),mineOwn()?null:button('cta line','엑셀로 여러 매물 한 번에 올리기',()=>bulk(L)),button('cta line','받은 문의 보기',()=>{try{sessionStorage['gj-inbox']=1}catch{}location.href='./#alerts'}),el('h2',{textContent:`내 매물 ${L.length}개`,style:'margin-top:30px'}),L.length?el('p',{className:'dim',textContent:'올리거나 고친 내용은 1~2분 뒤 사이트에 나와요. 거래가 끝나면 바로 내려 주세요.'}):el('p',{className:'dim',textContent:'아직 올린 매물이 없어요.'}),L.map(item));
 }
@@ -244,7 +254,7 @@ function form(h){
     sec('계약',field('입주 가능한 날',move,'비우면 바로 입주'),field('최소 계약 기간',select('stay',STAY,v.stay??12)),picks('조건','has',DEAL,has),
       el('div',{className:'wide'},tick('foreign','외국인이 계약할 수 있어요 (필수)',h,true),tick('report','외국인이 이 주소로 전입신고·체류지 신고를 할 수 있어요 (필수)',h,true))),
     el('section',{},el('h3',{textContent:'사진'}),pic.node),
-    go,el('div',{className:'row'},button('btn','취소',()=>{if(!dirty||confirm('적은 내용을 버리고 나갈까요?'))home()})),msg);
+    go,el('div',{className:'row'},button('btn','취소',leave)),msg);
   const sync=()=>{note.required=+fee.value>=10;floor.max=top.value||60;kit.hidden=+rooms.value>1};
   f.oninput=()=>{dirty=true;sync()};sync();
   // 빌라, 아파트, 오피스텔은 광고에 지번을 적어야 해서 단독·다가구만 숨길 수 있음
@@ -262,7 +272,7 @@ function form(h){
     try{await save(row,pic.L,h,t=>{msg.textContent=t});await home()}
     catch(x){msg.classList.remove('ok');msg.textContent=why(x);go.disabled=false}
   };
-  page(el('h2',{textContent:h?'매물 고치기':'매물 올리기'}),f);
+  enter();page(el('h2',{textContent:h?'매물 고치기':'매물 올리기'}),f);
 }
 
 // ---- 7. 엑셀로 여러 매물 올리기 ----
@@ -401,29 +411,30 @@ function bulk(mine){
   }
   const form1=el('a',{className:'btn',href:'listing-form.xlsx',download:'매물_올리기_양식.xlsx',textContent:'양식 내려받기'}),folder=matchMedia('(pointer:fine)').matches&&'webkitdirectory'in HTMLInputElement.prototype;
   const step=(t,d,...k)=>el('section',{className:'step'},el('h3',{textContent:t}),el('p',{className:'dim',textContent:d}),el('div',{className:'row'},k));
-  page(el('h2',{textContent:'엑셀로 여러 매물 올리기'}),
+  enter('아직 올리지 않은 매물이 있어요. 나갈까요?');page(el('h2',{textContent:'엑셀로 여러 매물 올리기'}),
     step('1. 양식에 적기','한 줄에 매물 하나, 한 번에 50개까지 적어요. 같은 건물은 윗줄을 복사해서 층과 월세만 바꾸면 돼요.',form1),
     step('2. 채운 엑셀 고르기','주소를 자동으로 찾고, 빠지거나 틀린 칸을 알려 드려요.',file('엑셀 고르기','채운 엑셀 고르기',{accept:'.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},F=>book(F[0]))),msg,
     step('3. 사진 고르기','매물번호로 짝지어요. 1번 매물 사진은 "1" 폴더에 넣거나 파일 이름을 1-1.jpg, 1-2.jpg로 바꿔 주세요. 매물마다 1~10장이고 첫 사진이 대표예요.',folder?file('폴더 고르기','사진 폴더 고르기',{webkitdirectory:true},take):null,file(folder?'파일·ZIP 고르기':'사진·ZIP 고르기','사진이나 ZIP 고르기',{multiple:true,accept:'image/*,.zip'},take)),pmsg,
-    sum,list,go,el('div',{className:'row'},button('btn','내 매물로 돌아가기',()=>{if(!busy&&(!dirty||confirm('아직 올리지 않은 매물이 있어요. 나갈까요?')))home()})));
+    sum,list,go,el('div',{className:'row'},button('btn','내 매물로 돌아가기',leave)));
   count();
 }
 
 // ---- 시작 ----
+let opened=0;
 async function load(){
-  if(!await keepAgree(db,me))return logout();
+  if(!await keepAgree(db,user))return logout();
   agent=(await ask(db.from('agents').select().eq('id',me)))[0]||null;
   // 이 브라우저에서 매물을 올리는 계정(중개사, 집주인)임을 적어 둠. 사이트가 한국어로 열리고 대학교를 묻지 않음(index.html의 broker). 권한은 데이터베이스가 따로 봄
   try{if(agent){localStorage['gj-agent']=me;localStorage['gj-start']='done'}else localStorage.removeItem('gj-agent')}catch{}
-  const back=document.querySelector('header a');back.href=agent?'./#me':'./';back.textContent=agent?'‹ 프로필':'‹ 처음으로';
-  return agent?home():join();
+  topTo();
+  return agent?goNew&&agent.approved&&!opened++?form():home():join();
 }
 (async()=>{
   try{
     const{data}=await db.auth.getSession(),u=data.session?.user;
     if(location.search||location.hash)history.replaceState(null,'','agent.html');
     if(!u||u.is_anonymous||!u.app_metadata?.providers?.includes('google'))return login();
-    me=u.id;mail=u.email||'';await load();
+    user=u;me=u.id;mail=u.email||'';await load();
   }catch(e){page(el('p',{textContent:/PGRST205|42P01/.test(e?.code)?why(e):'불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'}),button('btn','다시 열기',()=>location.reload()))}
 })();
 }

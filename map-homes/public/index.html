@@ -715,10 +715,15 @@ function chains(L){
 }
 let nation=null;try{if(!broker)nation=NATIONS.find(n=>n.id===localStorage.nation)||null}catch{}
 const shops=()=>{const own=(nation||NATIONS.at(-1)).shops;own.forEach(k=>{k.first=true});return[...own,...COMMON]};
+// 나라를 정함. 화면 언어도 그 나라에 맞춤(keep: 언어를 직접 골라 두었으면 그대로)
+function setNation(n,keep){
+  nation=n;let ok,own='';try{localStorage.nation=n.id;if(keep)own=localStorage['gj-lang']||'';else localStorage.removeItem('gj-lang');ok=1}catch{}
+  if(ok&&(own||langOf(n.id))!==lang)return reopen();start();later('nation');cheap();window.myBox?.();
+}
 function start(){
   const S=$('#start');
   S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.disabled=!usable(n.lang);b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${b.disabled?tr('준비 중'):(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
-    b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;localStorage.removeItem('gj-lang');ok=1}catch{}S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();later('nation');cheap();window.myBox?.()};return b}));
+    b.onclick=()=>{S.close();setNation(n)};return b}));
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
 }
 start();cheap();
@@ -1236,6 +1241,7 @@ route(); // 지도 화면에서 언어를 바꿔 다시 열면 바로 loadMap을
 <script src="contract.js"></script>
 <script src="attach.js"></script>
 <script src="match.js"></script>
+<script src="my-homes.js"></script>
 <script src="fav.js"></script>
 <script src="alert.js"></script>
 <script src="welcome.js" onerror="document.documentElement.className=''"></script>

@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
       [news, fav].filter((r, i) => r !== 'none' || !i && fav === 'none').forEach((r) => count[r]++);
       if (news === 'gone' || fav === 'gone') return table('DELETE', key);
       if (test) return;
-      if (news !== 'fail' && H.ids.some((id) => !known.has(id))) save.known = H.ids;
+      if (news !== 'fail' && H.ids.some((id) => !known.has(id))) save.known = H.ok ? H.ids : [...new Set([...H.ids, ...row.known.filter((id) => id >= 1e5)])];
       if (fav === 'ok') save.favs = F.now;
       if (Object.keys(save).length) await table('PATCH', key, save);
     };
