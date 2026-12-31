@@ -204,6 +204,9 @@ if (top === self) {
   window.chats = { list: own(() => server.chats()), add: own((id, turn) => server.addTurn(id, turn)), pin: own((id, on) => server.pinChat(id, on)), remove: own((id) => server.removeChat(id)) };
   // 최근 검색(사이트의 seeks.js). 본인 것만 읽고 쓸 수 있는 표(supabase/search.sql)
   const seeks = () => db.from('search_sessions');
+  // 찜한 매물과 매물 알림(사이트의 my-homes.js). 본인 것만 읽고 쓸 수 있는 표(supabase/push.sql)
+  const homes = () => db.from('my_homes');
+  window.homes = { list: own(() => ask(homes().select('kind,key,data'))), put: own((rows) => ask(homes().upsert(rows, { onConflict: 'user_id,kind,key' }))), remove: own((kind, key) => ask(homes().delete().eq('kind', kind).eq('key', key))) };
   window.seeks = { list: own(() => ask(seeks().select('q,data').order('saved_at', { ascending: false }))), put: own((q, data) => ask(seeks().upsert({ q, data }, { onConflict: 'user_id,q' }))), remove: own((q) => ask(seeks().delete().eq('q', q))) };
   // 찾은 글로 가기: 원래 채팅 칸의 글 버튼을 누른 것과 같게
   window.openTown = (id) => {

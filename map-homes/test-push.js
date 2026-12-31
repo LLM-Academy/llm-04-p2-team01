@@ -25,8 +25,10 @@ function open(ph, b) { // 휴대폰 쪽 풀기
   return JSON.parse(Buffer.concat([d.update(b.subarray(86, -16)), d.final()]).subarray(0, -1));
 }
 const reply = (s, b = '') => new Response(s === 204 ? null : b, { status: s });
+let posted = []; // 중개사와 집주인이 올린 매물. null이면 읽지 못함
 globalThis.fetch = async (url, o = {}) => {
   const u = new URL(url);
+  if (u.host === 'site.test' && u.pathname === '/api/listed') return posted === null ? reply(500) : reply(200, `window.LISTED=${JSON.stringify(posted)};window.LISTED_OK=true;`);
   if (u.host === 'site.test') { const f = `${__dirname}/public${u.pathname}`; return fs.existsSync(f) ? reply(200, fs.readFileSync(f, 'utf8')) : u.pathname.endsWith('commute.js') ? reply(200, 'window.COMMUTE={}') : reply(404); }
   if (u.host === 'db.test') {
     assert.equal(o.headers.apikey, 'test');
@@ -62,7 +64,7 @@ const cond = (o) => ({ u: '전남대학교', fee: null, dep: null, limit: null, 
   await on('man', { list: [cond({})], known: all.filter((i) => i !== women[0]) });
   const ok = { sub: phones.new.sub, lang: 'ko', known: all, list: [bed] };
   assert.equal((await post(ok, 'https://evil.com')).status, 403);
-  for (const bad of [{ list: [] }, { list: Array(6).fill(bed) }, { list: [{ ...bed, fee: 'x' }] }, { list: [{ ...bed, extra: [['bed', { a: 1 }]] }] }, { known: ['1'] }, { sub: { ...ok.sub, endpoint: 'https://evil.com/a' } }, { sub: {} }]) assert.equal((await post({ ...ok, ...bad })).status, 400, JSON.stringify(bad));
+  for (const bad of [{ list: [] }, { list: Array(11).fill(bed) }, { list: [{ ...bed, fee: 'x' }] }, { list: [{ ...bed, extra: [['bed', { a: 1 }]] }] }, { known: ['1'] }, { sub: { ...ok.sub, endpoint: 'https://evil.com/a' } }, { sub: {} }]) assert.equal((await post({ ...ok, ...bad })).status, 400, JSON.stringify(bad));
   // 보내기
   assert.equal((await run({}, 'wrong')).status, 401); assert.equal(got.length, 0);
   status.gone = 410; status.down = 500;
@@ -94,7 +96,15 @@ const cond = (o) => ({ u: '전남대학교', fee: null, dep: null, limit: null, 
   const id = box.HOMES[6].id;
   await run({ test: String(id), kind: 'price' }); await run({ test: String(id), kind: 'gone' }); assert.deepEqual(got.map((g) => [g[0], /내렸어요|내려갔어요/.exec(g[1].title)[0]]), [['f-same', '내렸어요'], ['f-same', '내려갔어요']]);
   got.length = 0; await run(); assert.equal(got.length, 0); assert.equal((await run({ kind: 'gone' })).status, 400);
-  for (const bad of [{ favs: [{ id: 1 }] }, { favs: Array(31).fill(saved(0)) }, { favs: [{ ...saved(0), name: 'x'.repeat(81) }] }, { list: [], favs: [] }]) assert.equal((await post({ ...ok, ...bad })).status, 400, JSON.stringify(bad).slice(0, 80));
+  for (const bad of [{ favs: [{ id: 1 }] }, { favs: Array(61).fill(saved(0)) }, { favs: [{ ...saved(0), name: 'x'.repeat(81) }] }, { list: [], favs: [] }]) assert.equal((await post({ ...ok, ...bad })).status, 400, JSON.stringify(bad).slice(0, 80));
+  // 올린 매물(100000번부터): 새로 올라오면 알리고, 읽지 못한 날에는 내려갔다고 하지 않고, 정말 내려가면 알림
+  const put = { ...box.HOMES.find((h) => h.id === fits[0]), id: 100007, real: { by: 'agent' } };
+  rows.clear(); got.length = 0; posted = [put]; await on('p-new'); await on('p-fav', { ...F, favs: [{ ...saved(0), id: 100007, rent: put.rent, dep: put.dep, fee: put.fee }], known: [...all, 100007] });
+  await run(); assert.deepEqual(got.map((g) => [g[0], g[1].home]), [['p-new', 100007]]);
+  got.length = 0; posted = null; await run(); assert.equal(got.length, 0); assert(rows.get(phones['p-new'].sub.endpoint).known.includes(100007)); assert.equal(rows.get(phones['p-fav'].sub.endpoint).favs.length, 1);
+  posted = [put]; await run(); assert.equal(got.length, 0);
+  posted = []; await run(); assert.deepEqual(got.map((g) => [g[0], /내려갔어요/.test(g[1].title)]), [['p-fav', true]]);
+  rows.clear(); got.length = 0; await on('f-same', { ...F, favs: [saved(6)] });
   // 찜한 사람 수
   const like = (body, origin = 'https://site.test') => call(saves, { headers: { origin, host: 'site.test', 'x-real-ip': 'like' }, body }), A = C.randomUUID(), B = C.randomUUID();
   await like({ who: A, home: id, on: true }); await like({ who: A, home: id, on: true }); await like({ who: B, home: id, on: true });

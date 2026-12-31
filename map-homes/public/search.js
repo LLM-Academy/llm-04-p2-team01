@@ -478,10 +478,10 @@ async function account(){
   }
   if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;const r=await w.login().catch(()=>false);if(r!==true){b.disabled=false;msg.textContent=r==='no'?'':tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('로그인하지 않아도 닉네임만 정하면 글을 쓸 수 있어요. 로그인하면 다른 기기에서도 내 글과 저장한 글을 볼 수 있어요.')));L.push(b);
     const k=el('a','agentin',tr('공인중개사·집주인 로그인·가입'));k.href='agent.html';L.push(k)}
-  else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await Promise.race([syncSeeks(),new Promise(r=>setTimeout(r,4000))]);await w.logout().catch(()=>{});account()};L.push(b);
+  else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await Promise.race([Promise.all([syncSeeks(),syncHomes()]),new Promise(r=>setTimeout(r,4000))]);await w.logout().catch(()=>{});account()};L.push(b);
     if(!broker){const k=el('a','agentin',tr('공인중개사·집주인으로 가입하기'));k.href='agent.html';L.push(k)}}
   if(a.on&&!a.guest){const b=el('button','leave',tr('회원탈퇴'));b.type='button';b.onclick=async()=>{
-    if(!confirm(tr('탈퇴할까요?')+'\n\n'+tr('내 프로필, 메시지, 최근 검색이 지워지고 되돌릴 수 없어요.')+(broker?' 올린 매물과 가입 서류도 지워져요.':'')+'\n\n'+tr("커뮤니티 글과 댓글, 글에 붙인 사진은 이름만 '탈퇴한 사용자'로 바뀌어 남아요. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.")))return;
+    if(!confirm(tr('탈퇴할까요?')+'\n\n'+tr('내 프로필, 메시지, 최근 검색, 찜한 매물이 지워지고 되돌릴 수 없어요.')+(broker?' 올린 매물과 가입 서류도 지워져요.':'')+'\n\n'+tr("커뮤니티 글과 댓글, 글에 붙인 사진은 이름만 '탈퇴한 사용자'로 바뀌어 남아요. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.")))return;
     b.disabled=true;msg.textContent=tr('탈퇴하는 중이에요. 화면을 닫지 마세요.');
     turning=true; // 로그아웃되는 순간 화면이 먼저 새로고침되지 않게(index.html의 sameRole)
     try{await w.leave()}catch(e){console.error(e);turning=false;b.disabled=false;msg.textContent=tr('탈퇴를 끝내지 못했어요. 회원탈퇴를 다시 눌러 주세요.');return}
@@ -493,7 +493,7 @@ async function account(){
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
-window.accountChanged=()=>{if(!sameRole())return;door();guestBox();seekOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)account()};
+window.accountChanged=()=>{if(!sameRole())return;door();guestBox();seekOwnerChanged();homeOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)account()};
 addEventListener('storage',e=>{if((!e.key||e.key.startsWith('sb-')||e.key==='gj-agent')&&sameRole())guestBox();if(!e.key||e.key==='gj-mine')window.postBox?.()});
 function mePage(){
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};

@@ -1,10 +1,7 @@
 // 새 매물 알림: 검색 결과의 조건을 적어 두고, 그 뒤에 새로 올라온 매물 가운데 맞는 것을 알려 줌(거르는 기준은 match.js)
-// 두 가지: 사이트를 열 때 알림 > 전체에 보여 주기(이 브라우저에만 저장), 휴대폰 알림을 허용하면 사이트를 닫아 둬도 알리기(sw.js, api/push.js, api/notify.js)
+// 두 가지: 사이트를 열 때 알림 > 전체에 보여 주기(두는 곳은 my-homes.js), 휴대폰 알림을 허용하면 사이트를 닫아 둬도 알리기(sw.js, api/push.js, api/notify.js)
 // known: 이미 확인한 매물 번호. list: 지켜보는 조건. news: 찾은 매물 {home, w: 조건 번호, at, read, demo}
 const WATCH_MAX=5,NEWS_MAX=30;
-let alarm={known:[],list:[],news:[]};
-try{const o=JSON.parse(localStorage['gj-watch']);if(['known','list','news'].every(k=>Array.isArray(o?.[k])))alarm=o}catch{}
-const keepWatch=()=>{try{localStorage['gj-watch']=JSON.stringify(alarm);return true}catch{return false}};
 // ---- 조건 ----
 // 거르는 조건만 적음. AI가 짐작한 '있으면 좋은 것'과 후기는 넣지 않음(화면에 지켜보는 조건을 그대로 보여 줌)
 const condNow=()=>({u:picked?.name||'',fee:most.fee<Infinity?most.fee:null,dep:most.dep<Infinity?most.dep:null,limit:limit<Infinity?limit:null,forms:[...forms].sort(),extra:[...extra].sort((a,b)=>a[0]<b[0]?-1:1)});
@@ -13,9 +10,10 @@ const condNames=w=>[w.fee!==null&&ADD.rent[0](w.fee),w.dep!==null&&ADD.dep[0](w.
 // ---- 새 매물 확인: 사이트를 열 때 한 번 ----
 function checkNew(demo=false){
   const H=window.HOMES||[],old=new Set(alarm.known);if(!H.length||!alarm.list.length)return 0;
-  const add=[];
+  const ids=[...H.map(o=>o.id),...alarm.known.filter(id=>unsure(id)&&!H.some(o=>o.id===id))],add=[];
+  if(!old.size){alarm.known=ids;keepWatch();return 0} // 무엇을 확인했는지 모르면 모두 새 매물로 알리지 않음
   for(const w of alarm.list)for(const o of fitsOf(w))if(!old.has(o.id)&&![...add,...alarm.news].some(n=>n.home===o.id))add.push({home:o.id,w:w.id,at:Date.now(),read:false,...(demo&&{demo})});
-  alarm.known=H.map(o=>o.id);alarm.news=[...add,...alarm.news].slice(0,NEWS_MAX);keepWatch();badge();
+  alarm.known=ids;alarm.news=[...add,...alarm.news].slice(0,NEWS_MAX);keepWatch();badge();
   return add.length;
 }
 const newsNow=()=>alarm.news.map(n=>({...n,o:(window.HOMES||[]).find(o=>o.id===n.home),c:alarm.list.find(w=>w.id===n.w)})).filter(n=>n.o&&n.c&&(!n.o.has.includes('women')||window.sex==='f'));
@@ -50,7 +48,8 @@ async function startPush(){
   pushBusy=false;redrawPush();
 }
 // 서버에서 먼저 지움. 서버에 닿지 못해도 이 기기의 알림 주소를 없애므로 알림은 오지 않고, 서버는 다음에 보낼 때 없어진 것을 알고 지움
-async function stopPush(){
+let pushStop;const stopPush=()=>pushStop=endPush();
+async function endPush(){
   if(pushBusy)return;pushBusy=true;pushSaid='';setPush(false);
   try{const sub=await(await swReady()).pushManager.getSubscription();if(sub){await tellServer({off:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch{}
   pushBusy=false;redrawPush();
@@ -123,7 +122,7 @@ function alarmPage(box){
   const c=el('section');c.append(el('h2','',tr('지켜보는 조건')));
   c.append(...alarm.list.length?alarm.list.map(watchRow):[el('p','none',tr('아직 지켜보는 조건이 없어요. 방을 찾은 뒤 결과 화면에서 ‘새 방 알림 받기’를 눌러 주세요.')),chip(tr('방 찾으러 가기'),()=>{location.hash=''})]);box.append(c);
   if(canPush||needHome)box.append(pushRow());if(DEMO&&alarm.list.length)box.append(demoBox());
-  box.append(el('p','fine',tr(canPush?PRIVATE:'조건은 이 브라우저에만 저장돼요. 사이트를 열 때마다 새 방을 확인해요.')));
+  box.append(el('p','fine',[keptText()||(canPush?'':tr('조건은 이 브라우저에만 저장돼요. 사이트를 열 때마다 새 방을 확인해요.')+' ')+tr('Google로 로그인하면 다른 기기에서도 볼 수 있어요.'),canPush&&tr(PRIVATE)].filter(Boolean).join(' ')));
 }
 const condText=w=>[uniOf(w)&&nick(uniOf(w)),...condNames(w)].filter(Boolean).join(' · ');
 function watchRow(w){
@@ -131,7 +130,6 @@ function watchRow(w){
   t.append(el('b','',condText(w)),el('small','',tr`지금 맞는 방 ${fitsOf(w).length}개`));x.className='x';x.setAttribute('aria-label',tr`${condText(w)} 알림 지우기`);d.append(t,x);return d;
 }
 // ---- 시연(주소에 ?demo를 붙였을 때만): 맞는 매물 두 개를 아직 못 본 것으로 돌리고 똑같이 확인함 ----
-const DEMO=new URLSearchParams(location.search).has('demo');
 function demoBox(){
   const d=el('section','demobox'),p=el('p','fine');p.setAttribute('role','status');
   d.append(chip(tr('시연: 새 방이 올라온 상황 만들기'),()=>{
@@ -140,7 +138,7 @@ function demoBox(){
     if(checkNew(true)){redrawTown();location.hash='alerts'}else p.textContent=tr('더 보여 줄 맞는 방이 없어요.');
   }),p);return d;
 }
-checkNew();checkFavs();badge();watchPage();if(document.body.dataset.page==='me')mePage();refresh();syncPush();loadCrowd();
+loadHomes();checkNew();checkFavs();badge();watchPage();if(document.body.dataset.page==='me')mePage();refresh();syncPush();loadCrowd();
 // 휴대폰 알림을 눌러서 열었을 때(sw.js): 그 매물을 바로 보여 줌. ?saved면 찜한 매물으로. 지난 검색을 되살리며 예약한 다시 그리기(wait)는 상세를 닫으므로 취소함
 {const q=new URLSearchParams(location.search),id=+q.get('home'),go=h=>{location.hash=h;route()};
   if(id||q.has('saved')){
