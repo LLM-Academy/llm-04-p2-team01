@@ -88,7 +88,7 @@
 | 편의시설 | [상가정보](https://www.data.go.kr/data/15012005/openapi.do) |
 | 교통 | [광주버스정보](https://www.data.go.kr/data/15157923/openapi.do) |
 | 지도 | [카카오맵](https://apis.map.kakao.com/web/guide/), [행정동 경계(admdongkor)](https://github.com/vuski/admdongkor) |
-| 번역 | [Azure Translator](https://azure.microsoft.com/ko-kr/pricing/details/cognitive-services/translator/) |
+| 번역 | [Gemini API](https://ai.google.dev/gemini-api/docs/pricing) |
 
 ## 5. 질문·피드백·개선
 
