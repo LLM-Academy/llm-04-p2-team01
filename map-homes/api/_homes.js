@@ -11,7 +11,7 @@ window.HOMES.forEach(o=>{o.p=[o.y,o.x,o.code,D.features.find(f=>f.properties.cod
 // ok: 올린 매물(100000번부터)까지 읽었는지. 못 읽었으면 그 매물은 내려간 것으로 보지 않음
 const TAIL = `;({ids:HOMES.map(o=>o.id),ok:!!window.LISTED_OK,
 fits:(sex,list)=>{window.sex=sex;const m=new Map();list.forEach(w=>fitsOf(w).forEach(o=>m.has(o.id)||m.set(o.id,w)));return m},
-say:(id,w,n)=>atUni(w,()=>{const o=HOMES.find(o=>o.id===id),t=tripTo(o);return{home:id,lang,title:n>1?tr\`조건에 맞는 새 방이 \${n}개 올라왔어요\`:tr('조건에 맞는 새 방이 올라왔어요'),
+say:(id,w,n)=>atUni(w,()=>{const o=HOMES.find(o=>o.id===id),t=tripTo(o);return{home:id,lang,title:n>1?tr\`조건에 맞는 새 방이 \${n}개 올라왔습니다\`:tr('조건에 맞는 새 방이 올라왔습니다'),
 body:tr\`월세 \${won(o.rent)}\`+' · '+tr\`보증금 \${won(o.dep)}\`+'\\n'+titleOf(o)+(t?' · '+tr\`\${tr(short(picked.name))}까지 \${tr(t[1])} 약 \${t[0]}분\`:'')}}),
 // 찜한 매물: 바뀐 것(say)과 다음에 견줄 금액(now). fake: 시연(price 월세가 3만원 내린 것처럼, gone 내려간 것처럼)
 favs:(list,fake)=>{
@@ -21,9 +21,9 @@ favs:(list,fake)=>{
     now.push({...f,rent:o.rent,dep:o.dep,fee:o.fee});const d=favDiff(fake==='price'?{...f,rent:o.rent+3,dep:o.dep,fee:o.fee}:f,o);if(d)ev.push({...d,id:o.id,name:titleOf(o)});
   }
   const e=ev[0],n=ev.length;
-  return{now,say:!n?null:n>1?{saved:1,home:0,lang,title:tr\`찜한 매물 \${n}개에 변동이 있어요\`,body:ev.slice(0,3).map(e=>e.name).join('\\n')}
-    :e.id?{saved:1,home:e.id,lang,title:e.down?tr('찜한 매물의 가격이 내렸어요'):tr('찜한 매물의 가격이 바뀌었어요'),body:e.text+'\\n'+e.name}
-    :{saved:1,home:0,lang,title:tr('찜한 매물이 목록에서 내려갔어요'),body:e.name+'\\n'+tr('계약됐거나 집주인이 내린 방이에요.')}};
+  return{now,say:!n?null:n>1?{saved:1,home:0,lang,title:tr\`찜한 매물 \${n}개에 변동이 있습니다\`,body:ev.slice(0,3).map(e=>e.name).join('\\n')}
+    :e.id?{saved:1,home:e.id,lang,title:e.down?tr('찜한 매물의 가격이 내렸습니다'):tr('찜한 매물의 가격이 바뀌었습니다'),body:e.text+'\\n'+e.name}
+    :{saved:1,home:0,lang,title:tr('찜한 매물이 목록에서 내려갔습니다'),body:e.name+'\\n'+tr('계약됐거나 집주인이 내린 방입니다.')}};
 }})`;
 // 돌려주는 값: async (언어) => {ids, fits, say}. 언어마다 한 번만 만듦
 function homes(site) {
