@@ -17,3 +17,9 @@ if (top !== self) document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('draft').placeholder = t('draft');
   box.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
 });
+// 알림 탭은 커뮤니티와 색이 다름(warm.css의 data-tab). 바깥 사이트가 지금 보는 탭을 따라감
+if (top !== self) {
+  const site = parent.document.body, mark = () => { document.documentElement.dataset.tab = site.dataset.page || ''; };
+  new MutationObserver(mark).observe(site, { attributes: true, attributeFilter: ['data-page'] });
+  mark();
+}
