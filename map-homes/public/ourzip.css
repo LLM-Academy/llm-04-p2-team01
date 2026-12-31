@@ -7,9 +7,8 @@ body[data-page=start] #logo{display:block;margin-bottom:clamp(24px,6vh,56px)}
 /* 커뮤니티 위쪽 챗봇 단추는 로봇 대신 로고 */
 body[data-page=community] #who i{border-radius:0;background:url(mark.svg) 50%/auto 40px no-repeat}
 body[data-page=community] #who i svg{display:none}
-/* 홈은 제목과 검색 칸까지만. 최근 검색은 숨김 */
+/* 홈은 제목과 검색 칸, 최근 검색 */
 #find .lead h2{margin-bottom:16px}
-body[data-page=start] #find #recent{display:none}
 /* 설명 상자: 디자인 기준의 노란 안내 상자(글자 13, 안쪽 여백 12, 모서리 12) */
 .tip:not(#welcome *){width:100%;margin:0;padding:12px;border-radius:12px;background:#fff1cc;color:var(--text);font-size:13px;line-height:18px}
 /* 탭 이름: 홈(로고가 있음)을 뺀 네 탭의 왼쪽 위 같은 자리에 같은 모양으로. 글은 index.html의 dock()이 #title에 적음 */
