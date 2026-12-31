@@ -313,6 +313,20 @@ if (top === self) {
       parent.readHomes?.();
       if (!others) e.stopImmediatePropagation(); // 커뮤니티 알림은 읽을 것이 없음
     }, true);
+    // 알림 > 메시지 위에서 메시지 휴대폰 알림을 권함. 허락 창은 이 틀 안에서 열리지 않는 브라우저가 있어 사이트의 알림 설정으로 보냄(alert.js의 townAsk)
+    const pushAsk = document.createElement('div');
+    pushAsk.className = 'push-ask';
+    pushAsk.hidden = true;
+    pushAsk.innerHTML = '<p></p><button type="button" class="btn-dark"></button><button type="button" class="btn-line"></button>';
+    pushAsk.children[1].onclick = () => { parent.location.hash = 'homealert'; };
+    pushAsk.children[2].onclick = () => parent.laterMsg?.();
+    $('posts').before(pushAsk);
+    const askPush = () => {
+      const words = view === 'notifications' && noticeTab === 'messages' && isMember() ? parent.townAsk?.() : null;
+      pushAsk.hidden = !words;
+      if (words) [words.text, words.go, words.later].forEach((s, i) => { pushAsk.children[i].textContent = s; });
+      if (view === 'talk' && !parent.document.hidden && !document.hidden) parent.readPush?.(openTalk);
+    };
     // 다시 그릴 때마다 사이트의 메뉴와 '프로필'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
     // 탈퇴한 사람의 글과 댓글(supabase/leave.sql). 서버는 예시 글처럼 쓴 사람을 비우고 이 이름을 적어 둠. 프로필, 팔로우, 메시지로 가는 길이 없음
@@ -328,6 +342,7 @@ if (top === self) {
       // 알림에서 쓴 사람이 없는 댓글의 이름은 누를 수 없게 함(app.js는 댓글 번호로 프로필 주소를 만듦)
       for (const a of document.querySelectorAll('.notice a.who')) if (!/^#user\/(me|[0-9a-f-]{36})$/.test(a.getAttribute('href'))) a.replaceWith(...a.childNodes);
       homeNews();
+      askPush();
       keepMine();
       // 매물 관리의 '받은 문의 보기'로 왔으면 메시지 탭을 엶
       try { if (view === 'notifications' && sessionStorage.getItem('gj-inbox')) { sessionStorage.removeItem('gj-inbox'); setTimeout(() => document.querySelector('[data-notice="messages"]').click()); } } catch {}

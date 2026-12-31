@@ -112,7 +112,7 @@ function askHost(o){
       if(lang!=='ko'){if(t!==k){const x=el('p','orig',k);x.lang='ko';b.append(x)}else if(!/^[\x00-\x7f]*$/.test(k))b.append(el('small','',tr('번역하지 못해 한국어 원문만 보여 드립니다.')))}
       return ASKS[m.of]?.doc?[b,dealCard(o,m,()=>{paint();bubbles()})]:b; // 계약서를 보낸 말 아래에 사진과 확인 결과
     }));
-    const sent=real&&talk().at(-1)?.to;if(sent){const b=el('button','talk0',tr('보냈습니다. 대화 보기')+' ›');b.type='button';b.onclick=()=>openTalk(sent);list.append(b)}
+    const sent=real&&talk().at(-1)?.to;if(sent){const b=el('button','talk0',tr('보냈습니다. 대화 보기')+' ›');b.type='button';b.onclick=()=>openTalk(sent);list.append(b,...msgAsk())}
     if(wait)list.append(el('p','wait0',tr('답장을 쓰는 중입니다…')));
     log.scrollTop=log.scrollHeight;
   }
@@ -178,6 +178,7 @@ function askHost(o){
   inq.ondrop=e=>{if(e.dataTransfer.files.length){e.preventDefault();if(!real)pin.add([...e.dataTransfer.files])}};
   inq.onpointerdown=e=>{if(!pin.menu.contains(e.target)&&!pin.plus.contains(e.target))pin.show(false)};
   form.onkeydown=e=>{if(e.key==='Escape'&&!pin.menu.hidden){e.preventDefault();e.stopPropagation();pin.show(false);pin.plus.focus()}};
+  inq.repaint=()=>{if(real)bubbles()}; // 메시지 알림을 켜거나 미뤘을 때(alert.js)
   if(!inq.open)inq.showModal();
   paint();bubbles();ta.focus(); // 추천 단추를 먼저 그려야 대화가 맨 아래까지 내려감
 }

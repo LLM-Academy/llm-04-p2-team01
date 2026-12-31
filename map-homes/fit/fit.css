@@ -38,3 +38,8 @@ body .to-home { margin-top: 10px; }
 .home-notice .go span { display: block; }
 .home-notice .home-ok { color: #0b7a4b; font-weight: 700; }
 .home-demo { padding: 1px 7px; border-radius: 8px; background: #9a3412; color: #fff; font-size: 12px; }
+/* 알림 > 메시지 위의 휴대폰 알림 안내 */
+.push-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.push-ask[hidden] { display: none; }
+.push-ask p { flex: 1 1 200px; margin: 0; font-size: 14px; }
+.push-ask button { min-height: 36px; padding: 4px 16px; border-radius: 999px; font-size: 14px; }

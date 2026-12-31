@@ -70,7 +70,19 @@ function login(){
 // ---- 2. 중개사 가입과 중개사무소 정보 ----
 // 사업자등록번호의 마지막 숫자가 앞 숫자들과 맞는지(agent.sql의 biz_ok와 같음)
 const bizOK=n=>/^\d{10}$/.test(n)&&(10-([...'137137135'].reduce((s,w,i)=>s+w*n[i],0)+Math.floor(n[8]*5/10))%10)%10===+n[9];
-const logout=async()=>{await db.auth.signOut({scope:'local'});dirty=false;agent=me=null;login()};
+// 이 기기의 휴대폰 알림을 끔(alert.js의 endPush와 같음). 로그아웃한 뒤 앞 사람의 메시지로 알림이 오지 않게
+const pushOff=async()=>{
+  try{['gj-push','gj-push-kinds'].forEach(k=>localStorage.removeItem(k))}catch{}
+  try{const s=await(await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();if(!s)return;
+    await fetch('api/push',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({off:s.endpoint}),signal:AbortSignal.timeout(5000)}).catch(()=>{});await s.unsubscribe()}catch{}
+};
+// 문의 알림이 꺼져 있으면 내 매물 위에서 알려 줌. 켜는 곳은 사이트의 알림 설정(alert.js). 키를 넣기 전(PUSH_PUBLIC)이나 체험에서는 나오지 않음
+const pushCard=()=>{
+  if(!window.PUSH_PUBLIC||window.TRY)return null;
+  try{if(localStorage['gj-push']==='1'&&Notification.permission==='granted'&&JSON.parse(localStorage['gj-push-kinds']).msg===me)return null}catch{}
+  return el('div',{className:'card'},el('b',{textContent:'문의 알림이 꺼져 있습니다'}),el('p',{className:'dim',textContent:'켜 두면 유학생의 문의가 왔을 때 휴대폰으로 바로 알려 드립니다. 켜지 않으면 사이트를 열어야 문의를 볼 수 있습니다.'}),el('div',{className:'row'},button('btn','문의 알림 켜기',()=>{location.href='./#homealert'})));
+};
+const logout=async()=>{if(!window.TRY)await pushOff();await db.auth.signOut({scope:'local'});dirty=false;agent=me=null;login()};
 // 가입 서류 칸(key: 표의 칸 이름). 사진은 줄이고 PDF는 그대로 올림. was: 전에 올린 파일, blob: 새로 고른 파일
 function paper(name,key,help='사진이나 PDF.'){
   const was=agent?.[key],o={key,was,blob:null},msg=status(),pick=el('input',{type:'file',accept:'image/*,application/pdf'}),now=el('p',{className:'dim',textContent:was?'올린 파일이 있습니다. 바꿀 때만 다시 골라 주세요.':''});
@@ -146,7 +158,7 @@ async function home(){
     agent.approved?null:el('p',{textContent:`운영자가 ${mineOwn()?'등기 서류':'사업자등록증과 중개사무소 등록증'}를 확인하고 있습니다. 승인되면 이 화면에서 매물을 올릴 수 있습니다.`.replace('등록증를','등록증을')}),el('div',{className:'row'},button('btn','정보 고치기',()=>{enter();join()}),button('btn','로그아웃',logout)));
   if(inner){inner='';history.back()}topTo();
   if(!agent.approved)return page(info);
-  page(info,button('cta','매물 올리기',()=>form()),mineOwn()?null:button('cta line','엑셀로 여러 매물 한 번에 올리기',()=>bulk(L)),button('cta line','받은 문의 보기',()=>{try{sessionStorage['gj-inbox']=1}catch{}location.href='./#alerts'}),el('h2',{textContent:`내 매물 ${L.length}개`,style:'margin-top:30px'}),L.length?el('p',{className:'dim',textContent:'올리거나 고친 내용은 1~2분 뒤 사이트에 나옵니다. 거래가 끝나면 바로 내려 주세요.'}):el('p',{className:'dim',textContent:'아직 올린 매물이 없습니다.'}),L.map(item));
+  page(info,pushCard(),button('cta','매물 올리기',()=>form()),mineOwn()?null:button('cta line','엑셀로 여러 매물 한 번에 올리기',()=>bulk(L)),button('cta line','받은 문의 보기',()=>{try{sessionStorage['gj-inbox']=1}catch{}location.href='./#alerts'}),el('h2',{textContent:`내 매물 ${L.length}개`,style:'margin-top:30px'}),L.length?el('p',{className:'dim',textContent:'올리거나 고친 내용은 1~2분 뒤 사이트에 나옵니다. 거래가 끝나면 바로 내려 주세요.'}):el('p',{className:'dim',textContent:'아직 올린 매물이 없습니다.'}),L.map(item));
 }
 function item(h){
   const open=h.status==='open',msg=status(),run=async(b,work)=>{b.disabled=true;try{await work();await home()}catch(e){msg.textContent=why(e);b.disabled=false}};

@@ -15,7 +15,7 @@
 /* 주요 버튼: 색은 그대로, 높이와 모서리만 맞춤. 글자가 길면 두 줄로 늘어나게 최소 높이로 둠 */
 body .cta, #me .google { box-sizing: border-box; min-height: var(--btn-l); height: auto; border-radius: 999px; }
 body :is(#inq .read0, .talk form .btn-dark, .comments .btn-dark, .report-end .btn-dark, .name-form .btn-dark, #saveCard, .report-end .btn-line) { box-sizing: border-box; min-height: var(--btn-m); height: auto; padding-inline: 20px; border-radius: 999px; font-size: 16px; }
-body :is(#inq .go0, .send, .top .go, .watch button, #watch .wrap > button, .push button, .demobox button) { box-sizing: border-box; min-height: var(--btn-s); height: auto; padding-inline: 16px; border-radius: 999px; font-size: 14px; }
+body :is(#inq .go0, .send, .top .go, .watch button, #watch .wrap > button, #watch section > button, .push button, .demobox button) { box-sizing: border-box; min-height: var(--btn-s); height: auto; padding-inline: 16px; border-radius: 999px; font-size: 14px; }
 body #sheet .askhost.cta { min-height: var(--btn-m); padding: 9px 20px; font-size: 16px; }
 body #ask2 > button:not(#plus) { width: var(--btn-m); height: var(--btn-m); }
 

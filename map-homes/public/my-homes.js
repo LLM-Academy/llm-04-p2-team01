@@ -90,7 +90,7 @@ const pullHomes=()=>{if(homeOwner&&Date.now()-homePulled>6e4)syncHomes()};
 function homeOwnerChanged(){
   const id=myId(),was=homeOwner,synced=homeSynced;if(id===was)return;
   homeOwner=id;homeFail=false;homePulled=0;clearTimeout(homeTimer);loadHomes();
-  if(was&&(id||synced))stopPush(); // 앞 사람의 조건으로 이 기기에 알림이 오지 않게
+  if(was&&(id||synced))stopPush(); // 앞 사람의 조건과 메시지로 이 기기에 알림이 오지 않게. 계정과 맞추지 못한 채 로그아웃했으면 메시지만 꺼짐(alert.js의 syncPush)
   redrawHomes(true);syncHomes();
 }
 // 처음 읽는 것(loadHomes)은 condKey, tellSave가 생긴 뒤인 alert.js 끝에서 함

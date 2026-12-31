@@ -1,7 +1,8 @@
-// 휴대폰 알림을 켜고 끔. 켜면 이 휴대폰의 알림 주소와 지켜보는 조건, 찜한 매물을 Supabase에 적고, 끄면 지움. 이름, 메일, 계정은 적지 않음
-//   POST {sub, lang, sex, known, list, favs}  켜기, 조건이나 찜이 바뀌었을 때 고치기
+// 휴대폰 알림을 켜고 끔. 켜면 이 휴대폰의 알림 주소와 켠 알림에 필요한 것을 Supabase에 적고, 끄면 지움. 이름과 메일은 적지 않고, 계정은 메시지 알림을 켰을 때만 적음
+//   POST {sub, lang, sex, known, list, favs, msg}  켜기, 조건이나 찜이 바뀌었을 때 고치기. 새 방 알림을 껐으면 list를, 찜 알림을 껐으면 favs를 비워 보냄
+//     msg: true면 메시지 알림도 켬. 로그인 증명(Authorization)이 있어야 하고, 계정 번호는 그것으로 알아냄(화면이 보낸 번호는 믿지 않음)
 //   POST {off: 알림 주소}         끄기
-const { Stop, body } = require('./_gemini.js'), { okEndpoint, table, ready } = require('./_push.js');
+const { Stop, body } = require('./_gemini.js'), { okEndpoint, table, ready } = require('./_push.js'), member = require('./_member.js');
 const num = (v) => v === null || (Number.isFinite(v) && v >= 0 && v <= 1e5), word = (v, n = 40) => typeof v === 'string' && v.length <= n;
 const val = (v) => v === true || (typeof v === 'number' && num(v)) || word(v);
 // 아는 모양의 조건만 골라 담음
@@ -30,9 +31,9 @@ async function go(req) {
   if (!word(endpoint, 1000) || !okEndpoint(endpoint) || !/^B[\w-]{86}$/.test(keys?.p256dh) || !/^[\w-]{22}$/.test(keys?.auth)) throw new Stop(400, 'sub');
   if (!Array.isArray(b.known) || b.known.length > 5000 || !b.known.every(Number.isInteger)) throw new Stop(400, 'known');
   const list = clean(b.list), favs = saved(b.favs);
-  if (!list.length && !favs.length) throw new Stop(400, 'list');
+  const who = b.msg === true ? await member(req) : null;
   // known: 이 화면에서 이미 확인한 매물. 여기에 없는 것이 생기면 알림
-  await table('POST', '?on_conflict=endpoint', { endpoint, p256dh: keys.p256dh, auth: keys.auth, lang: ['ko', 'en', 'vi'].includes(b.lang) ? b.lang : 'ko', sex: ['f', 'm', 'x'].includes(b.sex) ? b.sex : null, list, favs, known: b.known, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
+  await table('POST', '?on_conflict=endpoint', { endpoint, p256dh: keys.p256dh, auth: keys.auth, lang: ['ko', 'en', 'vi'].includes(b.lang) ? b.lang : 'ko', sex: ['f', 'm', 'x'].includes(b.sex) ? b.sex : null, list, favs, member: who, known: b.known, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
   return { ok: true };
 }
 module.exports = async (req, res) => {

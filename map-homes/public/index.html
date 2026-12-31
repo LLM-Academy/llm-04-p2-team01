@@ -757,7 +757,7 @@ window.showUnread=n=>{
 addEventListener('load',()=>setTimeout(()=>{try{if(!$('#town')&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))town(true)}catch{}},1500));
 // 저장한 글, 좋아요한 글, 내가 쓴 글, 팔로우 목록, 내 프로필(card): 프로필에서 여는 커뮤니티 화면
 const MYLISTS=['saved','liked','mine','follows','card'];
-// 찜한 매물, 매물 알림 설정: 프로필에서 여는 이 사이트의 화면(alert.js의 watchPage)
+// 찜한 매물, 알림 설정: 프로필에서 여는 이 사이트의 화면(alert.js의 watchPage)
 const MYROOMS=['homes','homealert'];
 const seeTown=()=>{const h=location.hash.slice(1),s=MYLISTS.includes(h);$('#town')?.contentWindow.showTown?.(s?'saved':h,s?h:'')};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)

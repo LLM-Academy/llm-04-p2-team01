@@ -3,13 +3,11 @@
 //   GET             새 매물 알리기
 //   GET ?test=번호  시연: 이미 있는 그 매물이 방금 올라온 것처럼, 조건이 맞는 휴대폰에만 알림(기록은 바꾸지 않음)
 //   GET ?test=번호&kind=price  시연: 그 방을 찜한 휴대폰에 월세가 3만원 내렸다고 알림. kind=gone은 방이 내려갔다고 알림
-const C = require('crypto'), { send, table, ready } = require('./_push.js'), homes = require('./_homes.js');
-const same = (a, b) => C.timingSafeEqual(...[a, b].map((s) => C.createHash('sha256').update(s).digest()));
+const { send, table, ready, pass } = require('./_push.js'), homes = require('./_homes.js');
 const PAGE = 500, AT_ONCE = 20;
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const pass = (process.env.CRON_SECRET || '').trim();
-  if (!pass || !same(req.headers.authorization || '', `Bearer ${pass}`)) return res.status(401).json({ error: 'pass' });
+  if (!pass(req)) return res.status(401).json({ error: 'pass' });
   if (!ready()) return res.status(503).json({ error: 'nokey' });
   const site = process.env.SITE_URL || `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`, test = Number(req.query?.test) || 0, kind = ['price', 'gone'].includes(req.query?.kind) ? req.query.kind : '', count = { ok: 0, gone: 0, fail: 0, none: 0 };
   try {
