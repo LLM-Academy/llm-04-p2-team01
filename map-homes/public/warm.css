@@ -68,3 +68,5 @@ body[data-page=start] #want{border:1.5px solid var(--main);background:#fff}
 #me .auth .cta{margin:0;padding-inline:8px}
 #me .auth .fine{grid-column:1/-1;margin:0}
 #me .auth .fine:empty{display:none}
+/* 설명 상자: 팀 시스템 디자인 기준의 노란 안내 상자(글자 13, 안쪽 여백 12, 모서리 12) */
+.tip{width:100%;margin:0;padding:12px;border-radius:12px;background:#fff1cc;color:var(--text);font-size:13px;line-height:18px}

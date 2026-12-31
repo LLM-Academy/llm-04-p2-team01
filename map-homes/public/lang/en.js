@@ -341,6 +341,7 @@ window.TEXT={
  "아파트": "Apartment complex",
  "1.5룸": "Studio + separate kitchen",
  "쓰리룸": "3 rooms",
+ "원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있습니다.": "A studio has the kitchen inside the room. The next option has a separate kitchen.",
  "방 구조": "Room layout",
  "거실": "Living room",
  "방 {0}개": "{0} room(s)",
