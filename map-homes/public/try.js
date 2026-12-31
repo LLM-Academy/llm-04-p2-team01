@@ -61,16 +61,16 @@ window.TRY={user:{id:'try'},end,
   listed:()=>D.listings.filter(l=>l.status==='open').map(l=>({id:1e5+l.id,y:l.y,x:l.x,code:l.code,town:l.town,kind:l.kind,rent:+l.rent,dep:+l.dep,fee:+l.fee,bills:l.bills,area:+l.area,rooms:l.rooms,bath:l.bath,floor:l.floor,top:l.top,year:+l.built.slice(0,4),from:l.move||'',face:l.face,stay:l.stay,heat:l.heat,by:'agent',has:l.has,
     real:{addr:[l.addr,l.bldg].filter(Boolean).join(' '),approx:l.approx,built:l.built,cars:l.cars,feeNote:l.fee_note,faceBy:l.face_by,illegal:l.illegal,photos:l.photos.map(urlOf),office:D.agent.office,boss:D.agent.boss,reg:D.agent.reg_no,at:D.agent.addr,tel:D.agent.tel}})),
   // 프로필의 '내 계정'(search.js)
-  account:B=>B.replaceChildren(make('p',`${D.agent.office} (체험용 계정)`),make('p','실제 계정이 아니에요. 체험에서 바꾼 것은 저장되지 않아요.','dim'),act('체험 끝내기',end,'btn'))};
+  account:B=>B.replaceChildren(make('p',`${D.agent.office} (체험용 계정)`),make('p','실제 계정이 아닙니다. 체험에서 바꾼 것은 저장되지 않습니다.','dim'),act('체험 끝내기',end,'btn'))};
 // ---- 위쪽 띠와 안내 ----
-const css=make('style',`#trybar{position:fixed;z-index:9999;inset:0 0 auto;display:flex;align-items:center;justify-content:center;gap:12px;height:40px;padding:0 12px;background:#0b4a78;color:#fff;font:700 13px/1.3 'Noto Sans KR',sans-serif;word-break:keep-all}
-#trybar button{flex:none;padding:4px 12px;border:1px solid #fff;border-radius:14px;background:none;color:#fff;font:inherit;cursor:pointer}
-html{padding-top:40px}
-.tryask{width:min(92vw,440px);max-height:calc(100dvh - 60px);overflow:auto;padding:24px;border:0;border-radius:18px;color:#0f1419;font:500 15px/1.6 'Noto Sans KR',sans-serif;word-break:keep-all}
+const css=make('style',`#trybar{position:fixed;z-index:9999;inset:0 0 auto;display:flex;align-items:center;justify-content:center;gap:12px;height:44px;padding:0 12px;background:#0f1419;color:#fff;font:700 13px/1.3 'Noto Sans KR',sans-serif;word-break:keep-all}
+#trybar button{flex:none;min-height:36px;padding:4px 16px;border:1px solid #fff;border-radius:999px;background:none;color:#fff;font:inherit;cursor:pointer}
+html{padding-top:44px}
+.tryask{width:min(92vw,440px);max-height:calc(100dvh - 60px);overflow:auto;padding:24px;border:0;border-radius:16px;box-shadow:0 4px 18px #0f141922;color:#0f1419;font:500 15px/1.6 'Noto Sans KR',sans-serif;word-break:keep-all}
 .tryask::backdrop{background:#0008}.tryask h2{margin:0 0 8px;font-size:20px;line-height:1.4}.tryask p{margin:8px 0}.tryask ul{margin:8px 0;padding-left:20px;list-style:disc}.tryask li{padding:0;border:0}
-.tryask blockquote{margin:12px 0;padding:12px 14px;border-radius:12px;background:#f1f4f5}.tryask small{color:#536471}
-.tryask button{display:block;width:100%;margin-top:10px;padding:12px;border:1px solid #0f1419;border-radius:24px;background:#fff;color:#0f1419;font:700 15px/1.4 'Noto Sans KR',sans-serif;cursor:pointer}.tryask button.main{background:#0f1419;color:#fff}
-${own?'body>header{top:40px}':'body{height:calc(100dvh - 40px)!important}#dock a:nth-child(3),#dock a:nth-child(4){display:none!important}'}`);
+.tryask blockquote{margin:12px 0;padding:12px;border-radius:12px;background:#f1f4f5}.tryask small{color:#536471}
+.tryask button{display:block;width:100%;min-height:44px;margin-top:12px;padding:8px 20px;border:1px solid #7c8a96;border-radius:999px;background:#fff;color:#0f1419;font:700 16px/1.4 'Noto Sans KR',sans-serif;cursor:pointer}.tryask button.main{border-color:#0f1419;background:#0f1419;color:#fff}
+${own?'body>header{top:44px}':'body{height:calc(100dvh - 44px)!important}#dock a:nth-child(3),#dock a:nth-child(4){display:none!important}'}`);
 document.head.append(css);
 function ask(title,body,buttons){
   const d=make('dialog','','tryask'),h=make('h2',title);h.id='tryask';d.setAttribute('aria-labelledby','tryask');d.append(h,...body,...buttons.map(([t,fn],i)=>act(t,()=>{d.close();fn?.()},i?'':'main')));
@@ -78,15 +78,15 @@ function ask(title,body,buttons){
 }
 const list=L=>{const u=make('ul');u.append(...L.map(t=>make('li',t)));return u};
 const letter=()=>{const q=make('blockquote','안녕하세요. 이 방을 이번 주 토요일에 볼 수 있을까요? 외국인등록증은 있어요.');q.append(document.createElement('br'),make('small','예시 문의'));
-  ask('문의는 이렇게 와요',[make('p','유학생이 매물 화면에서 베트남어나 영어로 적으면 한국어로 바뀌어 메시지로 와요.'),q,make('p','한국어로 답장하면 유학생은 자기 언어로 번역해서 읽을 수 있어요.')],[['닫기']])};
+  ask('문의는 이렇게 옵니다',[make('p','유학생이 매물 화면에서 베트남어나 영어로 적으면 한국어로 바뀌어 메시지로 옵니다.'),q,make('p','한국어로 답장하면 유학생은 자기 언어로 번역해서 읽을 수 있습니다.')],[['닫기']])};
 document.addEventListener('DOMContentLoaded',()=>{
-  const bar=make('div');bar.id='trybar';bar.setAttribute('role','region');bar.setAttribute('aria-label','체험 안내');bar.append(make('span','체험 중 · 올린 매물은 이 화면에서만 보여요'),act('끝내기',end));document.body.prepend(bar);
+  const bar=make('div');bar.id='trybar';bar.setAttribute('role','region');bar.setAttribute('aria-label','체험 안내');bar.append(make('span','체험 중 · 올린 매물은 이 화면에서만 보입니다'),act('끝내기',end));document.body.prepend(bar);
   if(own)return;
-  // 서버와 커뮤니티로 가는 길을 막음. AI를 쓰는 곳은 '지금은 쓸 수 없어요'로, 검색은 늘 시세 비교로
+  // 서버와 커뮤니티로 가는 길을 막음. AI를 쓰는 곳은 '지금은 쓸 수 없습니다'로, 검색은 늘 시세 비교로
   const none=async()=>undefined;window.inTown=none;window.inAuth=none;window.askAI=async()=>new Response('{}',{status:503});
   const see=window.valueSeek;if(see)window.valueSeek=t=>see(t,true);
   let seen;try{seen=sessionStorage.getItem('gj-try-seen');sessionStorage.setItem('gj-try-seen','1')}catch{}
-  if(!seen)ask('광주 외국인 유학생에게 매물을 보여 주는 사이트예요',[make('p','공인중개사로 로그인한 화면을 가입 없이 둘러볼 수 있어요.'),list(['매물을 하나씩, 또는 엑셀로 한 번에 올려요.','내 매물 월세를 주변 실거래와 견줘 봐요.','유학생은 베트남어나 영어로 매물을 봐요.']),make('p','체험용이라 실제로 올라가지 않으니 편하게 눌러 보세요.')],
+  if(!seen)ask('광주 외국인 유학생에게 매물을 보여 주는 사이트입니다',[make('p','공인중개사로 로그인한 화면을 가입 없이 둘러볼 수 있습니다.'),list(['매물을 하나씩, 또는 엑셀로 한 번에 올립니다.','내 매물 월세를 주변 실거래와 견줘 봅니다.','유학생은 베트남어나 영어로 매물을 봅니다.']),make('p','체험용이라 실제로 올라가지 않으니 편하게 눌러 보세요.')],
     [['매물 올리기·관리 보기',()=>{location.href='agent.html'}],['시세 비교 먼저 보기']]);
 });
 if(own){

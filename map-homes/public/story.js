@@ -40,12 +40,12 @@ function clue(p){
 }
 // 지도 챗봇이 못 읽은 바람(miss)을 글에서 찾아 답함
 async function dream(text,miss){
-  const id=job,at=who,d=bot(tr('커뮤니티 글을 읽는 중이에요…')),s=await story(text,60000);
+  const id=job,at=who,d=bot(tr('커뮤니티 글을 읽는 중입니다…')),s=await story(text,60000);
   d.remove();if(id!==job||at!==who)return save(at); // 그사이 다른 말을 함
   const what=miss.length?miss.join(', ')+': ':'';
-  if(s.state!=='ok')return bot(what+tr({login:'로그인하면 커뮤니티 글을 읽고 찾아 드려요.',limit:'오늘 쓸 수 있는 AI 추천을 모두 썼어요.'}[s.state]||'지금은 커뮤니티 글을 읽지 못했어요.'));
-  if(!s.posts.length)return bot(what+tr('관련된 커뮤니티 글이 아직 없어서 빼고 찾았어요.'));
+  if(s.state!=='ok')return bot(what+tr({login:'로그인하면 커뮤니티 글을 읽고 찾아 드립니다.',limit:'오늘 쓸 수 있는 AI 추천을 모두 썼습니다.'}[s.state]||'지금은 커뮤니티 글을 읽지 못했습니다.'));
+  if(!s.posts.length)return bot(what+tr('관련된 커뮤니티 글이 아직 없어서 빼고 찾았습니다.'));
   tale={posts:s.posts};refresh();
   const L=[...rents()].sort((a,b)=>taleAt(b)-taleAt(a)),c=el('div','cards');c.append(...s.posts.slice(0,3).map(clue));
-  bot(tr('커뮤니티 글에서 찾았어요.'),c,L.some(o=>taleAt(o)>0)?null:el('p','n',tr('관련 글은 있지만, 지금 조건에 맞는 매물이 있는 동네의 글은 아니에요.')),cards(L));
+  bot(tr('커뮤니티 글에서 찾았습니다.'),c,L.some(o=>taleAt(o)>0)?null:el('p','n',tr('관련 글은 있지만, 지금 조건에 맞는 매물이 있는 동네의 글은 아닙니다.')),cards(L));
 }

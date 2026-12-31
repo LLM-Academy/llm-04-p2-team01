@@ -91,10 +91,10 @@ const cond = (o) => ({ u: '전남대학교', fee: null, dep: null, limit: null, 
   const say = (n) => got.filter((g) => g[0] === n).map((g) => g[1]);
   assert.match(say('f-up')[0].title, /price changed/); assert.match(say('f-gone')[0].title, /gỡ/); assert.equal(say('f-gone')[0].home, 0); assert.match(say('f-many')[0].title, /2개/); assert.equal(say('f-both').length, 2);
   assert.equal(rows.get(phones['f-many'].sub.endpoint).favs.length, 2); assert.equal(rows.get(phones['f-gone'].sub.endpoint).favs.length, 0);
-  got.length = 0; status['f-down'] = 0; await run(); assert.deepEqual(got.map((g) => g[0]), ['f-down']); assert.match(got[0][1].title, /내렸어요/); assert.equal(got[0][1].home, box.HOMES[0].id);
+  got.length = 0; status['f-down'] = 0; await run(); assert.deepEqual(got.map((g) => g[0]), ['f-down']); assert.match(got[0][1].title, /내렸습니다/); assert.equal(got[0][1].home, box.HOMES[0].id);
   got.length = 0; await run(); assert.equal(got.length, 0);
   const id = box.HOMES[6].id;
-  await run({ test: String(id), kind: 'price' }); await run({ test: String(id), kind: 'gone' }); assert.deepEqual(got.map((g) => [g[0], /내렸어요|내려갔어요/.exec(g[1].title)[0]]), [['f-same', '내렸어요'], ['f-same', '내려갔어요']]);
+  await run({ test: String(id), kind: 'price' }); await run({ test: String(id), kind: 'gone' }); assert.deepEqual(got.map((g) => [g[0], /내렸습니다|내려갔습니다/.exec(g[1].title)[0]]), [['f-same', '내렸습니다'], ['f-same', '내려갔습니다']]);
   got.length = 0; await run(); assert.equal(got.length, 0); assert.equal((await run({ kind: 'gone' })).status, 400);
   for (const bad of [{ favs: [{ id: 1 }] }, { favs: Array(61).fill(saved(0)) }, { favs: [{ ...saved(0), name: 'x'.repeat(81) }] }, { list: [], favs: [] }]) assert.equal((await post({ ...ok, ...bad })).status, 400, JSON.stringify(bad).slice(0, 80));
   // 올린 매물(100000번부터): 새로 올라오면 알리고, 읽지 못한 날에는 내려갔다고 하지 않고, 정말 내려가면 알림
@@ -103,7 +103,7 @@ const cond = (o) => ({ u: '전남대학교', fee: null, dep: null, limit: null, 
   await run(); assert.deepEqual(got.map((g) => [g[0], g[1].home]), [['p-new', 100007]]);
   got.length = 0; posted = null; await run(); assert.equal(got.length, 0); assert(rows.get(phones['p-new'].sub.endpoint).known.includes(100007)); assert.equal(rows.get(phones['p-fav'].sub.endpoint).favs.length, 1);
   posted = [put]; await run(); assert.equal(got.length, 0);
-  posted = []; await run(); assert.deepEqual(got.map((g) => [g[0], /내려갔어요/.test(g[1].title)]), [['p-fav', true]]);
+  posted = []; await run(); assert.deepEqual(got.map((g) => [g[0], /내려갔습니다/.test(g[1].title)]), [['p-fav', true]]);
   rows.clear(); got.length = 0; await on('f-same', { ...F, favs: [saved(6)] });
   // 찜한 사람 수
   const like = (body, origin = 'https://site.test') => call(saves, { headers: { origin, host: 'site.test', 'x-real-ip': 'like' }, body }), A = C.randomUUID(), B = C.randomUUID();

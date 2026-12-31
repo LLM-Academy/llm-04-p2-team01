@@ -4,10 +4,10 @@
 const PINMAX=4,PINPDF=3,PINSUM=4.2e6; // 한 번에 넣는 개수, PDF 크기(MB), 모두 합친 글자 수(서버가 한 번에 받는 크기 4.5MB보다 작게)
 const sentFiles=new Map(); // 보낸 묶음 번호 → [{name, pdf, src}]
 async function pinRead(file){
-  const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name),no=Error(tr('이 파일은 열 수 없어요. JPG, PNG 사진이나 PDF로 넣어 주세요.'));
-  if(!pdf&&!file.type.startsWith('image/'))throw Error(tr('사진이나 PDF만 넣을 수 있어요.'));
-  if(pdf&&file.size>PINPDF*1048576)throw Error(tr`PDF는 ${PINPDF}MB까지 넣을 수 있어요.`);
-  const data=await(pdf?dataOf(file):shrunk(file)).catch(e=>{throw e?.message==='long'?Error(tr('사진이 너무 길어 글자를 읽을 수 없어요. 필요한 부분만 잘라서 넣어 주세요.')):no});
+  const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name),no=Error(tr('이 파일은 열 수 없습니다. JPG, PNG 사진이나 PDF로 넣어 주세요.'));
+  if(!pdf&&!file.type.startsWith('image/'))throw Error(tr('사진이나 PDF만 넣을 수 있습니다.'));
+  if(pdf&&file.size>PINPDF*1048576)throw Error(tr`PDF는 ${PINPDF}MB까지 넣을 수 있습니다.`);
+  const data=await(pdf?dataOf(file):shrunk(file)).catch(e=>{throw e?.message==='long'?Error(tr('사진이 너무 길어 글자를 읽을 수 없습니다. 필요한 부분만 잘라서 넣어 주세요.')):no});
   if(!data||pdf&&!data.startsWith('JVBERi'))throw no; // %PDF-로 시작하지 않으면 PDF가 아님
   return{name:file.name,pdf,src:`data:${pdf?'application/pdf':'image/jpeg'};base64,${data}`};
 }
@@ -31,15 +31,15 @@ function pinBar(changed,tell,back){
     list.forEach(f=>{const d=el('div','pin0'),x=el('button','x0','×');x.type='button';x.disabled=off;x.setAttribute('aria-label',tr('넣은 파일 빼기')+': '+f.name);x.onclick=()=>{list=list.filter(g=>g!==f);tell('');draw();changed();back()};
       if(f.pdf)d.insertAdjacentHTML('beforeend',lineIcon(PDFICON));else{const i=el('img');i.src=f.src;i.alt='';d.append(i)}
       d.append(el('span','',f.name),x);row.append(d)});
-    if(reading)row.append(el('p','sub0',tr('파일을 여는 중이에요…')));
-    tray.append(row,el('p','sub0',tr('이름, 등록번호, 계좌번호는 가리고 넣어 주세요. 계약서 확인을 누를 때만 Google Gemini로 보내요.')));
+    if(reading)row.append(el('p','sub0',tr('파일을 여는 중입니다…')));
+    tray.append(row,el('p','sub0',tr('이름, 등록번호, 계좌번호는 가리고 넣어 주세요. 계약서 확인을 누를 때만 Google Gemini로 보냅니다.')));
   };
   async function add(files){
     if(off||!files.length)return;
     tell('');let bad='';reading++;draw();changed();
     for(const f of files){
-      if(list.length>=PINMAX){bad=tr`한 번에 ${PINMAX}개까지 넣을 수 있어요.`;break}
-      try{const p=await pinRead(f);if(list.length>=PINMAX)bad=tr`한 번에 ${PINMAX}개까지 넣을 수 있어요.`;else if(list.reduce((n,g)=>n+g.src.length,p.src.length)>PINSUM)bad=tr('파일이 너무 커요. 나눠서 넣어 주세요.');else list.push(p)}catch(e){bad=e.message}
+      if(list.length>=PINMAX){bad=tr`한 번에 ${PINMAX}개까지 넣을 수 있습니다.`;break}
+      try{const p=await pinRead(f);if(list.length>=PINMAX)bad=tr`한 번에 ${PINMAX}개까지 넣을 수 있습니다.`;else if(list.reduce((n,g)=>n+g.src.length,p.src.length)>PINSUM)bad=tr('파일이 너무 큽니다. 나눠서 넣어 주세요.');else list.push(p)}catch(e){bad=e.message}
     }
     reading--;draw();changed();if(bad)tell(bad);back();
   }

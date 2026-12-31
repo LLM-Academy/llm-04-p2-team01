@@ -64,7 +64,7 @@ function suggest(o){
 
 const inq=el('dialog');inq.id='inq';inq.setAttribute('aria-labelledby','inqT');document.body.append(inq);
 // 실제 매물의 문의가 막힌 까닭(message.sql, owner.sql)
-const NOSEND={gone:'지금은 문의할 수 없는 방이에요. 계약됐거나 내린 방이에요.',mine:'내가 올린 방이에요.',dm_closed:'메시지를 받지 않는 사람이에요.',dm_off:'내 프로필에서 메시지 받기를 켜면 보낼 수 있어요.',dm_limit:'오늘 새로 보낼 수 있는 사람 수를 다 썼어요. 내일 다시 보내 주세요.',dm_fast:'너무 빨리 보내고 있어요. 1분 뒤에 다시 해 주세요.',body:'글이 너무 길어요. 조금 줄여 주세요.'};
+const NOSEND={gone:'지금은 문의할 수 없는 방입니다. 계약됐거나 내린 방입니다.',mine:'내가 올린 방입니다.',dm_closed:'메시지를 받지 않는 사람입니다.',dm_off:'내 프로필에서 메시지 받기를 켜면 보낼 수 있습니다.',dm_limit:'오늘 새로 보낼 수 있는 사람 수를 다 썼습니다. 내일 다시 보내 주세요.',dm_fast:'너무 빨리 보내고 있습니다. 1분 뒤에 다시 해 주세요.',body:'글이 너무 깁니다. 조금 줄여 주세요.'};
 const coarse=matchMedia('(hover:none),(pointer:coarse)');
 let inqHome=null,inqRun=0;
 const hostOf=o=>o.real?.office||tr({owner:['집주인','예시 집주인'],agent:['공인중개사','예시 공인중개사']}[o.by][o.real?0:1]);
@@ -77,7 +77,7 @@ function askHost(o){
   name.append(h);if(!real)name.append(el('span','fake',tr('예시')));top.append(name,shut);
   const card=el('div','card0');card.append(el('b','',titleOf(o)),el('span','',tr`월세 ${won(o.rent)}`+' · '+tr('보증금')+' '+won(o.dep)+' · '+tr('관리비')+' '+(o.fee?won(o.fee):tr('없음'))));
   const log=el('div','log0'),list=el('div');list.setAttribute('role','log');
-  log.append(el('p',real?'note0 real0':'note0',real?tr('이 방을 올린 사람에게 메시지로 보내요. 닉네임이 함께 보이고, 답장은 알림의 메시지로 와요.')+' '+tr(lang==='ko'?'여권 번호 같은 개인정보는 적지 마세요.':'직접 쓴 글은 번역하려고 Google Gemini에 보내요. 여권 번호 같은 개인정보는 적지 마세요.'):tr('실제 집주인이나 공인중개사가 아니라 예시로 만든 답이에요. 적은 글은 누구에게도 전달되지 않고, 답은 실제 계약 조건이 아니에요.')+' '+tr('직접 쓴 글은 번역하고 답하려고 Google Gemini에 보내요. 여권 번호 같은 개인정보는 적지 마세요.')),list);
+  log.append(el('p',real?'note0 real0':'note0',real?tr('이 방을 올린 사람에게 메시지로 보냅니다. 닉네임이 함께 보이고, 답장은 알림의 메시지로 옵니다.')+' '+tr(lang==='ko'?'여권 번호 같은 개인정보는 적지 마세요.':'직접 쓴 글은 번역하려고 Google Gemini에 보냅니다. 여권 번호 같은 개인정보는 적지 마세요.'):tr('실제 집주인이나 공인중개사가 아니라 예시로 만든 답입니다. 적은 글은 누구에게도 전달되지 않고, 답은 실제 계약 조건이 아닙니다.')+' '+tr('직접 쓴 글은 번역하고 답하려고 Google Gemini에 보냅니다. 여권 번호 같은 개인정보는 적지 마세요.')),list);
   const picks=el('div','picks0'),form=el('form'),box=el('div','box0'),ta=el('textarea'),gh=el('div','gh0'),tab=el('button','tab0'),go=el('button','go0'),prev=el('p','ko0'),msg=el('div','msg0');
   picks.setAttribute('role','group');picks.setAttribute('aria-label',tr('물어볼 만한 질문'));
   ta.rows=1;ta.maxLength=300;ta.autocomplete='off';ta.enterKeyHint='send';ta.setAttribute('aria-label',tr('문의할 글'));
@@ -96,9 +96,9 @@ function askHost(o){
     // 회색 글씨가 보일 때는 그 줄 수에 맞춰 칸이 늘어남(inquiry.css의 .box0)
     ta.style.height='auto';ta.style.height=gh.hidden?Math.min(ta.scrollHeight,120)+'px':'';
     if(!gh.hidden){gh.replaceChildren(el('span','',tip[0]),' ',tab);tab.textContent=coarse.matches?tr('눌러서 넣기'):'Tab';tab.setAttribute('aria-label',tr`추천 질문 넣기: ${tip[0]}`)}
-    ta.placeholder=gh.hidden&&!ta.value?tr(F?'함께 보낼 말 (안 적어도 돼요)':'궁금한 것을 적어 주세요'):'';
+    ta.placeholder=gh.hidden&&!ta.value?tr(F?'함께 보낼 말 (안 적어도 됩니다)':'궁금한 것을 적어 주세요'):'';
     prev.hidden=lang==='ko'||!d;prev.replaceChildren();
-    if(!prev.hidden){const k=el('span','',d.ko);k.lang='ko';prev.append(el('b','',tr('한국어로 이렇게 보내요')),k);if(d.check)prev.append(el('em','',tr('금액이 맞는지 확인해 주세요.')))}
+    if(!prev.hidden){const k=el('span','',d.ko);k.lang='ko';prev.append(el('b','',tr('한국어로 이렇게 보냅니다')),k);if(d.check)prev.append(el('em','',tr('금액이 맞는지 확인해 주세요.')))}
     go.textContent=s&&!d?tr('한국어로 바꾸기'):tr('보내기');go.disabled=busy||pin.wait()||!s&&!F;ta.readOnly=busy;
     // 첫 질문은 회색 글씨로 보이므로 단추에는 그다음 세 개
     picks.replaceChildren(...(busy?[]:suggest(o).slice(hush?0:1,hush?3:4)).map(q=>{const b=el('button','',q[0]);b.type='button';b.onclick=()=>fill(q[0]);return b}));
@@ -109,39 +109,39 @@ function askHost(o){
       const b=el('div','m0 '+m.by),t=myOf(m),k=koOf(m);b.append(el('small','sr0',m.by==='me'?tr('나'):hostOf(o)));
       const p=el('p','',t);b.append(p);if(t===k)p.lang='ko';
       if(m.files){p.replaceWith(sentRow(m));return[b,dealCard(o,m,()=>{paint();bubbles()})]} // 내가 넣은 파일
-      if(lang!=='ko'){if(t!==k){const x=el('p','orig',k);x.lang='ko';b.append(x)}else if(!/^[\x00-\x7f]*$/.test(k))b.append(el('small','',tr('번역하지 못해 한국어 원문만 보여 드려요.')))}
+      if(lang!=='ko'){if(t!==k){const x=el('p','orig',k);x.lang='ko';b.append(x)}else if(!/^[\x00-\x7f]*$/.test(k))b.append(el('small','',tr('번역하지 못해 한국어 원문만 보여 드립니다.')))}
       return ASKS[m.of]?.doc?[b,dealCard(o,m,()=>{paint();bubbles()})]:b; // 계약서를 보낸 말 아래에 사진과 확인 결과
     }));
-    const sent=real&&talk().at(-1)?.to;if(sent){const b=el('button','talk0',tr('보냈어요. 대화 보기')+' ›');b.type='button';b.onclick=()=>openTalk(sent);list.append(b)}
-    if(wait)list.append(el('p','wait0',tr('답장을 쓰는 중이에요…')));
+    const sent=real&&talk().at(-1)?.to;if(sent){const b=el('button','talk0',tr('보냈습니다. 대화 보기')+' ›');b.type='button';b.onclick=()=>openTalk(sent);list.append(b)}
+    if(wait)list.append(el('p','wait0',tr('답장을 쓰는 중입니다…')));
     log.scrollTop=log.scrollHeight;
   }
   const say=m=>{(talks[o.id]||=[]).push(m);if(talks[o.id].length>60)talks[o.id].splice(0,talks[o.id].length-60);keepTalks()};
-  const why=s=>tr({401:'로그인이 끊겼어요. 다시 로그인해 주세요.',429:'지금 질문이 많아요. 1분 뒤에 다시 해 주세요.'}[s]||'지금은 AI를 쓸 수 없어요. 위의 추천 질문은 바로 보낼 수 있어요.');
+  const why=s=>tr({401:'로그인이 끊겼습니다. 다시 로그인해 주세요.',429:'지금 질문이 많습니다. 1분 뒤에 다시 해 주세요.'}[s]||'지금은 AI를 쓸 수 없습니다. 위의 추천 질문은 바로 보낼 수 있습니다.');
   // AI를 부름. 실패하면 {bad: 상태 번호}
   const call=async body=>{try{const r=await askAI('api/inquiry',body,22000);return r.ok?await r.json():{bad:r.status}}catch{return{bad:1}}};
   // 넣어 둔 파일을 대화에 올림. 내용은 메모리에만 두고 대화에는 이름만 적음
-  const putFiles=()=>{const F=pin.take();if(!F.length)return;const fid=Date.now()+'-'+sentFiles.size;sentFiles.set(fid,F);say({by:'me',fid,files:F.map(({name,pdf})=>({name,pdf})),...T('파일을 보냈어요.')})};
+  const putFiles=()=>{const F=pin.take();if(!F.length)return;const fid=Date.now()+'-'+sentFiles.size;sentFiles.set(fid,F);say({by:'me',fid,files:F.map(({name,pdf})=>({name,pdf})),...T('파일을 보냈습니다.')})};
   async function send(){
     const s=ta.value.trim();if(busy||pin.wait()||!s&&!pin.files().length)return;
     const d=mine(),id=++inqRun,gone=()=>id!==inqRun||inqHome!==o;
-    if(real&&!signedIn())return tell(tr('문의는 Google로 로그인하면 보낼 수 있어요.'),true);
+    if(real&&!signedIn())return tell(tr('문의는 Google로 로그인하면 보낼 수 있습니다.'),true);
     if(!s){ // 파일만 보냄
       busy=true;tell('');putFiles();paint();bubbles(true);await new Promise(r=>setTimeout(r,700));say({by:'host',...T('파일을 받았어요. 확인해 보고 알려 드릴게요.')});
       if(gone())return;busy=hush=false;paint();bubbles();return ta.focus();
     }
-    if(!d?.id&&!signedIn())return tell(tr('직접 쓴 글은 로그인하면 보낼 수 있어요. 추천 질문은 로그인하지 않아도 돼요.'),true);
+    if(!d?.id&&!signedIn())return tell(tr('직접 쓴 글은 로그인하면 보낼 수 있습니다. 추천 질문은 로그인하지 않아도 됩니다.'),true);
     tell('');
     if(!d){ // 먼저 한국어로 바꿔 보여 주고, 확인한 뒤 다시 눌러야 보냄
-      busy=true;paint();tell(tr('한국어로 바꾸는 중이에요…'));const r=await call({draft:s});if(gone())return;
+      busy=true;paint();tell(tr('한국어로 바꾸는 중입니다…'));const r=await call({draft:s});if(gone())return;
       busy=false;tell(r.bad?why(r.bad):'',r.bad===401);if(!r.bad)draft={text:s,ko:r.ko,check:r.check};paint();return ta.focus();
     }
     if(real){
-      busy=true;paint();tell(tr('보내는 중이에요…'));
+      busy=true;paint();tell(tr('보내는 중입니다…'));
       const r=await inTown().then(w=>w.askListing(o.id,d.ko)).catch(()=>({bad:''}));
       if(r.to)say({by:'me',to:r.to,...(d.id?{id:d.id,...ASKS[d.id].q(o)}:{ko:d.ko,t:d.text,l:lang})});
       if(gone())return;
-      busy=false;tell(r.to?'':tr(NOSEND[r.bad]||'보내지 못했어요. 잠시 뒤 다시 해 주세요.'));if(r.to){ta.value='';draft=null;hush=false}
+      busy=false;tell(r.to?'':tr(NOSEND[r.bad]||'보내지 못했습니다. 잠시 뒤 다시 해 주세요.'));if(r.to){ta.value='';draft=null;hush=false}
       paint();bubbles();return ta.focus();
     }
     const before=talk().slice(-12).map(m=>({by:m.by==='me'?'student':'host',text:koOf(m)}));
@@ -151,7 +151,7 @@ function askHost(o){
       await new Promise(r=>setTimeout(r,700));
       say({by:'host',of:d.id,...ASKS[d.id].a(o)}); // 창을 닫아도 답은 남김
     }else{
-      tell(tr('답장을 기다리는 중이에요…'));paint();
+      tell(tr('답장을 기다리는 중입니다…'));paint();
       const r=await call({by:o.by,home:inqFacts(o),log:before,text:d.ko,to:lang});
       if(r.bad){if(gone())return;busy=false;tell(why(r.bad),r.bad===401);return paint()} // 적은 글은 칸에 그대로 둠
       putFiles();say({by:'me',ko:d.ko,t:d.text,l:lang});

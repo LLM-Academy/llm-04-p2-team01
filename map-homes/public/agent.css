@@ -81,3 +81,19 @@ a.btn{color:inherit;text-decoration:none}
 footer{padding:0 20px 40px;text-align:center;font-size:14px}
 footer a{color:var(--dim)}
 .nopic{width:96px;height:96px;border-radius:10px;background:var(--up)}
+
+/* 공통 디자인 기준(design.css와 같은 값) */
+:root{--bad:#b91c1c}
+h1,h3{font-size:16px}
+h2{font-size:20px}
+.cta{min-height:50px;border-radius:999px}
+.cta.line,.btn{border-color:#7c8a96}
+.cta:disabled{border-color:transparent;background:#e1e7ea;color:#536471}
+.btn{min-height:36px;padding-inline:16px;border-radius:999px;font-size:14px}
+.f :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea){min-height:44px;border-color:#7c8a96;border-radius:12px}
+.f [aria-invalid=true]{border-color:var(--bad)}
+.find .btn{min-height:44px;border-radius:12px}
+.picks span{border-radius:999px}
+.picks input:not(:checked)+span{border-color:#7c8a96}
+.tag{padding:2px 8px;border-radius:8px;font-size:12px;line-height:16px}
+.card.item img,.nopic,.pics img{border-radius:8px}

@@ -13,17 +13,17 @@ const POLICY={
   townAI:''       // 커뮤니티 번역과 답변을 만드는 AI 회사(Supabase의 ai 함수가 부르는 곳)
 };
 const T={
-  ko:{title:'개인정보 수집·이용 동의',more:'개인정보처리방침 전체 보기',tick:'[필수] 위 내용에 동의하고, 만 14세 이상이에요.',yes:'동의하고 계속',no:'취소',
-    user:[['모으는 것','구글 계정의 이메일, 이름, 프로필 사진 주소, 접속 기록(IP 주소, 브라우저 정보)'],['쓰는 곳','로그인과 계정 구분, AI 검색, 커뮤니티, 부정 이용 막기'],['보관하는 동안','탈퇴할 때까지. 커뮤니티에 쓴 글과 댓글은 탈퇴한 뒤에도 이름 없이 남아요.'],['해외 전송','서버와 AI 회사(Supabase, Vercel, Google)가 해외에 있어 그곳에서 보관하고 처리해요. AI 검색에 적은 말, 매물 문의에 직접 쓴 글, 확인을 맡긴 계약서, 커뮤니티 글은 AI로 보내요.'],['동의하지 않으면','동의하지 않아도 돼요. 로그인 없이 지도와 매물은 볼 수 있지만 AI 검색과 메시지는 쓸 수 없어요.']]},
+  ko:{title:'개인정보 수집·이용 동의',more:'개인정보처리방침 전체 보기',tick:'[필수] 위 내용에 동의하고, 만 14세 이상입니다.',yes:'동의하고 계속',no:'취소',
+    user:[['모으는 것','구글 계정의 이메일, 이름, 프로필 사진 주소, 접속 기록(IP 주소, 브라우저 정보)'],['쓰는 곳','로그인과 계정 구분, AI 검색, 커뮤니티, 부정 이용 막기'],['보관하는 동안','탈퇴할 때까지. 커뮤니티에 쓴 글과 댓글은 탈퇴한 뒤에도 이름 없이 남습니다.'],['해외 전송','서버와 AI 회사(Supabase, Vercel, Google)가 해외에 있어 그곳에서 보관하고 처리합니다. AI 검색에 적은 말, 매물 문의에 직접 쓴 글, 확인을 맡긴 계약서, 커뮤니티 글은 AI로 보냅니다.'],['동의하지 않으면','동의하지 않아도 됩니다. 로그인 없이 지도와 매물은 볼 수 있지만 AI 검색과 메시지는 쓸 수 없습니다.']]},
   en:{title:'Consent to collect and use personal information',more:'Read the full Privacy Policy',tick:'[Required] I agree to the above, and I am 14 or older.',yes:'Agree and continue',no:'Cancel',
     user:[['What we collect','Your Google account email, name and profile photo address, and access records (IP address, browser information)'],['Why','Login and telling accounts apart, AI search, the community, and preventing misuse'],['How long','Until you delete your account. Your community posts and comments stay without your name.'],['Sent abroad','Our server and AI providers (Supabase, Vercel, Google) are outside Korea, so data is stored and processed there. What you type in AI search, your own messages about a home, contracts you ask us to check and your community posts are sent to AI.'],['If you do not agree','You can say no. You can still see the map and homes without logging in, but not use AI search or messages.']]},
   vi:{title:'Đồng ý thu thập và sử dụng thông tin cá nhân',more:'Xem toàn bộ Chính sách bảo mật',tick:'[Bắt buộc] Tôi đồng ý với nội dung trên và đã đủ 14 tuổi.',yes:'Đồng ý và tiếp tục',no:'Hủy',
     user:[['Thông tin thu thập','Email, tên, địa chỉ ảnh đại diện của tài khoản Google và lịch sử truy cập (địa chỉ IP, thông tin trình duyệt)'],['Mục đích','Đăng nhập và phân biệt tài khoản, tìm kiếm bằng AI, cộng đồng, ngăn lạm dụng'],['Thời gian lưu','Đến khi bạn xóa tài khoản. Bài viết và bình luận cộng đồng vẫn còn nhưng không hiện tên bạn.'],['Gửi ra nước ngoài','Máy chủ và công ty AI (Supabase, Vercel, Google) ở nước ngoài nên dữ liệu được lưu và xử lý ở đó. Nội dung bạn nhập khi tìm bằng AI, tin nhắn bạn tự viết để hỏi về phòng, hợp đồng bạn nhờ kiểm tra và bài viết cộng đồng được gửi đến AI.'],['Nếu không đồng ý','Bạn có thể từ chối. Không đăng nhập vẫn xem được bản đồ và phòng, nhưng không dùng được tìm kiếm AI và tin nhắn.']]}
 };
 // 공인중개사 가입 서류의 동의(한국어 화면에서만)
-const AGENT=[['모으는 것','사업자등록번호, 사업자등록증, 중개사무소 등록증, 중개사무소 이름·주소·전화번호, 대표 공인중개사 이름, 등록번호'],['쓰는 곳','개업공인중개사인지 확인, 매물 광고에 중개사무소 정보 표시'],['공개되는 것','중개사무소 이름, 대표 이름, 등록번호, 주소, 전화번호는 매물 화면에 공개돼요. 사업자등록번호와 서류 두 가지는 공개하지 않아요.'],['보관하는 동안','중개사 탈퇴 때까지. 가입이 거절되면 바로 지워요.'],['동의하지 않으면','동의하지 않아도 되지만 공인중개사로 가입할 수 없어요.']];
+const AGENT=[['모으는 것','사업자등록번호, 사업자등록증, 중개사무소 등록증, 중개사무소 이름·주소·전화번호, 대표 공인중개사 이름, 등록번호'],['쓰는 곳','개업공인중개사인지 확인, 매물 광고에 중개사무소 정보 표시'],['공개되는 것','중개사무소 이름, 대표 이름, 등록번호, 주소, 전화번호는 매물 화면에 공개됩니다. 사업자등록번호와 서류 두 가지는 공개하지 않습니다.'],['보관하는 동안','중개사 탈퇴 때까지. 가입이 거절되면 바로 지웁니다.'],['동의하지 않으면','동의하지 않아도 되지만 공인중개사로 가입할 수 없습니다.']];
 // 집주인 가입 서류의 동의(한국어 화면에서만)
-const OWNER=[['모으는 것','소유자 이름, 전화번호, 집 주소, 등기사항증명서'],['쓰는 곳','집 소유자 본인인지 확인'],['공개되는 것','매물에 적은 집 주소는 공개돼요(지번을 숨기면 동까지만). 이름, 전화번호, 서류는 공개하지 않아요.'],['보관하는 동안','탈퇴할 때까지. 가입이 거절되면 바로 지워요.'],['동의하지 않으면','동의하지 않아도 되지만 집주인으로 가입할 수 없어요.']];
+const OWNER=[['모으는 것','소유자 이름, 전화번호, 집 주소, 등기사항증명서'],['쓰는 곳','집 소유자 본인인지 확인'],['공개되는 것','매물에 적은 집 주소는 공개됩니다(지번을 숨기면 동까지만). 이름, 전화번호, 서류는 공개하지 않습니다.'],['보관하는 동안','탈퇴할 때까지. 가입이 거절되면 바로 지웁니다.'],['동의하지 않으면','동의하지 않아도 되지만 집주인으로 가입할 수 없습니다.']];
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
 const now=()=>{let l='ko';try{l=typeof lang==='string'?lang:'ko'}catch{}return T[l]?l:'en'};
 const read=(s,k)=>{try{return s[k]}catch{}},write=(s,k)=>{try{s[k]=POLICY.ver}catch{}};
@@ -40,7 +40,7 @@ function agree(kind='user'){
     const tick=text=>{const lab=el('label'),box=el('input');box.type='checkbox';box.onchange=()=>{yes.disabled=!ticks.every(b=>b.checked)};ticks.push(box);lab.append(box,el('span',text));return lab};
     D.id='agree';D.lang=l;h.id='agreeh';D.setAttribute('aria-labelledby','agreeh');yes.type=no.type='button';yes.disabled=true;
     row.append(no,yes);D.append(h,...agreeText('user',l),tick(t.tick));
-    if(own)D.append(el('h3',kind==='owner'?'집주인 가입 서류':'공인중개사 가입 서류'),...agreeText(kind).slice(1),tick('[필수] 가입 서류의 수집·이용에 동의해요.'));
+    if(own)D.append(el('h3',kind==='owner'?'집주인 가입 서류':'공인중개사 가입 서류'),...agreeText(kind).slice(1),tick('[필수] 가입 서류의 수집·이용에 동의합니다.'));
     D.append(row);let ok=false;
     yes.onclick=()=>{ok=true;write(sessionStorage,'gj-agreed');try{sessionStorage['gj-agreed-as']=kind}catch{}D.close()};no.onclick=()=>D.close();
     D.onclose=()=>{D.remove();asking=null;done(ok)};document.body.append(D);D.showModal();D.scrollTop=0;

@@ -150,8 +150,8 @@ function clinic(t,first){
   const u=parse(t).uni||picked,all=u?clinics({y:u.lat,x:u.lng}):HOSPITAL,want=d=>d.split(' 외 ')[0].split(', ').some(k=>t.includes(k)||lang!=='ko'&&t.includes(plain(tr(k)))),
     fit=all.filter(h=>want(h.dept)),L=(fit.length?fit:all).slice(0,3),d=el('dl');
   L.forEach(h=>d.append(el('dt','',h.name),el('dd','',[deptOf(h),timeOf(h),h.tel,h.note&&tr(h.note),u&&tr`${nick(u)}에서 직선 ${far1(gap({y:u.lat,x:u.lng},h.y,h.x))}`].filter(Boolean).join(' · '))));
-  first?.();bot(el('p','',u?tr`${nick(u)}에서 가까운 외국인 친화병원이에요.`:tr('광주의 외국인 친화병원이에요. 대학교를 고르면 가까운 곳부터 보여 드려요.')),d,
-    el('p','n',tr('무료 의료통역을 미리 신청할 수 있어요: 062-956-3353 (광주이주민건강센터). 진료 시간은 가기 전에 전화로 확인하세요.')),
+  first?.();bot(el('p','',u?tr`${nick(u)}에서 가까운 외국인 친화병원입니다.`:tr('광주의 외국인 친화병원입니다. 대학교를 고르면 가까운 곳부터 보여 드립니다.')),d,
+    el('p','n',tr('무료 의료통역을 미리 신청할 수 있습니다: 062-956-3353 (광주이주민건강센터). 진료 시간은 가기 전에 전화로 확인하세요.')),
     key&&row([chip(tr('지도에서 병원 보기'),()=>{asked=true;later('clinic');location.hash='map'})]));
   return true;
 }
@@ -166,10 +166,10 @@ function folkIn(t){
   return SAME.test(t)?{id:NATION[nation?.id]?nation.id:null,rest:t.replace(SAME,' ')}:null}
 // go(id): 나라를 고름, see(동): 그 동 매물을 봄
 function folk(id,go,see){
-  if(!id)return{lines:[tr('어느 나라 사람이 많은 동네가 궁금하세요?')],chips:row(Object.entries(FROM).map(([k,[n]])=>chip(tr(n),()=>go(k,tr(n)))))};
+  if(!id)return{lines:[tr('어느 나라 사람이 많은 동네가 궁금하십니까?')],chips:row(Object.entries(FROM).map(([k,[n]])=>chip(tr(n),()=>go(k,tr(n)))))};
   const{dong,gu}=NATION[id],n=tr(FROM[id][0]),list=L=>L.map(([d,c])=>tr`${d} ${c.toLocaleString()}명`).join(', '),top=dong.slice(0,3),
     L=top.map(([d])=>[d,(window.HOMES||[]).filter(o=>o.p[3]===d&&!barred(o)).length]).filter(d=>d[1]);
-  return{lines:[tr`${n} 사람이 많은 구: ${list(gu.slice(0,3))}`,tr`광산구 안에서는: ${list(top)}`,tr('동별 자료는 광산구만 공개돼 있어요. 유학생만이 아니라 등록외국인 전체이고, 추천 순서에는 쓰지 않아요.')],chips:L.length?row(L.map(([d])=>chip(tr`${d} 매물 보기`,()=>see(d)))):null}}
+  return{lines:[tr`${n} 사람이 많은 구: ${list(gu.slice(0,3))}`,tr`광산구 안에서는: ${list(top)}`,tr('동별 자료는 광산구만 공개돼 있습니다. 유학생만이 아니라 등록외국인 전체이고, 추천 순서에는 쓰지 않습니다.')],chips:L.length?row(L.map(([d])=>chip(tr`${d} 매물 보기`,()=>see(d)))):null}}
 function folkSay(id){const f=folk(id,(k,n)=>{freeze();add(el('div','said tap',n));folkSay(k)},d=>{freeze();leave(d)});bot(...f.lines.map((s,i)=>i===2?el('p','n',s):s),f.chips);if(who==='town')keepTurn(talk.lastElementChild)}
 // 읽은 조건을 화면에 반영. did: 더한 조건, off: 뺀 조건
 function apply(r){
@@ -212,7 +212,7 @@ function fixes(go){
   if(limit<Infinity)fix.push([tr('통학 시간'),rents('limit').length,()=>{limit=Infinity;limits()}]);
   if(forms.size)fix.push([tr('방 구조'),rents('form').length,()=>{forms.clear();kinds()}]);
   const ok=fix.filter(f=>f[1]).sort((a,b)=>b[1]-a[1]).slice(0,4);
-  return[ok.length?tr('조건 하나를 빼면 볼 수 있어요.'):tr('조건을 여러 개 빼야 볼 수 있어요.'),row([...ok.map(([n,c,off])=>{const t=tr`${n} 빼기 (${c}개)`;return chip(t,()=>go(t,()=>{off();refresh()}))}),...(here()==='map'?[chip(tr('처음부터'),()=>hear('초기화'))]:[])])];
+  return[ok.length?tr('조건 하나를 빼면 볼 수 있습니다.'):tr('조건을 여러 개 빼야 볼 수 있습니다.'),row([...ok.map(([n,c,off])=>{const t=tr`${n} 빼기 (${c}개)`;return chip(t,()=>go(t,()=>{off();refresh()}))}),...(here()==='map'?[chip(tr('처음부터'),()=>hear('초기화'))]:[])])];
 }
 // 동네(법정동)로 묶음. 월세는 실거래 가운데 값, 통학은 맞는 매물의 가운데 값
 function towns(){
@@ -230,13 +230,13 @@ function reply(r,{did,off},{all,miss}){
   const move=!showing()&&!r.uni&&(L.length&&r.set.has('place')||!near);if(move)picked&&!(L.length&&r.set.has('place'))?later('select',picked):L.length&&later('fit',L);
   if(did.length)out.push(tr`찾은 조건: ${did.join(', ')}`);
   if(off.length)out.push(tr`뺀 조건: ${off.join(', ')}`);
-  out.push(...lacks(miss,n=>tr`${n}: 아직 자료가 없어서 빼고 찾았어요.`));
+  out.push(...lacks(miss,n=>tr`${n}: 아직 자료가 없어서 빼고 찾았습니다.`));
   out.push(n(tr`맞는 매물 ${L.length}개`+(L.length>3?' · '+tr`${tr(ORDER[order][0])} 3개`:'')));
   if(r.studio){
     const c=f=>{const keep=[...forms];forms.clear();forms.add(f);const c=rents().length;forms.clear();keep.forEach(k=>forms.add(k));return c};
-    out.push(tr('studio라고 해도 주방이 따로 있는 1.5룸일 때가 많아서 둘 다 찾았어요.'),row(['1','1.5'].map(f=>chip(tr`${nameIn(FORMS,f)}만 보기 (${c(f)}개)`,()=>{forms.clear();forms.add(f);kinds();refresh();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}))));
+    out.push(tr('studio라고 해도 주방이 따로 있는 1.5룸일 때가 많아서 둘 다 찾았습니다.'),row(['1','1.5'].map(f=>chip(tr`${nameIn(FORMS,f)}만 보기 (${c(f)}개)`,()=>{forms.clear();forms.add(f);kinds();refresh();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}))));
   }
-  if(at==='map'&&!showing()&&!move&&!r.uni&&near<L.length)out.push(tr`지금 지도 안에는 ${near}개 있어요.`);
+  if(at==='map'&&!showing()&&!move&&!r.uni&&near<L.length)out.push(tr`지금 지도 안에는 ${near}개 있습니다.`);
   if(all&&L.length){const m=k=>Math.round(L.reduce((s,o)=>s+o[k],0)/L.length);out.push(tr`매물 평균: 월세 ${won(m('rent'))}, 보증금 ${won(m('dep'))}, 관리비 ${won(m('fee'))}`)}
   if(L.length)out.push(cards(L));
   else out.push(...fixes((t,go)=>{freeze();add(el('div','said tap',t));go();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}));
@@ -251,10 +251,10 @@ async function inTown(){
 // lead: 앞에 붙일 말. none: 글이 없을 때 대신 할 일
 // file: 함께 읽을 사진이나 PDF
 async function posts(text,file){
-  const id=++job,d=bot(tr(file?'사진·파일을 읽고 글을 찾는 중이에요…':'커뮤니티 글에서 찾는 중이에요…')),mineTalk=who,qa=d.closest('.qa'),by=chatOwner,at=townRoom,w=await inTown().catch(()=>{});
+  const id=++job,d=bot(tr(file?'사진·파일을 읽고 글을 찾는 중입니다…':'커뮤니티 글에서 찾는 중입니다…')),mineTalk=who,qa=d.closest('.qa'),by=chatOwner,at=townRoom,w=await inTown().catch(()=>{});
   const A=w&&await w.askTown(text,true,file&&{type:file.type,data:file.data}).catch(()=>{});
   if(id!==job||!d.isConnected){d.remove();keepTurn(qa,by,at);return save()} // 그사이 다른 말을 했거나 처음부터 다시 시작함
-  const s=d.querySelector('.say');s.replaceChildren(...(A?[...A.notes]:[tr('커뮤니티 글을 불러오지 못했어요. 잠시 뒤 다시 물어봐 주세요.')]).filter(Boolean).map(t=>el('p','',t)));
+  const s=d.querySelector('.say');s.replaceChildren(...(A?[...A.notes]:[tr('커뮤니티 글을 불러오지 못했습니다. 잠시 뒤 다시 물어봐 주세요.')]).filter(Boolean).map(t=>el('p','',t)));
   if(A?.posts.length){const c=el('div','cards');c.append(...A.posts.map(p=>{const b=el('button');b.type='button';b.dataset.post=p.id;b.append(el('b','',p.by),el('span','cut',p.text));return b}));d.append(c)}
   save(mineTalk);if(mineTalk==='town')keepTurn(qa,by,at);
 }
@@ -270,7 +270,7 @@ const NODATA=[['외국어 상담',SPOKEN,/언어|외국어|language|ngon ngu|spe
   ['보증금 보증보험',/보증\s*보험|deposit (?:guarantee|insurance)|bao hiem (?:tien )?(?:dat )?coc/,/보증\s*보험|insurance|guarantee|bao hiem/],
   ['여권만으로 계약',/여권(?:만|으로)|등록증\s*(?:이|은)?\s*(?:아직\s*)?(?:없|전|안|나오기)|(?:only|just|with) (?:have |got )?(?:a |my )?passport|(?:no|without|(?:don'?t|do not) have|not have|waiting for|chua co)\s*(?:an?|my|the)?\s*(?:arc\b|alien registration)|(?:chi (?:co )?|bang )ho chieu/,/여권|등록증|passport|\barc\b|alien reg|ho chieu|护照|登录证|登陆证|pasport|паспорт/]];
 // 여권만 있다는 말에는 '자료가 없다' 대신 계약할 수 있다고 알려 줌. 방을 못 구한다는 뜻으로 읽히지 않게 함
-const PASS='여권만 있어도 계약할 수 있어요. 다만 집주인마다 다르니 먼저 물어보세요. 외국인등록 전에는 보증금이 적은 집이 안전해요.',isPass=u=>NODATA.at(-1)[2].test(plain(u)),noPass=L=>L.filter(u=>!isPass(u));
+const PASS='여권만 있어도 계약할 수 있습니다. 다만 집주인마다 다르니 먼저 물어보세요. 외국인등록 전에는 보증금이 적은 집이 안전합니다.',isPass=u=>NODATA.at(-1)[2].test(plain(u)),noPass=L=>L.filter(u=>!isPass(u));
 // 반영하지 못한 말(L)을 알리는 줄. say: 여권 말고 남은 것을 적을 문장
 const lacks=(L,say)=>[...(noPass(L).length?[say(noPass(L).join(', '))]:[]),...(L.some(isPass)?[tr(PASS)]:[])];
 const MISS=[['조용한 곳',/조용|시끄|소음|quiet|noise|noisy|yen tinh|\bon ao/],['안전한 곳',/안전|치안|위험|safe\w*|crime|an toan|an ninh khu/],['카페나 놀 곳',/(?<!스터디\s*)카페|술집|놀\s*곳|(?<!study )\bcafes?\b/],['아르바이트',/알바|아르바이트|일자리|part[- ]?time|lam them/],...NODATA];
@@ -296,10 +296,10 @@ function hear(text,shown){
   // 게시글 검색은 글만 찾음. 방을 찾는 말이면 검색으로 이어 줌
   if(town){
     if(!wantsPost&&f){say(r.hits);return folkSay(f.id)}
-    if(room&&!wantsPost){say();return bot(tr('방은 홈에서 찾아 드려요. 적은 말 그대로 검색할까요?'),row([chip(tr('이 말로 검색하기'),()=>window.seek(shown||text))])),keepTurn(talk.lastElementChild)}
+    if(room&&!wantsPost){say();return bot(tr('방은 홈에서 찾아 드립니다. 적은 말 그대로 검색하시겠습니까?'),row([chip(tr('이 말로 검색하기'),()=>window.seek(shown||text))])),keepTurn(talk.lastElementChild)}
     say();return void posts(text);
   }
-  if(wantsPost){say();return bot(tr('글은 커뮤니티의 게시글 검색에서 찾아 드려요.'),row([chip(tr('커뮤니티에서 찾기'),()=>{location.hash='community';setTimeout(()=>listen(shown||text))})]))}
+  if(wantsPost){say();return bot(tr('글은 커뮤니티의 게시글 검색에서 찾아 드립니다.'),row([chip(tr('커뮤니티에서 찾기'),()=>{location.hash='community';setTimeout(()=>listen(shown||text))})]))}
   if(clinic(t,say))return;
   if(f){say(r.hits);folkSay(f.id);if(!r.hits.length&&!miss.length&&!r.reset)return}
   if(!picked&&!r.uni&&(r.set.has('walk')||r.set.has('time')||r.limit<Infinity||r.order==='near')){
@@ -313,13 +313,13 @@ function hear(text,shown){
 }
 // 정해 둔 말로 못 읽은 말은 AI에 물어봄. 그래도 조건이 없으면 예시를 보여 줌
 async function guess(text,miss){
-  const id=job,d=bot(tr('AI가 읽는 중이에요…')),at=who,g=await window.understand?.(text);
+  const id=job,d=bot(tr('AI가 읽는 중입니다…')),at=who,g=await window.understand?.(text);
   d.remove();if(id!==job||at!==who)return save(at);
   const what=g?.ai?apply(g):{did:[],off:[]};g?.wants.forEach(w=>{if(!extra.has(w)){wants.add(w);what.did.push(tr`${tr(YES[w][0])} (있으면 좋음)`)}});
   if(what.did.length||what.off.length){refresh();const m=noPass(g.unknown).length&&member();reply(g,what,{miss:m?g.unknown.filter(isPass):g.unknown});return m?void dream(text,noPass(g.unknown)):undefined}
   const lost=[...new Set([...miss,...(g?.unknown||[])])];
   if(noPass(lost).length&&member()&&!g?.out){if(lost.some(isPass))bot(tr(PASS));return void dream(text,noPass(lost))}
-  bot(...lost.length?lacks(lost,n=>tr`${n}: 아직 자료가 없어서 찾을 수 없어요.`):[tr('제가 아는 조건을 찾지 못했어요. 이렇게 적어 보세요.')],samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']),...(signedIn()&&!g?.out?[]:[el('p','n',tr(g?.out?'로그인하지 못했어요. 다시 해 주세요.':'둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.')),row([chip(tr('로그인하기'),()=>askLogin(''))])]));
+  bot(...lost.length?lacks(lost,n=>tr`${n}: 아직 자료가 없어서 찾을 수 없습니다.`):[tr('제가 아는 조건을 찾지 못했습니다. 이렇게 적어 보세요.')],samples(['전남대 근처 월세 40만원 이하','학교까지 30분 이내, 침대 있는 방','보증금 200만원 이하 3개월 계약']),...(signedIn()&&!g?.out?[]:[el('p','n',tr(g?.out?'로그인하지 못했습니다. 다시 해 주세요.':'둘러보는 중입니다. AI로 찾기는 로그인하면 쓸 수 있습니다.')),row([chip(tr('로그인하기'),()=>askLogin(''))])]));
 }
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음
 function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}}
@@ -327,7 +327,7 @@ function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*
 // float: 지도 위에 뜨는 창(닫으면 동그란 버튼), side: 커뮤니티 오른쪽 칸, bar: 휴대폰 커뮤니티의 한 줄, none: 없음
 const BOT={
   map:['지도 챗봇','예: 침대 있고 40만원 이하',['월세+관리비 45만원 이하','학교까지 걸어서 10분','가까운 병원 어디예요?']],
-  town:['게시글 검색','예: 보증금을 못 돌려받으면?',[],'커뮤니티에 올라온 글을 찾아 드려요. 궁금한 것을 적어 주세요.']
+  town:['게시글 검색','예: 보증금을 못 돌려받으면?',[],'커뮤니티에 올라온 글을 찾아 드립니다. 궁금한 것을 적어 주세요.']
 };
 function seat(){
   const at=here(),spot=at==='map'?'float':at==='community'?small.matches?'bar':'side':'none',w=at==='community'?'town':'map',was=chat.dataset.at;
@@ -373,7 +373,7 @@ function listen(text){
     if(at==='town'&&by!==chatOwner)return; // 기다리는 동안 계정이 바뀌면 버림
     if(/[가-힣]/.test(text)){tongue=lang==='ko'?'':'ko';return hear(text)}
     if(trOff||!/\p{L}{2}/u.test(text))return hear(text);
-    const a=add(el('div','said',text)),b=add(el('div','turn wait'));b.innerHTML=FACEPIN;b.append(el('div','say',tr('번역하는 중이에요…')));
+    const a=add(el('div','said',text)),b=add(el('div','turn wait'));b.innerHTML=FACEPIN;b.append(el('div','say',tr('번역하는 중입니다…')));
     const r=await ai({say:text},13000);b.remove();if(at==='town'&&by!==chatOwner)return;if(at!==who)return save(at); // 기다리는 동안 다른 챗봇으로 옮기면 질문만 남김
     a.closest('.qa')?.remove();
     if(!r)return hear(text);
@@ -419,7 +419,7 @@ function keepTurn(qa,by=chatOwner,at=townRoom){
   const turn={q:c.textContent.trim().slice(0,500),a:[...qa.querySelectorAll('.turn .say>*')].map(e=>e.textContent.slice(0,1500)).slice(0,12),p:[...qa.querySelectorAll('[data-post]')].map(b=>+b.dataset.post).slice(0,10)};
   if(q.querySelector('[data-file]'))turn.f=true;
   turnsKept=turnsKept.then(async()=>{const w=await inTown();if(by!==chatOwner||wiped.has(at.id))return;at.id=await w.chats.add(by,at.id,turn);if(at===townRoom)remember()})
-    .catch(e=>{console.error(e);if(by===chatOwner&&qa.isConnected&&!qa.querySelector('.unkept'))qa.append(el('p','fine unkept',tr('이 대화는 내 계정에 저장하지 못했어요.')))});
+    .catch(e=>{console.error(e);if(by===chatOwner&&qa.isConnected&&!qa.querySelector('.unkept'))qa.append(el('p','fine unkept',tr('이 대화는 내 계정에 저장하지 못했습니다.')))});
 }
 // 내 계정에 저장한 세션을 다시 그림
 function redraw(c,w){
@@ -428,7 +428,7 @@ function redraw(c,w){
     const s=el('section','qa'),q=el('div','said',String(t.q)),b=el('button','foldb',tr('접기')),d=el('div','turn'),say=el('div','say');b.type='button';
     if(t.f)q.prepend(el('small','ko',tr('사진·파일을 넣은 질문')));
     s.append(q,b);d.innerHTML=FACEPIN;say.append(...(t.a||[]).map(x=>el('p','',String(x))));if(t.a?.length)d.append(say);
-    if(t.p?.length){const L=el('div','cards');L.append(...w.postCards(t.p).map(p=>{const b=el('button');b.type='button';if(p){b.dataset.post=p.id;b.append(el('b','',p.by),el('span','cut',p.text))}else{b.disabled=true;b.append(el('span','cut',tr('지금은 볼 수 없는 글이에요.')))}return b}));d.append(L)}
+    if(t.p?.length){const L=el('div','cards');L.append(...w.postCards(t.p).map(p=>{const b=el('button');b.type='button';if(p){b.dataset.post=p.id;b.append(el('b','',p.by),el('span','cut',p.text))}else{b.disabled=true;b.append(el('span','cut',tr('지금은 볼 수 없는 글입니다.')))}return b}));d.append(L)}
     if(d.children.length>1)s.append(d);return s}));
   const Q=[...T.children];Q.slice(0,-1).forEach(x=>x.querySelector('.turn')&&fold(x,true));
   if(who==='town'){tongue=home0();talked=[];chat.classList.add('on');T.scrollTop=1e9}
@@ -470,15 +470,15 @@ async function look(on){
   let w,all;
   const load=async()=>all=by?(await w.chats.list(by)).map(c=>({...c,at:Date.parse(c.asked_at),n:c.turns.length,find:c.turns.map(t=>t.q).join(' ')})):shelf()[who];
   if(by){
-    P.replaceChildren(el('p','none',tr('불러오는 중이에요…')));
+    P.replaceChildren(el('p','none',tr('불러오는 중입니다…')));
     try{await turnsKept;w=await inTown();await load()}catch(e){console.error(e);all=null}
     if(id!==lookJob)return;
-    if(!all)return P.replaceChildren(el('p','none',tr('지난 세션을 불러오지 못했어요.')),row([chip(tr('다시 시도'),()=>look(true))]));
+    if(!all)return P.replaceChildren(el('p','none',tr('지난 세션을 불러오지 못했습니다.')),row([chip(tr('다시 시도'),()=>look(true))]));
   }else await load();
   const box=el('div'),q=el('input'),msg=el('p','fine');msg.setAttribute('role','status');q.type='search';q.placeholder=tr('지난 세션에서 찾기');q.setAttribute('aria-label',tr('지난 세션에서 찾기'));
   const now=()=>by?townRoom.id:now2[who];
   // 저장된 것을 바꾸고 목록을 다시 그림
-  const change=async(work,then)=>{try{const r=await work();if(id!==lookJob)return;msg.textContent=r==='full'?tr('고정은 20개까지 할 수 있어요. 다른 세션의 고정을 먼저 풀어 주세요.'):'';await load()}catch(e){console.error(e);if(id===lookJob)msg.textContent=tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.')}if(id===lookJob){draw();then?.()}};
+  const change=async(work,then)=>{try{const r=await work();if(id!==lookJob)return;msg.textContent=r==='full'?tr('고정은 20개까지 할 수 있습니다. 다른 세션의 고정을 먼저 풀어 주세요.'):'';await load()}catch(e){console.error(e);if(id===lookJob)msg.textContent=tr('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.')}if(id===lookJob){draw();then?.()}};
   const draw=()=>{
     const f=plain(q.value.trim()),L=all.filter(c=>!f||plain(c.find+' '+c.title).includes(f));let day='';box.replaceChildren();
     [...L.filter(c=>c.pinned),...L.filter(c=>!c.pinned)].forEach(c=>{
@@ -489,16 +489,16 @@ async function look(on){
       b.onclick=()=>{job++;save();by?redraw(c,w):resume(who,c.id);look(false);talk.scrollTop=1e9};
       x.setAttribute('aria-label',tr`${c.title} 세션 지우기`);x.onclick=()=>{
         if(!by){const s=shelf();s[who]=s[who].filter(o=>o.id!==c.id);store(s);if(c.id===now2[who]){fresh();look(true)}else{all=s[who];draw()}return}
-        if(c.pinned&&!confirm(tr('고정한 세션이에요. 지울까요?')))return;
+        if(c.pinned&&!confirm(tr('고정한 세션입니다. 지우시겠습니까?')))return;
         change(async()=>{wiped.add(c.id);try{await turnsKept;await w.chats.remove(by,c.id)}catch(e){wiped.delete(c.id);throw e}},()=>{if(c.id===townRoom.id){fresh();look(true)}});
       };
       r.append(b);
       if(by){const k=el('button','x pinit');k.type='button';k.innerHTML='<svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4zM12 15v6"/></svg>';k.dataset.id=c.id;k.setAttribute('aria-pressed',c.pinned);k.setAttribute('aria-label',tr`${c.title} 고정`);k.title=tr(c.pinned?'고정 풀기':'고정');k.onclick=()=>change(()=>w.chats.pin(by,c.id,!c.pinned),()=>box.querySelector(`[data-id="${c.id}"]`)?.focus());r.append(k)}
       r.append(x);box.append(r)});
-    if(!L.length)box.append(el('p','none',tr(f?'맞는 세션이 없어요.':'아직 지난 세션이 없어요.')));
+    if(!L.length)box.append(el('p','none',tr(f?'맞는 세션이 없습니다.':'아직 지난 세션이 없습니다.')));
   };
   q.oninput=draw;draw();
-  P.replaceChildren(...(all.length>3?[q]:[]),msg,box,el('p','fine',tr(by?'내 계정에 저장돼요. 마지막 질문에서 7일이 지나면 지워지고, 고정한 세션은 계속 남아요.':who==='town'?'로그인하지 않으면 사이트를 나갈 때 지난 세션이 지워져요. 로그인하면 7일 동안 다시 볼 수 있고, 고정하면 계속 남아요.':'지난 세션은 이 브라우저에만 저장돼요.')));
+  P.replaceChildren(...(all.length>3?[q]:[]),msg,box,el('p','fine',tr(by?'내 계정에 저장됩니다. 마지막 질문에서 7일이 지나면 지워지고, 고정한 세션은 계속 남습니다.':who==='town'?'로그인하지 않으면 사이트를 나갈 때 지난 세션이 지워집니다. 로그인하면 7일 동안 다시 볼 수 있고, 고정하면 계속 남습니다.':'지난 세션은 이 브라우저에만 저장됩니다.')));
 }
 addEventListener('pagehide',()=>{save();try{sessionStorage.keep||keep('')}catch{}});
 const home0=()=>nation&&SPEAK[nation.id]!==lang?SPEAK[nation.id]||'':'';
@@ -516,7 +516,7 @@ function carry(f=null,problem){
   const r=el('div','one'),x=el('button','x','×');x.type='button';x.setAttribute('aria-label',tr(f?'넣은 파일 빼기':'닫기'));x.onclick=()=>{carry();line.focus()};
   if(f?.type==='image/jpeg'){const i=el('img');i.src=`data:image/jpeg;base64,${f.data}`;i.alt='';r.append(i)}
   r.append(el('b','',f?f.name:problem),x);box.append(r);
-  if(f)box.append(el('p','fine',f.wait?tr('파일을 여는 중이에요…'):tr('AI가 읽도록 외부 AI 회사로 보내요. 이름, 등록번호, 계좌번호는 가리고 넣어 주세요.')));
+  if(f)box.append(el('p','fine',f.wait?tr('파일을 여는 중입니다…'):tr('AI가 읽도록 외부 AI 회사로 보냅니다. 이름, 등록번호, 계좌번호는 가리고 넣어 주세요.')));
 }
 const dataOf=b=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=no;r.readAsDataURL(b)});
 // 사진은 글자가 읽힐 만큼만 줄임. 다시 그리므로 찍은 위치 같은 정보도 빠짐
@@ -528,16 +528,16 @@ async function shrunk(file){
 }
 $('#plus').onclick=()=>{
   if(signedIn())return $('#pickFile').click();
-  look(false);bot(tr('사진과 파일은 로그인하면 넣을 수 있어요.'),row([chip(tr('로그인'),()=>{location.hash='me'})]));
+  look(false);bot(tr('사진과 파일은 로그인하면 넣을 수 있습니다.'),row([chip(tr('로그인'),()=>{location.hash='me'})]));
 };
 $('#pickFile').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name),id=++carryJob;
-  if(!pdf&&!file.type.startsWith('image/'))return carry(null,tr('사진이나 PDF만 넣을 수 있어요.'));
-  if(pdf&&file.size>FILEMAX*1048576)return carry(null,tr`PDF는 ${FILEMAX}MB까지 넣을 수 있어요.`);
+  if(!pdf&&!file.type.startsWith('image/'))return carry(null,tr('사진이나 PDF만 넣을 수 있습니다.'));
+  if(pdf&&file.size>FILEMAX*1048576)return carry(null,tr`PDF는 ${FILEMAX}MB까지 넣을 수 있습니다.`);
   carry({name:file.name,wait:true});let long=false;
   const data=await(pdf?dataOf(file):shrunk(file)).catch(e=>{long=e?.message==='long'});if(id!==carryJob)return;
-  data?carry({name:file.name,type:pdf?'application/pdf':'image/jpeg',data}):carry(null,tr(long?'사진이 너무 길어 글자를 읽을 수 없어요. 필요한 부분만 잘라서 넣어 주세요.':'이 파일은 열 수 없어요. JPG, PNG 사진이나 PDF로 넣어 주세요.'));
+  data?carry({name:file.name,type:pdf?'application/pdf':'image/jpeg',data}):carry(null,tr(long?'사진이 너무 길어 글자를 읽을 수 없습니다. 필요한 부분만 잘라서 넣어 주세요.':'이 파일은 열 수 없습니다. JPG, PNG 사진이나 PDF로 넣어 주세요.'));
   line.focus();
 };
 function send(){

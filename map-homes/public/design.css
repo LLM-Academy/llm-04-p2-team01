@@ -1,0 +1,96 @@
+/* 공통 디자인 기준. 다른 CSS보다 뒤에 불러옴. 사이트와 커뮤니티(/community/)가 같이 씀
+   모서리 8(사진·태그) 12(카드·입력칸) 16(창·말풍선) 999(버튼) / 간격 4 8 12 16 24 32 / 아이콘 굵기 2, 크기 20·24 */
+:root {
+  --btn-l: 50px;  /* 로그인처럼 화면의 핵심 버튼 */
+  --btn-m: 44px;  /* 대부분의 버튼 */
+  --btn-s: 36px;  /* 카드나 입력칸 옆처럼 좁은 곳 */
+  --field: #7c8a96;
+  --link: #0b66a8;
+  --bad: #b91c1c;
+  --float: 0 4px 18px #0f141922;  /* 창과 메뉴에만. 카드는 선만 */
+  --i-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E");
+  --i-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* 주요 버튼: 색은 그대로, 높이와 모서리만 맞춤. 글자가 길면 두 줄로 늘어나게 최소 높이로 둠 */
+body .cta, #me .google { box-sizing: border-box; min-height: var(--btn-l); height: auto; border-radius: 999px; }
+body :is(#inq .read0, .talk form .btn-dark, .comments .btn-dark, .report-end .btn-dark, .name-form .btn-dark, #saveCard, .report-end .btn-line) { box-sizing: border-box; min-height: var(--btn-m); height: auto; padding-inline: 20px; border-radius: 999px; font-size: 16px; }
+body :is(#inq .go0, .send, .top .go, .watch button, #watch .wrap > button, .push button, .demobox button) { box-sizing: border-box; min-height: var(--btn-s); height: auto; padding-inline: 16px; border-radius: 999px; font-size: 14px; }
+body #sheet .askhost.cta { min-height: var(--btn-m); padding: 9px 20px; font-size: 16px; }
+body #ask2 > button:not(#plus) { width: var(--btn-m); height: var(--btn-m); }
+
+/* 입력칸 테두리 */
+body :is(.poll-text input, .poll-time select, .field > input, .field textarea, .field select, .talk textarea, .comments textarea, .name-form input, .report .nick, #past input, .name input) { border-color: var(--field); }
+body[data-page=community] #say:not(:focus) { border-color: var(--field); }
+
+/* 안내: 잠깐 뜨는 것은 화면 가운데, 지도 안내는 계속 떠 있어 아래쪽 가운데 */
+body :is(#msg, .toast) { padding: 12px 16px; border-radius: 12px; background: #0f1419; color: #fff; font-size: 14px; line-height: 20px; text-align: center; }
+body #msg { margin-inline: auto; }
+body .toast, body.asking .toast { top: 50%; bottom: auto; width: max-content; max-width: min(90%, 460px); transform: translate(-50%, -50%); }
+
+/* 태그와 노란 안내 상자 */
+body :is(.fake, .tag, .home-demo, .news .demo) { padding: 2px 8px; border-radius: 8px; font-size: 12px; line-height: 16px; font-weight: 700; }
+body :is(#sheet .fakes, #inq .note0) { padding: 12px; border-radius: 12px; font-size: 13px; line-height: 18px; }
+
+/* 내용이 없거나 오류일 때 */
+body :is(.empty, #cheap .none) { padding: 32px 16px; color: #536471; text-align: center; }
+body #posts .empty.bad { padding-bottom: 12px; color: var(--bad); }
+body .retry { display: block; min-height: var(--btn-s); margin: 0 auto 32px; }
+
+/* 접고 펴기. 지도의 자료 출처와 챗봇의 지난 질문은 원래 방식 그대로 */
+#inq .fold0 > summary, #inq .more0 > summary { display: flex; align-items: center; min-height: 44px; list-style: none; }
+#inq .more0 > summary::-webkit-details-marker { display: none; }
+#inq .more0 > summary { justify-content: space-between; }
+#inq :is(.fold0, .more0) > summary::after { content: ""; flex: none; width: 20px; height: 20px; margin: 0; border: 0; background: currentColor; -webkit-mask: var(--i-down) center/contain no-repeat; mask: var(--i-down) center/contain no-repeat; transform: none; }
+#inq :is(.fold0, .more0)[open] > summary::after { transform: rotate(180deg); }
+
+/* 닫기: 글자 × 대신 아이콘. 이름은 aria-label로 읽힘 */
+body :is(#shut, .x, .x0, .shut:is(button)) { display: inline-grid; place-items: center; font-size: 0 !important; }
+body :is(#shut, .x, .x0, .shut:is(button))::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--i-close) center/contain no-repeat; mask: var(--i-close) center/contain no-repeat; }
+body :is(.one .x, #carried .x, .x0, .cond .x, .card .x)::before { width: 20px; height: 20px; }
+
+/* 아래 메뉴 아이콘 */
+body #dock .main .ln { width: 24px; height: 24px; }
+
+/* 그림자는 창과 메뉴에만 */
+body[data-chat=bar] #log, body[data-chat=float] #chat, #inq, #inq .menu0, #askLogin, .langs > div, .pop { box-shadow: var(--float); }
+
+/* 손가락으로 쓰는 기기: 보이는 크기는 그대로 두고 누르는 자리만 위아래로 넓힘 */
+@media (pointer: coarse) {
+  body :is(#inq .go0, .send, .top .go, .watch button, .push button, .retry) { position: relative; }
+  body :is(#inq .go0, .send, .top .go, .watch button, .push button, .retry)::before { content: ""; position: absolute; inset: -4px 0; }
+}
+
+/* privacy.css는 공인중개사 페이지도 같이 써서, 사이트에서만 여기서 맞춤 */
+body #agree { border-radius: 16px; box-shadow: var(--float); }
+body #agree .row button { border-radius: 999px; }
+@media (max-width: 760px) { body #agree { border-radius: 16px 16px 0 0; } }
+
+/* 제목: 들어간 순서가 아니라 역할로 정함. 첫 화면 24, 화면과 창 20, 그 안의 작은 제목 16 */
+body :is(.lead h2, #welcome.login h2, #welcome.who h2, #welcome .info h2) { font-size: 24px; font-weight: 800; }
+body :is(#start h2, #bar h2, #watch h2, #me h2, .ans h2, #inq h2, #agree h2, #askLogin h2, .report h2, .paper h2, .user-card h2) { font-size: 20px; font-weight: 800; }
+body :is(#sheet h2, #sheet h3, .comments h2, #inq h3, #agree h3, #welcome .tip h2) { font-size: 16px; font-weight: 800; }
+
+/* 흰 버튼 테두리. 편의시설 버튼 줄은 그대로 */
+body :is(.btn, .btn-line, .line2, .top button:not(.go), .favbox button, #sheet .lived button, #agree .row button:not(.yes), .card-menu, #filter) { border-color: var(--field); }
+body .poll .choice:enabled { border-color: var(--field); }
+body :is(.keep, .favbox button, .poll .choice) { box-sizing: border-box; min-height: var(--btn-m); }
+
+/* 아직 누를 수 없는 버튼 */
+body :is(.cta, .btn-dark, .send, #inq .read0, #inq .go0, #agree .row .yes):disabled { border-color: transparent; background: #e1e7ea; color: #536471; cursor: default; }
+
+/* 오류와 지우기 빨간색 */
+body .poll-drop { color: var(--bad); }
+
+/* 조건이나 질문을 고르는 작은 버튼: 안 고른 것의 테두리 */
+body :is(.find button:not([aria-pressed=true]), .chips :is(button, a):not(:disabled), #inq .picks0 button), body .chip:not([aria-pressed="true"]) span, body .langs input:not(:checked) + span { border-color: var(--field); }
+
+/* 기준에서 조금 벗어난 크기 맞춤 */
+body :is(.find button, #inq .picks0 button, #log .top button:not(#shut)) { box-sizing: border-box; min-height: var(--btn-s); }
+body[data-page=start] #seek button { width: var(--btn-m); height: var(--btn-m); }
+body #seek button .ln { width: 20px; height: 20px; }
+body[data-page=start] #seek button .ln { width: 24px; height: 24px; }
+body .langs .ln, body .tab-add svg { width: 20px; height: 20px; }
+body .tool { padding: 6px; }
+body #wh { font-size: 24px; }
+body #dock .main { border-radius: 8px; }
