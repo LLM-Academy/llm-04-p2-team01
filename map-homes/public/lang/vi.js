@@ -784,7 +784,7 @@ window.TEXT={
  "회원탈퇴": "Xóa tài khoản",
  "탈퇴할까요?": "Bạn muốn xóa tài khoản?",
  "내 프로필, 메시지, 최근 검색이 지워지고 되돌릴 수 없어요.": "Hồ sơ, tin nhắn và tìm kiếm gần đây của bạn sẽ bị xóa và không thể khôi phục.",
- "커뮤니티 글과 댓글, 글에 붙인 사진은 이름만 '탈퇴한 사용자'로 바뀌어 남아요. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.": "Bài viết, bình luận và ảnh trong bài viết của bạn vẫn còn, hiển thị tên 'Người dùng đã rời đi'. Sau khi xóa tài khoản, bạn không thể xóa chúng nữa, nên hãy xóa trước những bài bạn không muốn giữ.",
+ "커뮤니티 글과 댓글, 글에 붙인 사진과 동영상은 이름만 '탈퇴한 사용자'로 바뀌어 남아요. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.": "Bài viết, bình luận và ảnh, video trong bài viết của bạn vẫn còn, hiển thị tên 'Người dùng đã rời đi'. Sau khi xóa tài khoản, bạn không thể xóa chúng nữa, nên hãy xóa trước những bài bạn không muốn giữ.",
  "탈퇴하는 중이에요. 화면을 닫지 마세요.": "Đang xóa tài khoản. Vui lòng không đóng trang này.",
  "탈퇴를 끝내지 못했어요. 회원탈퇴를 다시 눌러 주세요.": "Chưa xóa xong tài khoản. Vui lòng nhấn Xóa tài khoản lần nữa.",
  "공인중개사·집주인 로그인·가입": "Đăng nhập / đăng ký cho môi giới, chủ nhà (chỉ có tiếng Hàn)",

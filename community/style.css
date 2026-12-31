@@ -99,8 +99,17 @@ svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColo
 .tool:hover { background: #e8f5fd; }
 .send { flex: none; white-space: nowrap; margin-left: auto; height: 36px; padding: 0 16px; }
 .preview { position: relative; margin: 8px 0; }
-.preview img, .photo { display: block; max-width: 100%; max-height: 510px; border-radius: 16px; border: 1px solid #cfd9de; }
+.preview img, .preview video, .photo { display: block; max-width: 100%; max-height: 510px; border-radius: 16px; border: 1px solid #cfd9de; }
 .preview button { position: absolute; top: 8px; left: 8px; width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: rgb(15 20 25 / .75); color: #fff; }
+.preview video, video.photo { background: #000; }
+.clip:has([data-play]) { cursor: pointer; }
+.clip { position: relative; width: fit-content; max-width: 100%; }
+.clip button { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; padding: 16px; border: 2px solid #fff; border-radius: 50%; background: rgb(15 20 25 / .75); color: #fff; }
+.clip button:hover { background: #0f1419; }
+.uploading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.uploading progress { width: 100%; height: 8px; accent-color: #0b6cad; }
+.uploading span { flex: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.uploading .btn-line { flex: none; }
 /* 투표 만들기 */
 .poll-maker { margin-top: 10px; border: 1px solid #cfd9de; border-radius: 16px; }
 #pollOptions { display: grid; gap: 10px; padding: 12px 4px 12px 12px; }

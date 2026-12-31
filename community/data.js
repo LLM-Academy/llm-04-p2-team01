@@ -21,6 +21,7 @@ const store = {
 // 나머지는 서버(Supabase)에 저장합니다. 권한은 supabase/schema.sql에서 정합니다.
 const db = SUPABASE.url && SUPABASE.key ? supabase.createClient(SUPABASE.url, SUPABASE.key, { auth: { flowType: 'pkce' } }) : null;
 const photos = db && db.storage.from('photos');
+const videos = db && db.storage.from('videos');
 
 const POST_COLUMNS = '*,author:profiles!posts_author_id_fkey(name,photo,color),comments(*,author:profiles!comments_author_id_fkey(name,photo,color))';
 const urlOf = (photo) => photo && photos.getPublicUrl(photo).data.publicUrl;
@@ -69,6 +70,8 @@ function toPost(row, me, marks, polls) {
     } : null,
     photo: row.photo,
     photoUrl: row.photo && photos.getPublicUrl(row.photo).data.publicUrl,
+    video: row.video || null,
+    videoUrl: row.video ? videos.getPublicUrl(row.video).data.publicUrl : null,
     poll: row.poll ? toPoll(row, polls.find((x) => x.post_id === row.id)) : null,
     comments: row.comments.map((c) => person(c, me)).sort((a, b) => a.at - b.at),
     repost: row.repost_count,
@@ -84,11 +87,12 @@ function toPost(row, me, marks, polls) {
 // 프로필 사진과 색이 있는 사람 한 명
 const toPerson = (row) => ({ id: row.id, name: row.name, color: row.color || colorOf(row.id), face: urlOf(row.photo) });
 
-function toRow({ text, photo, cat, kind, review }) {
+function toRow({ text, photo, video, cat, kind, review }) {
   const number = (value) => (value || value === 0 ? Number(value) : null);
   const [gu, dong] = review ? review.area.split(' ') : [null, null];
   return {
     cat, kind: kind || null, body: text, photo, gu, dong,
+    ...(video !== undefined && { video }), // 동영상과 상관없는 글은 이 칸을 보내지 않습니다.
     home_type: review?.type || null, rent: number(review?.rent), deposit: number(review?.deposit),
     found_by: review?.how || null, lived_year: number(review?.year), good: review?.good || null, bad: review?.bad || null,
   };
@@ -178,9 +182,15 @@ const server = {
     await ask(db.from('profiles').update({ name }).eq('id', me));
   },
   // 저장한 글의 번호를 돌려줍니다. 고칠 글이 이미 지워졌으면 undefined입니다.
+  // newVideo: 방금 올린 동영상. 글을 저장하지 못하면 사진과 함께 지웁니다.
   // poll: 새 글에 넣을 투표 { options: [{ text, photo: 사진 파일이나 null }], minutes }. 올린 뒤에는 고칠 수 없습니다.
-  async savePost(me, content, id, newPhoto, poll) {
+  async savePost(me, content, id, newPhoto, poll, newVideo) {
     let { photo } = content;
+    let sent = false;
+    const undo = () => {
+      added.forEach(this.removePhoto);
+      if (newVideo) this.removeVideo(newVideo);
+    };
     const added = []; // 이번에 올린 사진. 글을 저장하지 못하면 지웁니다.
     const upload = async (file) => {
       const name = newName(me);
@@ -196,15 +206,58 @@ const server = {
         for (const option of poll.options) names.push(option.photo ? await upload(option.photo) : null);
         Object.assign(row, { poll: poll.options.map((option) => option.text), poll_photos: names.some(Boolean) ? names : null, poll_minutes: poll.minutes });
       }
+      sent = true;
       const saved = await ask(id ? db.from('posts').update(row).eq('id', id).select('id') : db.from('posts').insert(row).select('id'));
-      if (!saved.length) added.forEach(this.removePhoto);
+      if (!saved.length) undo();
       return saved[0]?.id;
     } catch (error) {
-      added.forEach(this.removePhoto);
+      // 응답만 끊겼거나(코드 없음) 브라우저가 같은 요청을 다시 보냈으면(23505) 이미 저장됐을 수 있습니다. 새 사진이 붙은 글이 있는지 보고, 확인할 수 없으면 파일을 남겨 둡니다.
+      if (sent && (!error.code || error.code === '23505') && added.length) {
+        const found = await ask(db.from('posts').select('id').eq('author_id', me).or(`photo.eq.${added[0]},poll_photos.cs.{${added[0]}}`).abortSignal(after(10000))).catch(() => null);
+        if (found?.length) return found[0].id;
+        if (!found) throw error;
+      }
+      undo();
       throw error;
     }
   },
-  removePost: (id) => ask(db.from('posts').delete().eq('id', id)),
+  // 동영상을 올리고 파일 이름을 돌려줍니다. 얼마나 올렸는지 알고 멈출 수도 있게 직접 보냅니다. 못 올리면 이유(message)를 던집니다.
+  // clip: { blob, type, end: 확장자 }, onProgress(퍼센트), signal: 멈추기
+  async addVideo(me, clip, onProgress, signal) {
+    // 전에 올리다 만 동영상이 자리를 차지하지 않게 먼저 치웁니다.
+    const loose = await optional(db.rpc('loose_videos'), []);
+    if (loose.length) await videos.remove(loose).catch(() => {});
+    const name = await ask(db.rpc('video_ticket', { kind: clip.end }));
+    if (!name.includes('/')) throw new Error(`video_${name}`);
+    const { data: { session } } = await db.auth.getSession();
+    if (session?.user.id !== me) throw new Error('video_login');
+    try {
+      await new Promise((resolve, reject) => {
+        if (signal.aborted) return reject(new Error('video_stopped'));
+        const request = new XMLHttpRequest();
+        request.open('POST', `${SUPABASE.url}/storage/v1/object/videos/${name}`);
+        for (const [key, value] of Object.entries({ apikey: SUPABASE.key, authorization: `Bearer ${session.access_token}`, 'content-type': clip.type, 'cache-control': 'max-age=3600' })) request.setRequestHeader(key, value);
+        request.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.floor((e.loaded / e.total) * 100)); };
+        request.onload = () => (request.status < 300 ? resolve() : reject(new Error(`upload ${request.status} ${request.responseText.slice(0, 200)}`)));
+        request.onerror = () => reject(new Error('upload failed'));
+        request.onabort = () => reject(new Error('video_stopped'));
+        signal.addEventListener('abort', () => request.abort());
+        request.send(clip.blob);
+      });
+    } catch (error) {
+      this.removeVideo(name); // 다 올라간 뒤에 응답만 끊겼을 수 있습니다.
+      optional(db.rpc('drop_video_ticket', { file: name })); // 맡아 둔 자리를 돌려줍니다.
+      throw error;
+    }
+    return name;
+  },
+  removeVideo: (video) => videos.remove([video]).catch(() => {}),
+  // 다른 기기에서 고쳤을 수 있으므로, 지워진 글에 적혀 있던 파일을 지웁니다.
+  async removePost(id) {
+    const [row] = await ask(db.from('posts').delete().eq('id', id).select());
+    [row?.photo, ...(row?.poll_photos || [])].filter(Boolean).forEach(this.removePhoto);
+    if (row?.video) this.removeVideo(row.video);
+  },
   // 사진 파일을 지우지 못해도 글 처리는 끝난 것이므로 오류로 보지 않습니다.
   removePhoto: (photo) => photos.remove([photo]).catch(() => {}),
   mark: (me, id, kind, on) => ask(on

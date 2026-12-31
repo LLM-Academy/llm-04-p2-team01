@@ -79,7 +79,7 @@ if (top === self) {
     if (error) throw error;
     render();
   };
-  // 회원탈퇴: 중개사 정보(매물도 함께) → 저장소 파일 → 계정 차례로 지움. 커뮤니티 글과 댓글, 글에 붙인 사진은 이름 없이 남김(supabase/leave.sql)
+  // 회원탈퇴: 중개사 정보(매물도 함께) → 저장소 파일 → 계정 차례로 지움. 커뮤니티 글과 댓글, 글에 붙인 사진과 동영상은 이름 없이 남김(supabase/leave.sql)
   // 중간에 멈추면 오류를 던지고, 다시 누르면 남은 것부터 이어서 지움
   window.leave = async () => {
     const { data } = await db.auth.getSession(), id = data.session?.user.id;
