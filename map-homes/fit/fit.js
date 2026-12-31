@@ -70,19 +70,17 @@ if (top === self) {
     if (error) throw error;
     render();
   };
-  // 회원탈퇴: 중개사 정보(매물도 함께) → 저장소 파일 → 계정 차례로 지움. 중간에 멈추면 오류를 던지고, 다시 누르면 남은 것부터 이어서 지움
+  // 회원탈퇴: 중개사 정보(매물도 함께) → 저장소 파일 → 계정 차례로 지움. 커뮤니티 글과 댓글, 글에 붙인 사진은 이름 없이 남김(supabase/leave.sql)
+  // 중간에 멈추면 오류를 던지고, 다시 누르면 남은 것부터 이어서 지움
   window.leave = async () => {
     const { data } = await db.auth.getSession(), id = data.session?.user.id;
     if (!id) throw Error('login');
     const must = (r) => { if (r.error) throw r.error; return r.data; };
     must(await db.from('agents').delete().eq('id', id));
-    for (const name of ['photos', 'agent-docs']) {
-      const box = db.storage.from(name);
-      for (let i = 0; i < 100; i++) {
-        const files = must(await box.list(id, { limit: 100 }));
-        if (!files.length) break;
-        must(await box.remove(files.map((f) => `${id}/${f.name}`)));
-      }
+    for (let i = 0; i < 100; i++) {
+      const files = must(await db.rpc('leave_files').limit(100));
+      if (!files.length) break;
+      for (const name of new Set(files.map((f) => f.bucket))) must(await db.storage.from(name).remove(files.filter((f) => f.bucket === name).map((f) => f.file)));
     }
     must(await db.rpc('leave_account'));
     await db.auth.signOut({ scope: 'local' }).catch(() => {});
@@ -251,10 +249,18 @@ if (top === self) {
     };
     // 다시 그릴 때마다 사이트의 메뉴와 '프로필'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
+    // 탈퇴한 사람의 글과 댓글(supabase/leave.sql). 서버는 예시 글처럼 쓴 사람을 비우고 이 이름을 적어 둠. 프로필, 팔로우, 메시지로 가는 길이 없음
+    const LEFT = '탈퇴한 사용자', GONE = { ko: LEFT, vi: 'Người dùng đã rời đi', en: 'Deleted user' };
     render = () => {
+      for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) {
+        if (x.sample && x.name === LEFT) Object.assign(x, { gone: true, sample: false });
+        if (x.gone) x.name = GONE[state.lang] || GONE.en;
+      }
       // 예시 글과 댓글에 준비해 둔 번역을 붙임(samples.js). Supabase에 번역이 있으면 그것을 씀
       for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) if (x.sample && Object.hasOwn(SAMPLES, x.text)) x.translated = { ...SAMPLES[x.text], ...x.translated };
       draw();
+      // 알림에서 쓴 사람이 없는 댓글의 이름은 누를 수 없게 함(app.js는 댓글 번호로 프로필 주소를 만듦)
+      for (const a of document.querySelectorAll('.notice a.who')) if (!/^#user\/(me|[0-9a-f-]{36})$/.test(a.getAttribute('href'))) a.replaceWith(...a.childNodes);
       keepMine();
       document.body.dataset.view = view;
       document.body.toggleAttribute('data-card', openUser === 'me');

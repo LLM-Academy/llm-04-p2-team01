@@ -1,4 +1,4 @@
--- 공인중개사가 매물을 올리는 기능과 개인정보 동의 기록, 회원탈퇴. social.sql 다음에 SQL Editor에서 한 번 실행합니다.
+-- 공인중개사가 매물을 올리는 기능과 개인정보 동의 기록. social.sql 다음에 SQL Editor에서 한 번 실행합니다.
 -- 새 화면보다 먼저 실행합니다. 실행하기 전에도 사이트는 예시 매물만으로 그대로 돌아갑니다.
 --
 -- 중개사 승인: 가입 신청이 들어오면 Supabase 관리 화면의 Table Editor > agents에서 내용을 확인하고 approved를 true로 바꿉니다.
@@ -58,10 +58,6 @@ create policy "중개사 신청하기" on public.agents for insert to authentica
   with check (id = (select auth.uid()) and (select public.is_member()) and coalesce((select auth.jwt()) -> 'app_metadata' -> 'providers' ? 'google', false)
     and exists (select from public.consents c where c.user_id = (select auth.uid()) and c.kind = 'agent'));
 create policy "내 중개사무소 고치기" on public.agents for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
-
--- 탈퇴할 때 중개사 정보를 먼저 지웁니다. 올린 매물도 함께 지워지고, 그다음 가입 서류를 지울 수 있게 됩니다.
-grant delete on public.agents to authenticated;
-create policy "내 중개사무소 지우기" on public.agents for delete to authenticated using (id = (select auth.uid()));
 
 create policy "내 가입 서류 올리기" on storage.objects for insert to authenticated
   with check (bucket_id = 'agent-docs' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_member()));
@@ -159,24 +155,6 @@ begin
 end $$;
 create trigger check_listing before insert or update on public.listings for each row execute function public.check_listing();
 
-/* ---------- 회원탈퇴 ---------- */
-
--- 자기 계정만 지웁니다. 프로필, 글, 댓글, 메시지, 동의 기록, 중개사 정보, 매물이 함께 지워집니다.
--- 저장소 파일은 여기서 지울 수 없어서 화면(map-homes/fit/fit.js의 leave)이 먼저 지웁니다. 파일이 남아 있으면 멈춥니다.
-create function public.leave_account() returns void
-language plpgsql security definer set search_path = '' as $$
-declare
-  who uuid := (select auth.uid());
-begin
-  if who is null then
-    raise exception 'login' using errcode = '42501';
-  end if;
-  if exists (select from storage.objects o where o.bucket_id in ('photos', 'agent-docs') and (storage.foldername(o.name))[1] = who::text) then
-    raise exception 'files left' using errcode = '23514';
-  end if;
-  delete from auth.users where id = who;
-end $$;
-
 /* ---------- 사이트에 보이는 매물 ---------- */
 
 -- 승인된 중개사의 거래 중인 매물만 예시 매물과 같은 모양으로 줍니다. 표를 직접 읽는 것은 막혀 있습니다.
@@ -192,10 +170,9 @@ language sql stable security definer set search_path = '' as $$
   where a.approved and l.status = 'open' and not l.held
 $$;
 
-revoke execute on function public.biz_ok(text), public.recheck_agent(), public.check_listing(), public.listed(), public.leave_account() from public, anon, authenticated;
+revoke execute on function public.biz_ok(text), public.recheck_agent(), public.check_listing(), public.listed() from public, anon, authenticated;
 grant execute on function public.biz_ok(text) to authenticated;
 grant execute on function public.listed() to anon, authenticated;
-grant execute on function public.leave_account() to authenticated;
 
 commit;
 notify pgrst, 'reload schema';
