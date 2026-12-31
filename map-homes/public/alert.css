@@ -1,0 +1,29 @@
+/* 새 매물 알림(alert.js) */
+/* 검색 결과의 단추 */
+.watch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--tint)}
+.watch p{margin:0;font-size:14px}
+.watch button,#watch .wrap>button,.demobox button{min-height:38px;padding:6px 16px;border:0;border-radius:19px;background:var(--text);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+/* 알림 화면: 위쪽 탭 아래에 새 매물이나 커뮤니티 알림(#town) */
+#watch .tabs{position:sticky;top:0;z-index:1;display:flex;height:50px;border-bottom:1px solid var(--line);background:var(--bg)}
+#watch .tabs button{flex:1;border:0;background:none;color:var(--dim);font-weight:700;cursor:pointer}
+#watch .tabs button[aria-pressed=true]{box-shadow:inset 0 -3px var(--text);color:var(--text)}
+#watch .tabs i{display:inline-block;min-width:20px;margin-left:6px;padding:0 5px;border-radius:10px;background:#0f6cab;color:#fff;font-size:11px;font-style:normal;line-height:20px}
+body[data-alerts=town] #watch{align-self:start;height:50px;overflow:hidden}
+body[data-page=alerts] #town{height:calc(100% - 50px);margin-top:50px}
+#watch .wrap{width:min(100%,600px);margin:0 auto;padding:24px 20px 40px}
+#watch section{margin-bottom:28px}
+#watch h2{margin:0 0 10px;font-size:19px;font-weight:800}
+#watch .none{margin:0 0 14px;color:var(--dim)}
+#watch .fine{color:var(--dim);font-size:13px}
+.news{display:grid;gap:2px;width:100%;margin-top:10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;cursor:pointer}
+.news:hover{background:var(--up)}
+.news.lit{border-color:var(--link);background:var(--tint)}
+.news>b{font-size:17px}
+.news :is(small,.when){color:var(--dim);font-size:13px}
+.news .ok{color:#0b7a4b;font-weight:700}
+.news .demo{padding:1px 7px;border-radius:9px;background:#9a3412;color:#fff;font-size:12px;font-style:normal}
+.cond{display:flex;align-items:center;border-top:1px solid var(--line)}
+.cond div{flex:1;min-width:0;padding:12px 0}
+.cond :is(b,small){display:block}
+.cond small{color:var(--dim);font-size:13px}
+.cond .x{flex:none;width:44px;height:44px;border:0;background:none;color:var(--dim);font-size:18px;cursor:pointer}
