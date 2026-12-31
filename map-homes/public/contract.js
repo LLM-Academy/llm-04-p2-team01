@@ -50,9 +50,9 @@ const outs={};
 function outShot(o,m){
   const P=paper(o),ai=m.check?.ai,R=ai||P,key=[o.id,lang,!!m.files,JSON.stringify(ai||0)].join();
   if(outs[key])return outs[key];
-  const money=v=>v===null?tr('못 읽었어요'):v?'₩'+(v*1e4).toLocaleString('en'):tr('없음'),per=v=>v?tr`매달 ${money(v)}`:money(v),say=t=>t.out||t.ko;
-  const when=R.from&&R.to?`${R.from} ~ ${R.to}`+(R.months?` (${tr`${R.months}개월`})`:''):tr('못 읽었어요');
-  const rows=[[tr('소재지'),ai?ai.place?say(ai.place):tr('못 읽었어요'):`광주 ${o.town} (${tr('예시')})`],[tr('보증금'),money(R.dep)],[tr('월세'),per(R.rent)],[tr('관리비'),per(R.fee)],[tr('계약 기간'),when]];
+  const money=v=>v===null?tr('못 읽었습니다'):v?'₩'+(v*1e4).toLocaleString('en'):tr('없음'),per=v=>v?tr`매달 ${money(v)}`:money(v),say=t=>t.out||t.ko;
+  const when=R.from&&R.to?`${R.from} ~ ${R.to}`+(R.months?` (${tr`${R.months}개월`})`:''):tr('못 읽었습니다');
+  const rows=[[tr('소재지'),ai?ai.place?say(ai.place):tr('못 읽었습니다'):`광주 ${o.town} (${tr('예시')})`],[tr('보증금'),money(R.dep)],[tr('월세'),per(R.rent)],[tr('관리비'),per(R.fee)],[tr('계약 기간'),when]];
   const terms=R.terms.map((t,i)=>`${i+1}. ${ai?say(t):inqTr(t).replace(/₩(\d+)K/g,(_,n)=>'₩'+(n*1e3).toLocaleString('en'))}`),rest=ai?(ai.rest||[]).map(say):[tr('시험용으로 만든 예시입니다. 효력이 없습니다.'),tr('임대인: 예시 집주인 (서명 전)'),tr('임차인: ____________ (서명 전)')];
   const note=tr('이 번역본은 참고용으로만 사용하세요. 계약하기 전에 한국어 원문을 확인하세요.');
   const W=640,c=el('canvas'),g=c.getContext('2d'),F=(n,b)=>g.font=`${b?700:400} ${n}px "Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif`;
@@ -76,10 +76,10 @@ function outShot(o,m){
 }
 // 상담받을 곳. 공식 안내에서 확인한 내용(2026-12-31). [이름, 전화, 설명, 공식 안내]
 const HELP=[
-  ['외국인을 위한 마을변호사','1345','집 계약도 무료로 법률 상담을 받을 수 있어요. 통역도 연결해 줘요. 평일 09:00~18:00, 통화료는 따로 나와요.','https://www.immigration.go.kr/immigration/1530/subview.do'],
-  ['전남광주외국인주민지원센터','1644-3828','집과 생활에 대해 여러 언어로 상담해요.','https://www.girc.or.kr/page/f_consultation.php'],
-  ['대한법률구조공단','132','전화로 무료 법률 상담을 해요.','https://www.hldcc.or.kr'],
-  ['광주 주택임대차분쟁조정위원회','062-710-3430','보증금이나 수리 문제로 집주인과 의견이 다를 때 조정을 신청할 수 있어요.','https://www.hldcc.or.kr/hp/dar/dispArrGuidanceDetail.do']];
+  ['외국인을 위한 마을변호사','1345','집 계약도 무료로 법률 상담을 받을 수 있습니다. 통역도 연결해 줍니다. 평일 09:00~18:00, 통화료는 따로 나옵니다.','https://www.immigration.go.kr/immigration/1530/subview.do'],
+  ['전남광주외국인주민지원센터','1644-3828','집과 생활에 대해 여러 언어로 상담합니다.','https://www.girc.or.kr/page/f_consultation.php'],
+  ['대한법률구조공단','132','전화로 무료 법률 상담을 합니다.','https://www.hldcc.or.kr'],
+  ['광주 주택임대차분쟁조정위원회','062-710-3430','보증금이나 수리 문제로 집주인과 의견이 다를 때 조정을 신청할 수 있습니다.','https://www.hldcc.or.kr/hp/dar/dispArrGuidanceDetail.do']];
 // 제목을 눌러 접고 펴는 부분. 상담받을 곳(help0)만 처음에 접혀 있음. 접은 상태는 대화에 같이 적어 두어 화면을 다시 그려도 남음
 function foldCard(m,k,title,...body){
   const d=el('details','fold0 '+k),s=el('summary'),open=()=>!(m.shut?.[k]??k==='help0');s.append(el('h3','',title));d.append(s,...body);d.open=open();
@@ -115,7 +115,7 @@ const dealBusy=new WeakSet(); // 지금 읽는 중인 계약서
 function dealCard(o,m,again){
   const own=!!m.files,F=own?sentFiles.get(m.fid)?.map(f=>f.src):[paperShot(o)],at=(talks[o.id]||[]).indexOf(m),box=el('div','deal0');box.dataset.at=at;
   if(!own){const src=F[0],shot=el('button','shot0'),img=el('img');img.src=src;img.alt=tr('예시 계약서');img.width=900;img.height=1180;shot.type='button';shot.setAttribute('aria-label',tr('예시 계약서 크게 보기'));shot.append(img,el('span','',tr('크게 보기')));shot.onclick=()=>showPic(src);box.append(shot)}
-  const wait=dealBusy.has(m),go=el('button','read0',wait?tr('계약서를 읽는 중이에요…'):m.check?tr('다시 확인하기'):tr(own?'계약서 번역하고 확인하기':'계약서 확인하기'));go.type='button';go.disabled=wait;
+  const wait=dealBusy.has(m),go=el('button','read0',wait?tr('계약서를 읽는 중입니다…'):m.check?tr('다시 확인하기'):tr(own?'계약서 번역하고 확인하기':'계약서 확인하기'));go.type='button';go.disabled=wait;
   go.onclick=async()=>{
     if(!signedIn()&&!own)m.check={};
     else{
@@ -129,32 +129,32 @@ function dealCard(o,m,again){
   if(own){
     const done=m.check?.ai,note=s=>box.append(el('p','sub0',s));
     if(!done||m.check.l!==lang||wait){
-      if(!F)note(tr('새로고침해서 파일 내용이 지워졌어요. 확인하려면 다시 넣어 주세요.'));
-      else if(!signedIn()&&!wait){const b=el('button','read0',tr('로그인하기'));b.type='button';b.onclick=()=>{inq.close();askLogin('')};box.append(b);note(tr('계약서 확인은 로그인해야 쓸 수 있어요. 로그인한 뒤 파일을 다시 넣어 주세요.'))}
-      else{box.append(go);note(m.check?.bad?tr({401:'로그인이 끊겼어요. 다시 로그인해 주세요.',422:'계약서 내용을 찾지 못했어요. 글자가 잘 보이는 계약서를 넣어 주세요.',429:'지금 질문이 많아요. 1분 뒤에 다시 해 주세요.'}[m.check.bad]||'지금은 AI가 파일을 읽을 수 없어요. 잠시 뒤 다시 해 주세요.'):tr('계약서라면 누르세요. 파일을 Google Gemini에 보내 읽고, 우리 서버에는 저장하지 않아요.'))}
+      if(!F)note(tr('새로고침해서 파일 내용이 지워졌습니다. 확인하려면 다시 넣어 주세요.'));
+      else if(!signedIn()&&!wait){const b=el('button','read0',tr('로그인하기'));b.type='button';b.onclick=()=>{inq.close();askLogin('')};box.append(b);note(tr('계약서 확인은 로그인해야 쓸 수 있습니다. 로그인한 뒤 파일을 다시 넣어 주세요.'))}
+      else{box.append(go);note(m.check?.bad?tr({401:'로그인이 끊겼습니다. 다시 로그인해 주세요.',422:'계약서 내용을 찾지 못했습니다. 글자가 잘 보이는 계약서를 넣어 주세요.',429:'지금 질문이 많습니다. 1분 뒤에 다시 해 주세요.'}[m.check.bad]||'지금은 AI가 파일을 읽을 수 없습니다. 잠시 뒤 다시 해 주세요.'):tr('계약서라면 누르세요. 파일을 Google Gemini에 보내 읽고, 우리 서버에는 저장하지 않습니다.'))}
     }
     if(!done)return box;
   }else if(!m.check||m.check.bad||m.check.l&&m.check.l!==lang||wait||!m.check.ai&&signedIn())box.append(go);
-  if(!m.check){box.append(el('p','sub0',signedIn()?tr('누르면 이 예시 사진을 Google Gemini에 보내 읽어요.'):tr('로그인하면 AI가 사진을 직접 읽어요. 지금은 준비한 예시 결과를 보여 드려요.')));return box}
-  const C=compare(o,m),res=el('div','res0'),ai=!!m.check.ai,NAME={rent:'월세',dep:'보증금',fee:'관리비',months:'계약 기간'},TAG={diff:'달라요',ask:'확인 필요',new:'새로 나왔어요',same:'같아요',none:'못 읽었어요'};
+  if(!m.check){box.append(el('p','sub0',signedIn()?tr('누르면 이 예시 사진을 Google Gemini에 보내 읽습니다.'):tr('로그인하면 AI가 사진을 직접 읽습니다. 지금은 준비한 예시 결과를 보여 드립니다.')));return box}
+  const C=compare(o,m),res=el('div','res0'),ai=!!m.check.ai,NAME={rent:'월세',dep:'보증금',fee:'관리비',months:'계약 기간'},TAG={diff:'다릅니다',ask:'확인 필요',new:'새로 나왔습니다',same:'같습니다',none:'못 읽었습니다'};
   const amount=(k,v)=>k==='months'?tr`${v}개월`:v?won(v):tr('없음');
   // 전체 번역을 먼저 보여 줌. 한국어 화면은 원본이 한국어라 필요 없음. AI가 다른 언어로 번역한 결과면 다시 확인할 때까지 뺌
   if(lang!=='ko'&&(!ai||m.check.l===lang)){const t=outShot(o,m),b=el('button','out0'),i=el('img');i.src=t.src;i.width=t.w;i.height=t.h;i.alt=t.text;b.type='button';b.append(i,el('span','',tr('크게 보기')));b.onclick=()=>showPic(t.src,t.text);res.append(foldCard(m,'copy0',tr('번역한 계약서'),b))}
-  if(m.check.ai?.cut)res.append(el('p','sub0',tr('내용이 길어 일부가 빠졌어요. 한국어 원문을 꼭 확인하세요.')));
-  const chk=foldCard(m,'chk0',C.count?tr`확인할 것 ${C.count}개`:tr('다른 점을 찾지 못했어요'));res.append(chk);
-  chk.append(el('p','sub0',ai?tr(own?'AI가 파일을 읽은 결과예요. 틀릴 수 있어요.':'AI가 사진을 읽은 결과예요. 틀릴 수 있어요.'):m.check.bad?tr('지금은 AI가 사진을 읽을 수 없어 준비한 예시 결과를 보여 드려요.'):tr('AI가 읽은 것이 아니라 준비한 예시 결과예요.')));
+  if(m.check.ai?.cut)res.append(el('p','sub0',tr('내용이 길어 일부가 빠졌습니다. 한국어 원문을 꼭 확인하세요.')));
+  const chk=foldCard(m,'chk0',C.count?tr`확인할 것 ${C.count}개`:tr('다른 점을 찾지 못했습니다'));res.append(chk);
+  chk.append(el('p','sub0',ai?tr(own?'AI가 파일을 읽은 결과입니다. 틀릴 수 있습니다.':'AI가 사진을 읽은 결과입니다. 틀릴 수 있습니다.'):m.check.bad?tr('지금은 AI가 사진을 읽을 수 없어 준비한 예시 결과를 보여 드립니다.'):tr('AI가 읽은 것이 아니라 준비한 예시 결과입니다.')));
   const item=(kind,name,...lines)=>{const d=el('div','it0 '+kind),h=el('b','',name);if(TAG[kind])h.append(' ',el('i','',tr(TAG[kind])));d.append(h,...lines);return d};
-  const row=r=>item(r.kind,tr(NAME[r.k]),r.kind==='none'?el('span','',tr(own?'파일에서 읽지 못했어요. 직접 확인해 주세요.':'사진에서 읽지 못했어요. 직접 확인해 주세요.')):el('span','',r.kind==='same'?amount(r.k,r.here):tr`계약서 ${amount(r.k,r.here)} · 매물 ${amount(r.k,r.home)}`));
+  const row=r=>item(r.kind,tr(NAME[r.k]),r.kind==='none'?el('span','',tr(own?'파일에서 읽지 못했습니다. 직접 확인해 주세요.':'사진에서 읽지 못했습니다. 직접 확인해 주세요.')):el('span','',r.kind==='same'?amount(r.k,r.here):tr`계약서 ${amount(r.k,r.here)} · 매물 ${amount(r.k,r.home)}`));
   const term=t=>{
-    const L=[];if(t.text!==t.ko){const k=el('span','orig0',t.ko);k.lang='ko';L.push(k)}else if(lang!=='ko')L.push(el('span','orig0',tr('번역하지 못해 한국어 원문만 보여 드려요.')));
+    const L=[];if(t.text!==t.ko){const k=el('span','orig0',t.ko);k.lang='ko';L.push(k)}else if(lang!=='ko')L.push(el('span','orig0',tr('번역하지 못해 한국어 원문만 보여 드립니다.')));
     if(t.kind==='diff')L.push(el('span','said0',tr`대화에서 들은 말: ${myOf(t.said)}`));
-    if(t.kind==='ask'||t.kind==='new')L.push(el('span','said0',tr('아직 대화에서 이야기하지 않은 내용이에요.')));
+    if(t.kind==='ask'||t.kind==='new')L.push(el('span','said0',tr('아직 대화에서 이야기하지 않은 내용입니다.')));
     return item(t.kind,t.text,...L);
   };
   const other=t=>!C.open(t);
   if(C.count)chk.append(...C.rows.filter(r=>r.kind!=='same').map(row),...C.terms.filter(C.open).map(term));
-  if(C.ask.length)chk.append(el('p','sub0',tr('물어볼 질문을 아래 칸에 회색 글씨로 넣어 두었어요.')));
+  if(C.ask.length)chk.append(el('p','sub0',tr('물어볼 질문을 아래 칸에 회색 글씨로 넣어 두었습니다.')));
   const more=el('details','more0');more.append(el('summary','',tr('나머지 내용')),...C.rows.filter(r=>r.kind==='same').map(row),...C.terms.filter(other).map(term));
-  chk.append(more);res.append(el('p','sub0',tr('번역과 비교만 해 드려요. 계약이 안전한지는 판단하지 않고, 법률 상담이 아니에요. 서명하기 전에 한국어 원문을 확인하세요.')),helpBox(m));
+  chk.append(more);res.append(el('p','sub0',tr('번역과 비교만 해 드립니다. 계약이 안전한지는 판단하지 않고, 법률 상담이 아닙니다. 서명하기 전에 한국어 원문을 확인하세요.')),helpBox(m));
   box.append(res);return box;
 }

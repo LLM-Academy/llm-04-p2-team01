@@ -80,7 +80,7 @@ function switchPosts(on){
 // 결과 위쪽 한 줄: 무엇을 반영했는지
 window.postNote=()=>{
   if(postOff||!chosen().length)return;
-  if(!useful())return posted?.only?el('p','bypost',tr('내 글에서 방을 고를 내용을 찾지 못했어요.')):undefined;
+  if(!useful())return posted?.only?el('p','bypost',tr('내 글에서 방을 고를 내용을 찾지 못했습니다.')):undefined;
   const N=[posted.night&&tr('밤늦게 다님'),...posted.feel.map(k=>tr(VOICES[k][0])),...posted.want.filter(k=>!(posted.night&&['cctv','lock','nobase'].includes(k))).map(k=>tr(YES[k][0]))].filter(Boolean).slice(0,2);
   return el('p','bypost',tr`내 글 반영: ${N.join(', ')||tr('보안이 좋은 집')}`);
 };

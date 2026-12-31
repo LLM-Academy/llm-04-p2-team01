@@ -22,11 +22,11 @@ const role=()=>{try{return sessionStorage['gj-as']||''}catch{return''}};
 window.joinAs=v=>{try{if(v)sessionStorage['gj-as']=v;else['gj-as','gj-agreed','gj-agreed-as'].forEach(k=>sessionStorage.removeItem(k))}catch{}};
 // 구글 창을 엶. 로그인하는 코드는 커뮤니티 화면(fit.js)에 있음. back: 돌아올 화면(agent=매물 화면)
 async function google(b,msg,back=location.hash.slice(1)){
-  b.disabled=true;msg.textContent=tr('로그인 창을 여는 중이에요…');
+  b.disabled=true;msg.textContent=tr('로그인 창을 여는 중입니다…');
   // 구글 화면에서 뒤로 가기로 돌아왔을 때
   addEventListener('pageshow',e=>{if(e.persisted){b.disabled=false;msg.textContent=''}});
   const w=await inAuth().catch(()=>{});if(await w?.login?.(back).catch(()=>false)===true)return;
-  b.disabled=false;msg.textContent=tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.');
+  b.disabled=false;msg.textContent=tr('로그인 창을 열지 못했습니다. 잠시 뒤 다시 해 주세요.');
 }
 window.goLogin=(b,msg)=>{joinAs('');return google(b,msg)};
 const status=()=>{const p=el('p','say2');p.setAttribute('role','status');return p};
@@ -59,7 +59,7 @@ function login(){
 }
 // ---- 2. 회원 가입: 역할을 고르면 동의서를 보여 주고, 동의하면 구글 계정을 연결함 ----
 function roles(){
-  const box=el('div','in'),h=el('h2','',tr('누구로 가입하세요?')),msg=status();h.id='wh';
+  const box=el('div','in'),h=el('h2','',tr('누구로 가입하십니까?')),msg=status();h.id='wh';
   const pick=(name,text,kind)=>{
     const b=button('pick','',async()=>{
       if(!await agree(kind))return;
@@ -69,8 +69,8 @@ function roles(){
       google(b,msg,kind==='user'?undefined:'agent');
     });
     b.append(el('b','',tr(name)),el('span','dim',tr(text)));return b};
-  const said=joining.done&&el('p','dim',tr('아직 가입하지 않은 계정이에요. 가입을 먼저 해 주세요.'));
-  box.append(button('later back',tr('‹ 뒤로'),leaveJoin),h,...said?[said]:[],pick('유학생','방을 찾고 커뮤니티를 이용해요.','user'),pick('공인중개사','사업자등록증으로 가입하고 매물을 올려요.','agent'),pick('집주인','등기 서류로 가입하고 내 방을 직접 올려요.','owner'),msg);
+  const said=joining.done&&el('p','dim',tr('아직 가입하지 않은 계정입니다. 가입을 먼저 해 주세요.'));
+  box.append(button('later back',tr('‹ 뒤로'),leaveJoin),h,...said?[said]:[],pick('유학생','방을 찾고 커뮤니티를 이용합니다.','user'),pick('공인중개사','사업자등록증으로 가입하고 매물을 올립니다.','agent'),pick('집주인','등기 서류로 가입하고 내 방을 직접 올립니다.','owner'),msg);
   W.replaceChildren(box);
 }
 function leaveJoin(){const d=joining?.done;joining=null;draw();d?.(false)}
@@ -97,19 +97,19 @@ function uni(){
     const n=NATIONS.find(n=>n.id===now.nation);after();if(n&&n!==nation)setNation(n,true); // 언어가 달라지면 화면을 다시 엶
   };
   const h=el('h2','',tr('내 정보를 입력해 주세요'));h.id='wh';
-  f.append(h,el('p','dim',tr('학교까지 걸리는 시간으로 방을 찾아 드려요. 이 브라우저에만 저장되고, 나중에 바꿀 수 있어요.')),L,foot);
+  f.append(h,el('p','dim',tr('학교까지 걸리는 시간으로 방을 찾아 드립니다. 이 브라우저에만 저장되고, 나중에 바꿀 수 있습니다.')),L,foot);
   W.replaceChildren(f);
 }
 // ---- 4. 안내: 홈의 실제 버튼을 하나씩 가리킴 ----
 const TIPS=[
-  [()=>$('#want'),()=>tr(noUni()?'여기를 눌러 대학교부터 정하세요':signedIn()?'여기에 문장으로 적으세요':'로그인하면 여기에 문장으로 적어서 찾아요'),tr('원하는 조건을 문장으로 적으면 AI가 읽고 맞는 매물을 보여 드려요.')],
-  [()=>$('#dock').children[1],()=>tr('지도는 여기 있어요'),tr('학교까지 걸리는 시간과 고향 음식점, 식료품점을 확인할 수 있어요.')],
-  [()=>$('#dock').children[2],()=>tr('커뮤니티는 여기 있어요'),tr('다른 언어로 쓴 글도 번역해서 보여 드려요.')]
+  [()=>$('#want'),()=>tr(noUni()?'여기를 눌러 대학교부터 정하세요':signedIn()?'여기에 문장으로 적으세요':'로그인하면 여기에 문장으로 적어서 찾습니다'),tr('원하는 조건을 문장으로 적으면 AI가 읽고 맞는 매물을 보여 드립니다.')],
+  [()=>$('#dock').children[1],()=>tr('지도는 여기 있습니다'),tr('학교까지 걸리는 시간과 고향 음식점, 식료품점을 확인할 수 있습니다.')],
+  [()=>$('#dock').children[2],()=>tr('커뮤니티는 여기 있습니다'),tr('다른 언어로 쓴 글도 번역해서 보여 드립니다.')]
 ];
 let at=0;
 function guide(){
   const [,head,text]=TIPS[at],tip=el('div','tip');let next0;const h=el('h2','',head()),last=at===TIPS.length-1,foot=el('div','foot'),r=el('div');h.id='wh';next0=el('p','dim',text);next0.id='wp';
-  const next=button('cta',tr(last?'알겠어요':'다음'),()=>{if(last)return go('done');at++;guide()});
+  const next=button('cta',tr(last?'알겠습니다':'다음'),()=>{if(last)return go('done');at++;guide()});
   if(!last)r.append(button('later',tr('건너뛰기'),()=>go('done')));r.append(next);
   foot.append(el('span','dim',`${at+1} / ${TIPS.length}`),r);next.setAttribute('aria-describedby','wh wp');tip.append(h,next0,foot);
   W.replaceChildren(W.querySelector('.hole')||el('div','hole'),tip);place();next.focus({preventScroll:true});
@@ -151,7 +151,7 @@ const known=async()=>{
 let asking=false;
 async function onward(){
   if(asking||joining)return;asking=true;
-  draw(true)?.busy(true,tr('로그인하는 중이에요…'));
+  draw(true)?.busy(true,tr('로그인하는 중입니다…'));
   const ok=await known();asking=false;if(!sameRole())return;
   if(!ok||!signedIn())return stay('');
   if(!arrive()&&!step)onto();
@@ -159,14 +159,14 @@ async function onward(){
 // 구글 로그인에서 돌아왔으면 커뮤니티 화면을 뒤에서 열어 로그인을 마침
 const back=()=>{try{return /[?&#](code|error)=/.test(sessionStorage.town||'')}catch{return false}};
 async function finish(tried){
-  asking=true;const now=step?null:draw(true);now?.busy(true,tr('로그인하는 중이에요…'));
+  asking=true;const now=step?null:draw(true);now?.busy(true,tr('로그인하는 중입니다…'));
   // 글 목록이 늦거나 못 와도 로그인만 되면 넘어감. 로그인하지 않은 것이 확실하거나 20초가 지나면 실패
   let a;inTown().then(w=>w?.account()).then(v=>{a=v},()=>{});
   for(let i=0;i<200&&!signedIn()&&!(a&&!a.error);i++)await new Promise(r=>setTimeout(r,100));
   const on=signedIn(),ok=on&&await known();asking=false;
   window.accountChanged?.();if(!sameRole())return;
   if(ok&&signedIn()){if(!arrive()&&!step)onto();return}
-  const said=on?'':tr('로그인하지 못했어요. 다시 해 주세요.'); // 동의하지 않아 로그아웃된 것은 잘못이 아님
+  const said=on?'':tr('로그인하지 못했습니다. 다시 해 주세요.'); // 동의하지 않아 로그아웃된 것은 잘못이 아님
   if(tried!==null&&said)askLogin(tried,said);else stay(said);
 }
 // 로그인하지 못했을 때: 홈이면 첫 화면으로, 다른 화면이면 보던 화면으로
@@ -189,7 +189,7 @@ window.askLogin=(text,said='',title='')=>{
   // 적던 말은 로그인하고 돌아왔을 때 다시 채움
   two.forEach((b,i)=>b.addEventListener('click',()=>{try{sessionStorage['gj-typed']=text}catch{}if(!i)A.close()}));
   if(title)A.replaceChildren(x,h,...two,msg);
-  else A.replaceChildren(x,h,el('p','dim',tr('로그인하지 않아도 조건을 직접 골라서 찾을 수 있어요.')),...two,button('later pickown',tr('조건 골라서 찾기'),()=>{
+  else A.replaceChildren(x,h,el('p','dim',tr('로그인하지 않아도 조건을 직접 골라서 찾을 수 있습니다.')),...two,button('later pickown',tr('조건 골라서 찾기'),()=>{
     A.close();if(noUni())return toMe(); // 대학교를 먼저 정해야 매물을 고를 수 있음
     if(onResults())return openBar(); // 보던 결과의 조건은 그대로 두고 더 고름
     // 화면이 바뀌면 조건 창이 닫히므로 바뀐 뒤에 엶

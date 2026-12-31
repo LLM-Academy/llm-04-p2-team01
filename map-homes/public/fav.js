@@ -23,7 +23,7 @@ async function loadCrowd(){
     paintFavs();
   }catch{}
 }
-const crowdText=id=>{const[s=0,a=0]=crowd[id]||[];return[s&&tr`나 말고 ${s}명이 찜했어요`,a&&tr`${a}명이 이 방 알림을 받고 있어요`].filter(Boolean).join(' · ')};
+const crowdText=id=>{const[s=0,a=0]=crowd[id]||[];return[s&&tr`나 말고 ${s}명이 찜했습니다`,a&&tr`${a}명이 이 방 알림을 받고 있습니다`].filter(Boolean).join(' · ')};
 // 로그인하지 않았으면 이름 대신 이 브라우저에서 만든 무작위 번호로 셈. 로그인했으면 계정에 저장한 것으로 셈(push.sql의 home_counts)
 function tellSave(id,on){
   if(!window.PUSH_PUBLIC)return;let who;
@@ -41,9 +41,9 @@ let favSaid='';
 function toggleFav(o){
   const was=favs;favSaid='';
   if(favOf(o.id))favs=favs.filter(f=>f.id!==o.id);
-  else if(favs.length>=FAV_MAX)favSaid=tr`찜은 ${FAV_MAX}개까지 할 수 있어요.`;
+  else if(favs.length>=FAV_MAX)favSaid=tr`찜은 ${FAV_MAX}개까지 할 수 있습니다.`;
   else favs=[{id:o.id,at:Date.now(),...priceOf(o),name:titleOf(o),gone:false,note:null,read:true},...favs];
-  if(favs!==was&&!keepFavs()){favs=was;favSaid=tr('이 브라우저에 저장하지 못했어요.')}
+  if(favs!==was&&!keepFavs()){favs=was;favSaid=tr('이 브라우저에 저장하지 못했습니다.')}
   if(favs!==was){if(!homeOwner)tellSave(o.id,!!favOf(o.id));syncPush()}
   paintFavs();badge();redrawTown();
 }
@@ -58,22 +58,22 @@ window.favMark=(li,o)=>{if(broker)return;li.append(heart(o));const t=crowdText(o
 window.favBox=(S,o)=>{const d=el('div','favbox');d.home=o;S.querySelector('strong').after(d);fillBox(d)};
 function fillBox(d){
   const o=d.home,on=!!favOf(o.id),b=el('button',on?'keep on':'keep'),t=crowdText(o.id),f=document.activeElement?.closest?.('.favbox')===d;
-  b.type='button';b.innerHTML=HEART;b.append(on?tr('찜했어요'):tr('찜하기'));b.setAttribute('aria-pressed',on);b.onclick=()=>toggleFav(o);
+  b.type='button';b.innerHTML=HEART;b.append(on?tr('찜했습니다'):tr('찜하기'));b.setAttribute('aria-pressed',on);b.onclick=()=>toggleFav(o);
   d.replaceChildren(b);if(t)d.append(el('p','crowd',t));
-  const say=favSaid||on&&(pushSaid||(pushOn?tr('가격이 바뀌거나 방이 내려가면 휴대폰으로 알려 드려요.'):tr('가격이 바뀌거나 방이 내려가면 알림 메뉴에서 알려 드려요.')));
+  const say=favSaid||on&&(pushSaid||(pushOn?tr('가격이 바뀌거나 방이 내려가면 휴대폰으로 알려 드립니다.'):tr('가격이 바뀌거나 방이 내려가면 알림 메뉴에서 알려 드립니다.')));
   if(say){const p=el('p','',say);p.setAttribute('role','status');d.append(p)}
   if(on&&canPush&&!pushOn)d.append(chip(tr('휴대폰 알림 켜기'),()=>startPush()),el('p','',tr(PRIVATE)));
   if(f)b.focus();
 }
-const keptText=()=>homeOwner&&(homeFail?tr('지금은 계정에 저장하지 못해서 이 브라우저에만 있어요.'):tr('내 계정에 저장돼서 같은 계정으로 로그인한 다른 기기에서도 볼 수 있어요.'));
+const keptText=()=>homeOwner&&(homeFail?tr('지금은 계정에 저장하지 못해서 이 브라우저에만 있습니다.'):tr('내 계정에 저장돼서 같은 계정으로 로그인한 다른 기기에서도 볼 수 있습니다.'));
 // ---- 프로필 > 찜한 매물 ----
 function favPage(box){
-  if(!favs.length)box.append(el('p','none',tr('아직 찜한 매물이 없어요. 마음에 드는 방의 하트를 눌러 두면 가격이 바뀌거나 방이 내려갈 때 알려 드려요.')),chip(tr('방 찾으러 가기'),()=>{location.hash=''}));
+  if(!favs.length)box.append(el('p','none',tr('아직 찜한 매물이 없습니다. 마음에 드는 방의 하트를 눌러 두면 가격이 바뀌거나 방이 내려갈 때 알려 드립니다.')),chip(tr('방 찾으러 가기'),()=>{location.hash=''}));
   else{
     const s=el('section'),n=f=>f.note?.at||0;s.append(el('h2','',tr`찜한 매물 ${favs.length}개`),...[...favs].sort((a,b)=>n(b)-n(a)||b.at-a.at).map(favCard));box.append(s);
     if(canPush||needHome)box.append(pushRow());if(DEMO)box.append(favDemo());
   }
-  box.append(el('p','fine',keptText()||tr(window.PUSH_PUBLIC?'찜한 매물은 이 브라우저에 저장돼요. 찜한 사람 수를 세려고 방 번호와 무작위 번호를 서버에도 저장하고, 찜을 빼면 지워요.':'찜한 매물은 이 브라우저에만 저장돼요.')+' '+tr('Google로 로그인하면 다른 기기에서도 볼 수 있어요.')));
+  box.append(el('p','fine',keptText()||tr(window.PUSH_PUBLIC?'찜한 매물은 이 브라우저에 저장됩니다. 찜한 사람 수를 세려고 방 번호와 무작위 번호를 서버에도 저장하고, 찜을 빼면 지웁니다.':'찜한 매물은 이 브라우저에만 저장됩니다.')+' '+tr('Google로 로그인하면 다른 기기에서도 볼 수 있습니다.')));
   if(unreadFavs()){favs.forEach(f=>{if(f.read===false){f.read=true;litFavs.add(f.id)}});keepFavs();badge();redrawTown()}
 }
 const litFavs=new Set();
@@ -81,11 +81,11 @@ function favCard(f){
   const d=el('div','newsbox'),o=(window.HOMES||[]).find(o=>o.id===f.id),b=el(f.gone||!o?'div':'button','news'+(f.read===false||litFavs.has(f.id)?' lit':'')+(f.gone?' gone':''));
   if(f.note){const w=el('span','when',dayOf(f.note.at));if(f.note.demo)w.append(' ',el('i','demo',tr('시연')));b.append(w)}
   if(f.gone){
-    b.append(el('b','',tr('목록에서 내려간 방이에요')),el('span','',f.name),el('small','',tr('계약됐거나 집주인이 내린 방이에요.')));
+    b.append(el('b','',tr('목록에서 내려간 방입니다')),el('span','',f.name),el('small','',tr('계약됐거나 집주인이 내린 방입니다.')));
     const x=chip(tr('지우기'),()=>{toggleFav({id:f.id});watchPage()});x.className='drop';d.append(b,x);return d;
   }
   const c=f.note?.was&&favDiff(f.note.was,o),t=tripOf(o),say=crowdText(o.id);b.type='button';
-  if(c)b.append(el('small',c.down?'ok':'change',`${c.down?tr('가격이 내렸어요'):tr('가격이 바뀌었어요')}: ${c.text}`));
+  if(c)b.append(el('small',c.down?'ok':'change',`${c.down?tr('가격이 내렸습니다'):tr('가격이 바뀌었습니다')}: ${c.text}`));
   b.append(el('b','',tr`월세 ${won(o.rent)}`),el('span','',`${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}`),el('small','',`${titleOf(o)} · ${o.area}㎡`));
   if(t)b.append(el('small','',t));if(say)b.append(el('small','crowd',say));
   b.onclick=()=>openHome(o.id,'homes');d.append(b,heart(o));return d;

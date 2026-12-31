@@ -56,10 +56,10 @@ function ansBox(a){
   const B=el('article','ans');B.append(el('h2','',a.q));
   if(a.kind==='place')a.places.forEach(k=>B.append(...placeBox(k,a)));
   else if(a.points.length){const L=el('div','told');L.append(...a.points.map(s=>el('p','',s)));B.append(L)}
-  else B.append(el('p','',tr({out:'집 구하기와 광주 생활에 대한 질문에만 답할 수 있어요.',busy:'지금 질문이 많아서 답을 만들지 못했어요. 1분 뒤에 다시 물어봐 주세요.'}[a.kind]||'지금은 답을 만들지 못했어요. 급하면 외국인종합안내센터 1345에 물어보세요.')));
+  else B.append(el('p','',tr({out:'집 구하기와 광주 생활에 대한 질문에만 답할 수 있습니다.',busy:'지금 질문이 많아서 답을 만들지 못했습니다. 1분 뒤에 다시 물어봐 주세요.'}[a.kind]||'지금은 답을 만들지 못했습니다. 급하면 외국인종합안내센터 1345에 물어보세요.')));
   const links=a.topics.filter(k=>LINKS[k]);if(a.points.length&&!links.length)links.push('help');
   if(links.length){const d=el('div','chips');d.append(...links.map(k=>{const l=el('a','chip',tr(LINKS[k][0])+' ↗');l.href=LINKS[k][1];l.target='_blank';l.rel='noopener noreferrer';return l}));B.append(d)}
-  if(a.points.length)B.append(el('p','dim',tr(a.kind==='facts'?'AI가 공식 안내를 바탕으로 정리한 답이에요. 바뀔 수 있으니 중요한 일은 공식 안내에서 확인하세요.':'공식 자료로 확인하지 못한 일반적인 답이에요. 중요한 일은 1345에 물어보세요.')));
+  if(a.points.length)B.append(el('p','dim',tr(a.kind==='facts'?'AI가 공식 안내를 바탕으로 정리한 답입니다. 바뀔 수 있으니 중요한 일은 공식 안내에서 확인하세요.':'공식 자료로 확인하지 못한 일반적인 답입니다. 중요한 일은 1345에 물어보세요.')));
   return B;
 }
 // 대학교에서 가까운 순으로 5곳. 거리는 직선
@@ -67,9 +67,9 @@ function placeBox(k,a){
   const[name,shop]=PLACES4[k],u=parse(a.q).uni||picked,at={y:u?.lat,x:u?.lng},out=[];
   if(u&&k!=='food'&&k!=='asia'){
     const L=k==='heal'?clinics(at).map(h=>[h.name,gap(at,h.y,h.x),[deptOf(h),timeOf(h),h.tel].join(' · ')]):SHOP[shop].map(p=>[p[2]||tr(name),reach(at,p)]).sort((x,y)=>x[1]-y[1]),d=el('ul');
-    out.push(el('p','',tr`${nick(u)}에서 가까운 ${tr(name)}이에요.`));
+    out.push(el('p','',tr`${nick(u)}에서 가까운 ${tr(name)}입니다.`));
     L.slice(0,k==='heal'?3:5).forEach(([n,m,more])=>{const l=el('li');l.append(el('b','',n),el('span','dim',tr`직선 ${far1(m)}`));if(more)l.append(el('small','',more));d.append(l)});out.push(d);
-  }else out.push(el('p','',tr`${tr(name)}: 지도에서 찾아 드려요.`));
+  }else out.push(el('p','',tr`${tr(name)}: 지도에서 찾아 드립니다.`));
   if(key){const c=el('div','chips');c.append(chip(tr`지도에서 ${tr(name)} 보기`,()=>{asked=true;later('shop',k==='asia'?'bag':k);location.hash='map'}));out.push(c)}
   return out;
 }
