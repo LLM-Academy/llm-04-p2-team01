@@ -1,16 +1,16 @@
 /* 매물 찜(fav.js) */
-.heart svg,.keep svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.heart svg,.keep svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 :is(.heart,.keep).on svg{fill:#d92d4b;stroke:#d92d4b}
 /* 카드 오른쪽 위. 첫 줄의 글이 하트 밑으로 들어가지 않게 비워 둠 */
 #cheap li:has(>.heart),.newsbox{position:relative}
 body #cheap li button.heart,.newsbox .heart{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:44px;min-height:44px;height:44px;padding:0;border:0;background:none;color:var(--dim);cursor:pointer}
 #cheap li:has(>.heart)>button:first-child>:first-child,.newsbox .news>:nth-child(-n+2){padding-right:40px}
 #cheap li .crowd,.news .crowd,.favbox .crowd{color:#9a3412;font-weight:700}
-.favbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0 12px}
+.favbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 12px}
 #sheet .favbox p{margin:0;font-size:13px}
 #sheet .favbox p:not(.crowd){flex-basis:100%}
 #sheet .favbox .crowd{color:#9a3412}
-.favbox button{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid #cfd9de;border-radius:20px;background:#fff;color:var(--text);font-size:14px;font-weight:700;cursor:pointer}
+.favbox button{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid #cfd9de;border-radius:999px;background:#fff;color:var(--text);font-size:14px;font-weight:700;cursor:pointer}
 /* 프로필 > 찜한 매물 */
 .newsbox .news{margin-top:10px}
 .newsbox .heart{top:12px}

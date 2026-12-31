@@ -104,11 +104,11 @@ async function seek(text,room,only=false){ // only: 커뮤니티에 쓴 내 글�
   if(location.hash!=='#list')location.hash='list';
   // 커뮤니티에 쓴 내 글이 있으면 함께 읽음(my-posts.js). 예문은 기다리지 않게 AI 없이 읽음
   const mine=window.readPosts?.(!!eg);
-  if(!text&&mine){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;const p=await mine;if(id!==turn)return;reading=false;window.putPosts(p,null,only)}
+  if(!text&&mine){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중입니다…')));reading=true;const p=await mine;if(id!==turn)return;reading=false;window.putPosts(p,null,only)}
   if(text){
     // 예문은 조건을 이미 알고 있으므로 AI를 부르지 않고 바로 보여 줌
     let r=eg?.r;
-    if(!r){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;r=await understand(text);if(id!==turn)return;if(r.ask&&!room){reading=false;return inquire(text,false)}}
+    if(!r){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중입니다…')));reading=true;r=await understand(text);if(id!==turn)return;if(r.ask&&!room){reading=false;return inquire(text,false)}}
     const[found,p]=await Promise.all([lookUp(text,r),mine]);if(id!==turn)return;reading=false;window.putPosts?.(p,r.del);
     if(r.skip.includes('uni')&&!r.uni)choose(null);
     apply(r);r.wants.forEach(w=>{if(!extra.has(w)&&YES[w])wants.add(w)});
@@ -123,7 +123,7 @@ let reading=false;
 async function inquire(text,over=onResults()){
   const id=++turn;want.value=note='';open=null;ans=null;
   if(!over){query=session=told=dropped='';missed=[];turns=[];window.wide=window.sought=false;asked=true;baseline()}
-  $('#picks').className='busy';$('#picks').replaceChildren(el('p','reading',tr('답을 찾는 중이에요…')));reading=true;if(location.hash!=='#list')location.hash='list';
+  $('#picks').className='busy';$('#picks').replaceChildren(el('p','reading',tr('답을 찾는 중입니다…')));reading=true;if(location.hash!=='#list')location.hash='list';
   const a=await solve(text);if(id!==turn)return;reading=false;
   if(!a)return over?refine(text,true):seek(text,true); // 매물을 찾는 말이었음
   if(a.out){showAns({q:text,kind:'fail',points:[],topics:['help'],places:[]});recent();return askLogin(text)}
@@ -252,12 +252,12 @@ function rec(){
   if(onlyAns()){R.lang='';R.replaceChildren(ansBox(ans));N.replaceChildren();return hintBox()}
   const out=[talkBox(),ans&&ansBox(ans)].filter(Boolean),n=rents().length;
   const post=!ans&&!onMap()&&window.postNote?.();if(post)out.push(post);
-  if(query&&!byAI)out.push(el('p','note',tr('지금은 AI 검색을 쓸 수 없어서 아는 낱말로만 찾았어요.')));
-  lacks(missed,n=>tr`${n}: 자료가 없어서 반영하지 못했어요.`).forEach(s=>out.push(el('p','note',s)));
+  if(query&&!byAI)out.push(el('p','note',tr('지금은 AI 검색을 쓸 수 없어서 아는 낱말로만 찾았습니다.')));
+  lacks(missed,n=>tr`${n}: 자료가 없어서 반영하지 못했습니다.`).forEach(s=>out.push(el('p','note',s)));
   if(note)out.push(el('p','note',note));
   // 맞는 매물이 3개가 안 되면 무엇을 바꾸면 되는지 적음. 대안 매물은 목록(cheap)에 나옴
   if(picks.off&&!onMap()){
-    const p=el('p','tip');p.append(el('b','',n?tr`조건에 모두 맞는 매물은 ${n}개뿐이에요.`:tr('조건에 모두 맞는 매물이 없어요.')),' '+picks.tip);out.push(p);
+    const p=el('p','tip');p.append(el('b','',n?tr`조건에 모두 맞는 매물은 ${n}개뿐입니다.`:tr('조건에 모두 맞는 매물이 없습니다.')),' '+picks.tip);out.push(p);
     if(picks.go)out.push(row([chip(tr('이 조건으로 바꾸기'),()=>{picks.go();refresh()})]));
   }
   out.push(...window.watchBar?.()||[]); // 새 매물 알림(alert.js)
@@ -273,7 +273,7 @@ const nowOf=id=>{const n=v=>v<Infinity?v:undefined;return id==='rent'?n(most.fee
 const added=()=>[...adds].map(id=>[id,nowOf(id)]).filter(a=>a[1]!==undefined);
 async function refine(text,room){
   text=text.trim();if(noUni())return toMe();if(!text)return;if(needLogin(text))return askLogin(text);if(!room&&(whereIs(text)||isAsk(text)))return inquire(text);
-  ans=null;const id=++turn;want.value=note='';open=null;window.wide=false;$('#picks').className='busy';$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;
+  ans=null;const id=++turn;want.value=note='';open=null;window.wide=false;$('#picks').className='busy';$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중입니다…')));reading=true;
   const r=await understand(text);if(id!==turn)return;if(r.ask&&!room){reading=false;return inquire(text)}
   const found=await lookUp(text,r);if(id!==turn)return;
   const t=plain(text),told0=parse(text).set,any=r.skip.length||r.reset;
@@ -288,9 +288,9 @@ async function refine(text,room){
   r.wants.forEach(k=>wants.add(k));r.feels.forEach(k=>feels.add(k));
   if(r.fee<Infinity)adds.add('rent');if(r.dep<Infinity)adds.add('dep');if(r.limit<Infinity)adds.add('time');if(r.forms?.size)adds.add('form');
   [...r.set.keys(),...r.wants,...r.feels].forEach(k=>adds.add(k));
-  if(!picked&&['time','walk','flat'].some(k=>r.set.has(k))||!picked&&r.limit<Infinity)note=broker?'통학 시간은 대학교 이름도 함께 적어야 확인할 수 있어요. 예: 전남대까지 30분 이내':tr('통학 시간은 대학교를 먼저 골라야 확인할 수 있어요.');
+  if(!picked&&['time','walk','flat'].some(k=>r.set.has(k))||!picked&&r.limit<Infinity)note=broker?'통학 시간은 대학교 이름도 함께 적어야 확인할 수 있습니다. 예: 전남대까지 30분 이내':tr('통학 시간은 대학교를 먼저 골라야 확인할 수 있습니다.');
   missed=useTale(found,r);byAI=r.ai||!signedIn();if(r.lang&&r.lang!=='other')told=answerIn(r.lang);
-  if(!any&&!what.did.length&&!what.off.length&&!r.wants.length&&!r.feels.size&&!r.lack.length)note=tr('확인할 수 있는 조건을 찾지 못했어요. 다르게 적어 주세요.');
+  if(!any&&!what.did.length&&!what.off.length&&!r.wants.length&&!r.feels.size&&!r.lack.length)note=tr('확인할 수 있는 조건을 찾지 못했습니다. 다르게 적어 주세요.');
   if(!note||what.did.length||r.wants.length||r.feels.size)addTalk({q:text});
   reading=false;$('#picks').className='';stale=true;refresh();top0();recent();
   if(r.out)askLogin(text);
@@ -314,21 +314,21 @@ function safer(r,t){
 }
 const ADD={rent:[v=>tr`월세 ${won(v)} 이하`,(o,v)=>o.rent<=v],dep:[v=>v?tr`보증금 ${won(v)} 이하`:tr('보증금 없음'),(o,v)=>o.dep<=v],...Object.fromEntries(Object.keys(VOICES).map(k=>[k,[()=>tr(VOICES[k][0]),o=>heard(o,k)>0]])),form:[v=>v.map(f=>nameIn(FORMS,f)).join(', '),(o,v)=>v.includes(formOf(o))]};
 const addName=(id,v)=>ADD[id]?ADD[id][0](v):nameOfCond(id,v),addOK=(o,id,v)=>ADD[id]?ADD[id][1](o,v):YES[id]?yes(id,o):VAL[id][1](o,v);
-// ---- 조건에 맞아도 더 잘 맞는 매물: 세 매물을 견주어 카드에 '더 추천해요'로 적음(README '더 추천하는 까닭') ----
+// ---- 조건에 맞아도 더 잘 맞는 매물: 세 매물을 견주어 카드에 '더 추천합니다'로 적음(README '더 추천하는 까닭') ----
 // 가게까지 걷는 시간(분). 조건은 5분 안이면 모두 맞음
 const SHOPS={conv:'편의점',laundry:'빨래방',mart:'마트',pill:'약국',bank:'은행',park:'공원',gym:'헬스장',library:'도서관',study:'스터디카페'},walkTo=(o,id)=>Math.max(1,Math.round(nearest(o,SHOPS[id])*1.3/67));
-const under=(n,val,step)=>[(o,v)=>val(o),step,(o,v)=>v-val(o)>=step&&tr`${tr(n)}: 한도보다 ${won(v-val(o))} 낮아요.`],MORE=['closet','microwave'],moreOf=o=>MORE.filter(k=>yes(k,o));
+const under=(n,val,step)=>[(o,v)=>val(o),step,(o,v)=>v-val(o)>=step&&tr`${tr(n)}: 한도보다 ${won(v-val(o))} 낮습니다.`],MORE=['closet','microwave'],moreOf=o=>MORE.filter(k=>yes(k,o));
 // 조건 → [값(낮을수록 잘 맞음), 이만큼은 차이가 나야 적음, 적을 말(그 집에 해당하지 않으면 빈 값)]
 const GRADE={
   safe:[o=>-count(SECURE,o),1,o=>count(SECURE,o)>1&&tr('공동현관 잠금과 CCTV가 모두 있어서 보안이 더 좋아요.')],
-  ...Object.fromEntries(Object.keys(SHOPS).map(id=>[id,[o=>walkTo(o,id),2,o=>tr`${tr(SHOPS[id])}까지 걸어서 약 ${walkTo(o,id)}분이라 더 가까워요.`]])),
-  full:[o=>-moreOf(o).length,1,o=>moreOf(o).length>0&&tr`풀옵션에 ${moreOf(o).map(k=>tr(YES[k][0])).join(', ')}까지 있어요.`],
-  sunny:[o=>o.face==='S'?0:1,1,o=>o.face==='S'&&tr('남동향이나 남서향이 아니라 정남향이에요.')],
+  ...Object.fromEntries(Object.keys(SHOPS).map(id=>[id,[o=>walkTo(o,id),2,o=>tr`${tr(SHOPS[id])}까지 걸어서 약 ${walkTo(o,id)}분이라 더 가깝습니다.`]])),
+  full:[o=>-moreOf(o).length,1,o=>moreOf(o).length>0&&tr`풀옵션에 ${moreOf(o).map(k=>tr(YES[k][0])).join(', ')}까지 있습니다.`],
+  sunny:[o=>o.face==='S'?0:1,1,o=>o.face==='S'&&tr('남동향이나 남서향이 아니라 정남향입니다.')],
   rent:under('월세',o=>o.rent,3),total:under('월세+관리비',cost,3),fee:under('관리비',o=>o.fee,2),dep:under('보증금',o=>o.dep,100),
-  time:[o=>tripTo(o)?.[0]??999,5,(o,v)=>v-tripTo(o)[0]>=5&&tr`학교까지 걸리는 시간이 한도보다 ${v-tripTo(o)[0]}분 짧아요.`],
-  walk:[o=>onFoot(o),5,(o,v)=>v-onFoot(o)>=5&&tr`학교까지 걸어서 가는 시간이 한도보다 ${v-onFoot(o)}분 짧아요.`],
-  areaMin:[o=>-o.area,3,o=>tr`${o.area}㎡라 더 넓어요.`],floorMin:[o=>-o.floor,2,o=>tr`${o.floor}층이라 더 높아요.`],age:[o=>-o.year,3,o=>tr`${o.year}년에 지어서 더 새 건물이에요.`],
-  stay:[o=>o.stay,2,(o,v)=>o.stay<v&&tr`${o.stay}개월만 계약할 수도 있어요.`],move:[o=>nowIn(o)?0:1,1,(o,v)=>v>today()&&nowIn(o)&&tr('기다리지 않고 바로 입주할 수 있어요.')]
+  time:[o=>tripTo(o)?.[0]??999,5,(o,v)=>v-tripTo(o)[0]>=5&&tr`학교까지 걸리는 시간이 한도보다 ${v-tripTo(o)[0]}분 짧습니다.`],
+  walk:[o=>onFoot(o),5,(o,v)=>v-onFoot(o)>=5&&tr`학교까지 걸어서 가는 시간이 한도보다 ${v-onFoot(o)}분 짧습니다.`],
+  areaMin:[o=>-o.area,3,o=>tr`${o.area}㎡라 더 넓습니다.`],floorMin:[o=>-o.floor,2,o=>tr`${o.floor}층이라 더 높습니다.`],age:[o=>-o.year,3,o=>tr`${o.year}년에 지어서 더 새 건물입니다.`],
+  stay:[o=>o.stay,2,(o,v)=>o.stay<v&&tr`${o.stay}개월만 계약할 수도 있습니다.`],move:[o=>nowIn(o)?0:1,1,(o,v)=>v>today()&&nowIn(o)&&tr('기다리지 않고 바로 입주할 수 있습니다.')]
 };
 // 견줄 조건 모두: 결과에서 더한 조건, 검색 조건, 있으면 좋은 것
 function asked3(){
@@ -350,9 +350,9 @@ function praise(L,C=asked3()){
 // ---- 조금만 양보하면 더 좋은 집: 숫자 한도 하나를 조금 넘기면, 조건 안의 어느 매물보다도 뚜렷하게 나은 집(README '조금만 양보하면') ----
 // 5만원, 10분, 보증금 200만원을 같은 크기로 봄. 양보는 그 안에서만, 얻는 것은 양보보다 크고 [적어도 이만큼]이어야 함
 const GIVE={money:5,fee:3,time:10,dep:200},GAIN={
-  time:[o=>tripTo(o)?.[0]??999,8,10,d=>tr`학교까지 ${d}분 덜 걸려요.`,(a,b)=>tr`지금 조건에서 가장 가까운 매물은 약 ${a}분, 이 매물은 약 ${b}분`],
-  money:[cost,4,5,d=>tr`매달 ${won(d)} 덜 내요.`,(a,b)=>tr`지금 조건에서 월세+관리비가 가장 싼 매물은 ${won(a)}, 이 매물은 ${won(b)}`],
-  dep:[o=>o.dep,100,200,d=>tr`보증금이 ${won(d)} 낮아져요.`,(a,b)=>tr`지금 조건에서 보증금이 가장 낮은 매물은 ${won(a)}, 이 매물은 ${won(b)}`]
+  time:[o=>tripTo(o)?.[0]??999,8,10,d=>tr`학교까지 ${d}분 덜 걸립니다.`,(a,b)=>tr`지금 조건에서 가장 가까운 매물은 약 ${a}분, 이 매물은 약 ${b}분`],
+  money:[cost,4,5,d=>tr`매달 ${won(d)} 덜 냅니다.`,(a,b)=>tr`지금 조건에서 월세+관리비가 가장 싼 매물은 ${won(a)}, 이 매물은 ${won(b)}`],
+  dep:[o=>o.dep,100,200,d=>tr`보증금이 ${won(d)} 낮아집니다.`,(a,b)=>tr`지금 조건에서 보증금이 가장 낮은 매물은 ${won(a)}, 이 매물은 ${won(b)}`]
 };
 function offers(T){
   const all=rents(),C=terms(),out=[];if(T.off||all.length<FEW)return out;
@@ -373,12 +373,12 @@ function offers(T){
 }
 // 제안 칸. 세 매물 바로 아래에 나옴
 function offerBox(L){
-  const d=el('section','offer');d.append(el('b','head',tr('조금만 양보하면 더 좋은 집이 있어요')));
+  const d=el('section','offer');d.append(el('b','head',tr('조금만 양보하면 더 좋은 집이 있습니다')));
   L.forEach(x=>{const a=el('article'),h=x.h;a.append(el('b','',x.text),el('p','dim',x.than),el('p','',`${titleOf(h)} · ${tr`월세 ${won(h.rent)}`} · ${h.fee?tr`관리비 ${won(h.fee)}`:tr('관리비 없음')} · ${tr`보증금 ${won(h.dep)}`}`),
     row([chip(tr('이 매물 보기'),()=>show(h)),chip(tr('이 조건으로 바꾸기'),()=>{x.go();refresh();top0()})]));d.append(a)});
   return d;
 }
-// 검색 결과(trio)의 세 매물에 '더 추천해요'와 제안을 붙임
+// 검색 결과(trio)의 세 매물에 '더 추천합니다'와 제안을 붙임
 // 더한 조건 가운데 이 집이 맞는 것의 수(room.js의 trio도 씀)
 function metOf(o){return added().filter(([id,v])=>addOK(o,id,v)).length}
 // 결과에서 조건을 더했으면 세 매물을 잘 맞는 순서로 놓음: 모두 맞는 집, 더한 조건을 많이 맞춘 집, 다른 점이 적은 집, 더한 조건에 더 잘 맞는 집. 같으면 원래 순서(가격, 거리, 바로 살기)
@@ -398,15 +398,15 @@ function voiceBox(o){
   for(const[v,x]of seen){
     const p=el('p','who'),r=postOf(v),[body,,sad]=told3(v),b=chip(tr('커뮤니티에서 후기 보기')+' ›',()=>openPost(r.post));
     x.names.forEach(([n,s])=>p.append(el('b',s>0?'up':'down',n),' '));p.append(el('small','',v.home===o.id?tr('이 집에 살았던 사람'):tr`${o.town}에 살았던 사람`));
-    d.append(p,el('q','',body),el('p','dim',tr`아쉬운 점: ${sad}`));if(x.other)d.append(el('p','dim',tr`다르게 말한 후기도 ${x.other}개 있어요.`));d.append(b);
+    d.append(p,el('q','',body),el('p','dim',tr`아쉬운 점: ${sad}`));if(x.other)d.append(el('p','dim',tr`다르게 말한 후기도 ${x.other}개 있습니다.`));d.append(b);
   }
   d.append(...C.map(p=>{const b=clue(p);b.onclick=()=>openPost(p.id);return b}));
-  if(none.length)d.append(el('p','dim',tr`${none.join(', ')}: 이 동네에는 아직 없어요.`));
+  if(none.length)d.append(el('p','dim',tr`${none.join(', ')}: 이 동네에는 아직 없습니다.`));
   return d;
 }
 // 카드 아래쪽: 결과에서 더한 조건 가운데 이 집이 맞는 것. 안 맞는 것은 카드 위의 '다른 점'에 나옴
 function checkCard(li,o,T){
-  const best=T.best.get(o);if(best?.length){const b=el('div','best');b.append(el('b','',tr('더 추천해요')),...best.map(t=>el('p','',t)));li.append(b)}
+  const best=T.best.get(o);if(best?.length){const b=el('div','best');b.append(el('b','',tr('더 추천합니다')),...best.map(t=>el('p','',t)));li.append(b)}
   if(!T.best.has(o))return;
   const v=voiceBox(o);if(v)li.append(v);
   const good=added().filter(([id,v])=>!VOICES[id]&&!wants.has(id)&&addOK(o,id,v));if(!good.length)return;
@@ -416,7 +416,7 @@ function checkCard(li,o,T){
 // ---- 첫 화면: 로그인 알림, 최근 검색. 내 정보를 묻는 칸은 내 정보 화면에만 있음 ----
 const pickOne=(id,label,L,now,go)=>{const w=el('label','line'),s=el('select');w.append(el('b','',label),s);s.id=id;L.forEach(([v,n])=>{const o=el('option','',n);o.value=v;s.append(o)});s.value=now??'';s.onchange=()=>go(s.value);return w};
 const uniOne=id=>pickOne(id,tr('대학교'),[['',tr('고르기')],...U.map(u=>[u.name,full(u)])],my.uni||'',v=>setMine('uni',v||undefined));
-const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않을래요']];
+const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않음']];
 const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(([v,n])=>[v,tr(n)])],my.gender,v=>setMine('gender',v||undefined));
 function natOne(){const b=el('button','line'),v=el('span',nation?'set':'',nation?nation.own:tr('고르기'));b.type='button';b.append(el('b','','나라 · Country'),v);if(nation?.lang)v.lang=nation.lang;b.setAttribute('aria-haspopup','dialog');b.onclick=()=>$('#start').showModal();return b}
 function myBox(){guestBox();window.postBox?.();hintBox();if(!$('#me').hidden)mePage()}
@@ -424,7 +424,7 @@ function myBox(){guestBox();window.postBox?.();hintBox();if(!$('#me').hidden)meP
 function guestBox(){
   const M=$('#mine'),on=signedIn();if(on===!M.children.length)return;
   M.className=on?'':'guest';if(on)return M.replaceChildren();
-  const b=el('button','',tr('로그인하기'));b.type='button';b.onclick=()=>askLogin('');M.replaceChildren(el('p','',tr('둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.')),b);
+  const b=el('button','',tr('로그인하기'));b.type='button';b.onclick=()=>askLogin('');M.replaceChildren(el('p','',tr('둘러보는 중입니다. AI로 찾기는 로그인하면 쓸 수 있습니다.')),b);
 }
 // 예문: 조건 두 개짜리 짧은 보기. 검색창 안에만 흐리게 보이고(tip), 그대로 적으면 바로 매물 3개가 나옴
 // [숫자 조건, 처음 값, 더할 조건, 문장]. 고른 대학과 성별에 맞는 매물이 3개가 안 되면 숫자를 조금씩 늘려 적음
@@ -447,7 +447,7 @@ function recent(){
     const d=el('div','one'),b=el('button'),x=chip('×',()=>{dropPast(s.q);if(session===s.q)session='';recent()}),t=aboutSeek(s);
     b.type='button';b.append(el('b','',s.q));if(t)b.append(el('small','',t));b.onclick=()=>openSeek(s);
     x.className='x';x.setAttribute('aria-label',tr`${s.q} 검색 기록 지우기`);d.append(b,x);return d}));
-  if(seekFail)R.append(el('p','dim',tr('지금은 계정에 저장하지 못해서 이 브라우저에만 있어요.')));
+  if(seekFail)R.append(el('p','dim',tr('지금은 계정에 저장하지 못해서 이 브라우저에만 있습니다.')));
 }
 // 최근 검색의 둘째 줄: 추천한 동네 | 추가 조건 | 날짜. 내 정보가 달라졌으면 다시 고를 것이므로 동네는 적지 않음
 function aboutSeek(s){
@@ -467,32 +467,32 @@ function authRow(msg){
 let accountJob=0,accountSaid='';
 async function account(){
   const id=++accountJob,B=$('#account');if(!B)return;
-  if(!B.children.length)B.append(el('p','dim',tr('로그인 상태를 확인하는 중이에요…')));
+  if(!B.children.length)B.append(el('p','dim',tr('로그인 상태를 확인하는 중입니다…')));
   const w=await inTown().catch(()=>{}),a=await w?.account?.().catch(()=>{});
   if(id!==accountJob||!B.isConnected||B.contains(document.activeElement)&&document.activeElement.matches('input'))return;
   if(!sameRole())return;
-  if(!a||a.error)return B.replaceChildren(el('p','dim',tr('로그인 상태를 확인하지 못했어요. 아래 정보는 그대로 쓸 수 있어요.')));
+  if(!a||a.error)return B.replaceChildren(el('p','dim',tr('로그인 상태를 확인하지 못했습니다. 아래 정보는 그대로 쓸 수 있습니다.')));
   const msg=el('p','fine',accountSaid);msg.setAttribute('role','status');
   const L=[];
   if(a.on){
     const f=el('form','name'),i=el('input'),b=el('button','btn',tr('저장'));i.id='nick';i.value=a.name;i.maxLength=20;i.required=true;i.autocomplete='off';const lb=el('label','',tr('닉네임'));lb.htmlFor='nick';f.append(lb,i,b);
-    f.onsubmit=async e=>{e.preventDefault();b.disabled=true;const r=await w.rename(i.value.trim()).catch(()=>'fail');b.disabled=false;msg.textContent=accountSaid=tr({ok:'닉네임을 바꿨어요.',taken:'다른 사람이 쓰는 닉네임이에요.',bad:'쓸 수 없는 닉네임이에요.'}[r]||'저장하지 못했어요. 잠시 뒤 다시 해 주세요.');account()};
+    f.onsubmit=async e=>{e.preventDefault();b.disabled=true;const r=await w.rename(i.value.trim()).catch(()=>'fail');b.disabled=false;msg.textContent=accountSaid=tr({ok:'닉네임을 바꿨습니다.',taken:'다른 사람이 쓰는 닉네임입니다.',bad:'쓸 수 없는 닉네임입니다.'}[r]||'저장하지 못했습니다. 잠시 뒤 다시 해 주세요.');account()};
     if(a.mail)L.push(el('p','',a.mail));L.push(f);
   }
   if(!a.on||a.guest)L.push(...authRow(msg)); // 로그인이 끊김
   else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await Promise.race([Promise.all([syncSeeks(),syncHomes()]),new Promise(r=>setTimeout(r,4000))]);await w.logout().catch(()=>{});if(sameRole())mePage()};L.push(b);
     if(!broker){const k=el('a','agentin',tr('공인중개사·집주인으로 가입하기'));k.href='agent.html';L.push(k)}}
   if(a.on&&!a.guest){const b=el('button','leave',tr('회원탈퇴'));b.type='button';b.onclick=async()=>{
-    if(!confirm(tr('탈퇴할까요?')+'\n\n'+tr('내 프로필, 메시지, 최근 검색, 찜한 매물이 지워지고 되돌릴 수 없어요.')+(broker?' 올린 매물과 가입 서류도 지워져요.':'')+'\n\n'+tr("커뮤니티 글과 댓글, 글에 붙인 사진은 이름만 '탈퇴한 사용자'로 바뀌어 남아요. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.")))return;
-    b.disabled=true;msg.textContent=tr('탈퇴하는 중이에요. 화면을 닫지 마세요.');
+    if(!confirm(tr('탈퇴하시겠습니까?')+'\n\n'+tr('내 프로필, 메시지, 최근 검색, 찜한 매물이 지워지고 되돌릴 수 없습니다.')+(broker?' 올린 매물과 가입 서류도 지워집니다.':'')+'\n\n'+tr("커뮤니티 글과 댓글, 글에 붙인 사진은 이름만 '탈퇴한 사용자'로 바뀌어 남습니다. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.")))return;
+    b.disabled=true;msg.textContent=tr('탈퇴하는 중입니다. 화면을 닫지 마세요.');
     turning=true; // 로그아웃되는 순간 화면이 먼저 새로고침되지 않게(index.html의 sameRole)
-    try{await w.leave()}catch(e){console.error(e);turning=false;b.disabled=false;msg.textContent=tr('탈퇴를 끝내지 못했어요. 회원탈퇴를 다시 눌러 주세요.');return}
+    try{await w.leave()}catch(e){console.error(e);turning=false;b.disabled=false;msg.textContent=tr('탈퇴를 끝내지 못했습니다. 회원탈퇴를 다시 눌러 주세요.');return}
     await Promise.race([window.forgetHomes?.(),new Promise(r=>setTimeout(r,8000))]);
     // 이 브라우저에 적어 둔 것도 언어만 두고 지운 뒤 첫 화면으로
     try{const l=localStorage['gj-lang'];localStorage.clear();sessionStorage.clear();if(l)localStorage['gj-lang']=l}catch{}
     location.replace('./');
   };L.push(b)}
-  if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
+  if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
 window.accountChanged=()=>{if(!sameRole())return;door();guestBox();seekOwnerChanged();homeOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)!$('#account')===signedIn()?mePage():account()};
@@ -512,17 +512,17 @@ function mePage(){
     // 공인중개사와 집주인은 방을 찾지 않으므로 찜과 알림 대신 매물 관리
     broker?sec('매물','',deal('agent.html','내가 올린 매물 수정'),deal('agent.html#new','매물 등록')):sec(tr('매물'),'',rooms,list('homealert','매물 알림 설정')),
     sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워')),
-    ...(broker?[]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
-    sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne())]),
-    el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.':tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')),
-    el('p','fine',tr('최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장돼요.')));
-  if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.')));
+    ...(broker?[]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어갑니다.'),uniOne('uni'),genderOne('gender')),
+    sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀝니다.'),natOne())]),
+    el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보냅니다. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾습니다.':tr('내 정보는 이 브라우저에만 저장됩니다. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보냅니다. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾습니다.')),
+    el('p','fine',tr('최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장됩니다.')));
+  if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면입니다. 계약하기 전에는 한국어 원문을 확인하세요.')));
   const law=el('a','fine',tr('개인정보처리방침'));law.href=`privacy.html?lang=${lang}`;law.target='_blank';box.append(law);
   M.replaceChildren(box);M.scrollTop=at;if(f)document.getElementById(f)?.focus();
   account();
 }
 // ---- 시작 ----
-const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
+const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동합니다.'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
 window.seekState=()=>({owner:seekOwner,session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans,turns,post:window.postsNow?.()});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent();pullSeeks()}else if(document.body.dataset.page==='map')want.value=''});
 MINE.gender(my.gender);

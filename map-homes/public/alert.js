@@ -37,14 +37,14 @@ async function startPush(){
   if(!canPush||pushBusy)return;pushBusy=true;pushSaid='';let sub;
   try{
     // 권한은 단추를 누른 바로 그때만 물을 수 있어 가장 먼저 물음
-    if(await Notification.requestPermission()!=='granted')pushSaid=tr('알림이 막혀 있어요. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.');
+    if(await Notification.requestPermission()!=='granted')pushSaid=tr('알림이 막혀 있습니다. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.');
     else{
       const m=(await swReady()).pushManager,key=Uint8Array.from(atob(PUSH.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
       sub=await m.getSubscription();
       if(sub&&String(new Uint8Array(sub.options.applicationServerKey||0))!==String(key)){await sub.unsubscribe();sub=null} // 키를 바꾼 뒤
       sub||=await m.subscribe({userVisibleOnly:true,applicationServerKey:key});await sendWatch(sub);setPush(true);
     }
-  }catch{await sub?.unsubscribe().catch(()=>{});setPush(false);pushSaid=tr('휴대폰 알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요.')}
+  }catch{await sub?.unsubscribe().catch(()=>{});setPush(false);pushSaid=tr('휴대폰 알림을 켜지 못했습니다. 잠시 뒤 다시 해 주세요.')}
   pushBusy=false;redrawPush();
 }
 // 서버에서 먼저 지움. 서버에 닿지 못해도 이 기기의 알림 주소를 없애므로 알림은 오지 않고, 서버는 다음에 보낼 때 없어진 것을 알고 지움
@@ -62,27 +62,27 @@ async function syncPush(){
 const redrawPush=()=>{if(document.body.dataset.page==='rooms')watchPage();else if(open)paintFavs();else refresh()};
 function pushRow(){
   const d=el('section','push');d.append(el('h2','',tr('휴대폰 알림')));
-  if(needHome)d.append(el('p','',tr('아이폰은 공유 단추에서 ‘홈 화면에 추가’를 누른 뒤, 홈 화면의 아이콘으로 열면 알림을 받을 수 있어요.')));
+  if(needHome)d.append(el('p','',tr('아이폰은 공유 단추에서 ‘홈 화면에 추가’를 누른 뒤, 홈 화면의 아이콘으로 열면 알림을 받을 수 있습니다.')));
   else{
-    d.append(el('p','',pushSaid||(pushOn?tr('켜져 있어요. 사이트를 닫아 둬도 새 방과 찜한 매물 소식을 알려 드려요.'):tr('켜면 사이트를 닫아 둬도 새 방과 찜한 매물 소식을 알려 드려요.'))),chip(pushOn?tr('휴대폰 알림 끄기'):tr('휴대폰 알림 켜기'),()=>pushOn?stopPush():startPush()));
+    d.append(el('p','',pushSaid||(pushOn?tr('켜져 있습니다. 사이트를 닫아 둬도 새 방과 찜한 매물 소식을 알려 드립니다.'):tr('켜면 사이트를 닫아 둬도 새 방과 찜한 매물 소식을 알려 드립니다.'))),chip(pushOn?tr('휴대폰 알림 끄기'):tr('휴대폰 알림 켜기'),()=>pushOn?stopPush():startPush()));
     d.querySelector('p').setAttribute('role','status');
   }
   return d;
 }
-const PRIVATE='휴대폰 알림을 켜면 지켜보는 조건, 찜한 매물, 언어, 성별과 이 기기의 알림 주소를 서버에 저장하고, 끄면 지워요.';
+const PRIVATE='휴대폰 알림을 켜면 지켜보는 조건, 찜한 매물, 언어, 성별과 이 기기의 알림 주소를 서버에 저장하고, 끄면 지웁니다.';
 // ---- 검색 결과의 단추(search.js의 rec이 부름) ----
 let watchSaid='';
 function watchBar(){
   if(broker)return[]; // 공인중개사와 집주인은 방을 찾지 않음
   const w=condNow();if(!window.HOMES||!condNames(w).length)return[];
   const d=el('div','watch'),mine=alarm.list.find(o=>condKey(o)===condKey(w)),said=watchSaid;watchSaid='';
-  if(extra.has('women')&&window.sex!=='f')d.append(el('p','',tr('여성 전용 방 알림은 프로필에서 성별을 여성으로 고르면 받을 수 있어요.')));
-  else if(mine)d.append(el('p','',pushSaid||(pushOn?tr('이 조건에 맞는 새 방이 올라오면 사이트를 닫아 둬도 알려 드려요.'):tr('이 조건으로 새 방을 지켜보고 있어요.'))),chip(tr('알림 설정'),()=>{location.hash='homealert'}));
-  else d.append(el('p','',said||tr('이 조건에 맞는 새 방이 올라오면 알려 드릴까요?')),chip(tr('새 방 알림 받기'),()=>{
-    if(alarm.list.length>=WATCH_MAX)watchSaid=tr`알림은 ${WATCH_MAX}개까지 받을 수 있어요. 프로필의 매물 알림 설정에서 하나를 지워 주세요.`;
+  if(extra.has('women')&&window.sex!=='f')d.append(el('p','',tr('여성 전용 방 알림은 프로필에서 성별을 여성으로 고르면 받을 수 있습니다.')));
+  else if(mine)d.append(el('p','',pushSaid||(pushOn?tr('이 조건에 맞는 새 방이 올라오면 사이트를 닫아 둬도 알려 드립니다.'):tr('이 조건으로 새 방을 지켜보고 있습니다.'))),chip(tr('알림 설정'),()=>{location.hash='homealert'}));
+  else d.append(el('p','',said||tr('이 조건에 맞는 새 방이 올라오면 알림을 받으시겠습니까?')),chip(tr('새 방 알림 받기'),()=>{
+    if(alarm.list.length>=WATCH_MAX)watchSaid=tr`알림은 ${WATCH_MAX}개까지 받을 수 있습니다. 프로필의 매물 알림 설정에서 하나를 지워 주세요.`;
     else{
       const was=alarm;alarm={known:(window.HOMES||[]).map(o=>o.id),list:[{id:Date.now(),at:Date.now(),...w},...alarm.list],news:alarm.news};
-      if(!keepWatch()){alarm=was;watchSaid=tr('이 브라우저에 저장하지 못했어요.')}
+      if(!keepWatch()){alarm=was;watchSaid=tr('이 브라우저에 저장하지 못했습니다.')}
     }
     refresh();if(alarm.list.some(o=>condKey(o)===condKey(w)))pushOn?syncPush():startPush();
   }));
@@ -93,13 +93,13 @@ function watchBar(){
 // 돌려주는 값: {key, at, fresh, demo, title, lines: [글, ...], ok 맞는 조건이나 바뀐 금액}
 let noHome=false; // 휴대폰 알림을 눌렀는데 그 매물이 이미 없음
 window.homeNotices=()=>[
-  ...newsNow().map(({o,c,at,read,demo,home})=>atUni(c,()=>{const t=tripTo(o);return{key:'n'+home,at,fresh:!read,demo,title:tr('조건에 맞는 새 방이 올라왔어요'),
+  ...newsNow().map(({o,c,at,read,demo,home})=>atUni(c,()=>{const t=tripTo(o);return{key:'n'+home,at,fresh:!read,demo,title:tr('조건에 맞는 새 방이 올라왔습니다'),
     lines:[`${tr`월세 ${won(o.rent)}`} · ${tr`보증금 ${won(o.dep)}`}`,titleOf(o)+(t?` · ${tripOf(o).split(' · ')[0]}`:'')],ok:`${tr('맞는 조건')}: ${condNames(c).join(', ')}`}})),
   ...favs.filter(f=>f.note).map(f=>{
     const o=(window.HOMES||[]).find(o=>o.id===f.id),c=!f.gone&&o&&favDiff(f.note.was,o),at=f.note.at,base={key:'f'+f.id,at,fresh:f.read===false,demo:f.note.demo};
-    return f.gone?{...base,title:tr('찜한 매물이 목록에서 내려갔어요'),lines:[f.name,tr('계약됐거나 집주인이 내린 방이에요.')]}:c&&{...base,title:c.down?tr('찜한 매물의 가격이 내렸어요'):tr('찜한 매물의 가격이 바뀌었어요'),lines:[titleOf(o)],ok:c.text};
+    return f.gone?{...base,title:tr('찜한 매물이 목록에서 내려갔습니다'),lines:[f.name,tr('계약됐거나 집주인이 내린 방입니다.')]}:c&&{...base,title:c.down?tr('찜한 매물의 가격이 내렸습니다'):tr('찜한 매물의 가격이 바뀌었습니다'),lines:[titleOf(o)],ok:c.text};
   })].filter(Boolean).sort((a,b)=>b.at-a.at);
-window.homeWords=()=>({demo:tr('시연'),note:noHome?tr('그 방은 지금 목록에 없어요. 계약됐거나 집주인이 내린 방이에요.'):''});
+window.homeWords=()=>({demo:tr('시연'),note:noHome?tr('그 방은 지금 목록에 없습니다. 계약됐거나 집주인이 내린 방입니다.'):''});
 function openNotice(key){
   const id=+key.slice(1),f=key[0]==='f'&&favOf(id);
   if(f)f.read=true;else alarm.news.forEach(n=>{if(n.home===id)n.read=true});
@@ -121,9 +121,9 @@ function watchPage(){
 }
 function alarmPage(box){
   const c=el('section');c.append(el('h2','',tr('지켜보는 조건')));
-  c.append(...alarm.list.length?alarm.list.map(watchRow):[el('p','none',tr('아직 지켜보는 조건이 없어요. 방을 찾은 뒤 결과 화면에서 ‘새 방 알림 받기’를 눌러 주세요.')),chip(tr('방 찾으러 가기'),()=>{location.hash=''})]);box.append(c);
+  c.append(...alarm.list.length?alarm.list.map(watchRow):[el('p','none',tr('아직 지켜보는 조건이 없습니다. 방을 찾은 뒤 결과 화면에서 ‘새 방 알림 받기’를 눌러 주세요.')),chip(tr('방 찾으러 가기'),()=>{location.hash=''})]);box.append(c);
   if(canPush||needHome)box.append(pushRow());if(DEMO&&alarm.list.length)box.append(demoBox());
-  box.append(el('p','fine',[keptText()||(canPush?'':tr('조건은 이 브라우저에만 저장돼요. 사이트를 열 때마다 새 방을 확인해요.')+' ')+tr('Google로 로그인하면 다른 기기에서도 볼 수 있어요.'),canPush&&tr(PRIVATE)].filter(Boolean).join(' ')));
+  box.append(el('p','fine',[keptText()||(canPush?'':tr('조건은 이 브라우저에만 저장됩니다. 사이트를 열 때마다 새 방을 확인합니다.')+' ')+tr('Google로 로그인하면 다른 기기에서도 볼 수 있습니다.'),canPush&&tr(PRIVATE)].filter(Boolean).join(' ')));
 }
 const condText=w=>[uniOf(w)&&nick(uniOf(w)),...condNames(w)].filter(Boolean).join(' · ');
 function watchRow(w){
@@ -136,7 +136,7 @@ function demoBox(){
   d.append(chip(tr('시연: 새 방이 올라온 상황 만들기'),()=>{
     const seen=alarm.news.map(n=>n.home),L=alarm.list.flatMap(w=>fitsOf(w).filter(o=>!seen.includes(o.id)).slice(0,2)).slice(0,2).map(o=>o.id);
     alarm.known=alarm.known.filter(id=>!L.includes(id));
-    if(checkNew(true)){redrawTown();location.hash='alerts'}else p.textContent=tr('더 보여 줄 맞는 방이 없어요.');
+    if(checkNew(true)){redrawTown();location.hash='alerts'}else p.textContent=tr('더 보여 줄 맞는 방이 없습니다.');
   }),p);return d;
 }
 loadHomes();checkNew();checkFavs();badge();watchPage();if(document.body.dataset.page==='me')mePage();refresh();syncPush();loadCrowd();
