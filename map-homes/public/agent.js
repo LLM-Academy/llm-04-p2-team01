@@ -46,7 +46,7 @@ function check(f,msg){
 // ---- 1. 로그인 ----
 function login(){
   const msg=status(),b=button('cta','Google로 로그인',async()=>{
-    b.disabled=true;sessionStorage.townBack='agent'; // 로그인한 뒤 community/ 주소를 거쳐 이 화면으로 돌아옴(fit/fit.js)
+    if(!await agree())return;b.disabled=true;sessionStorage.townBack='agent'; // 로그인한 뒤 community/ 주소를 거쳐 이 화면으로 돌아옴(fit/fit.js)
     const{error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('community/',location.href).href,queryParams:{prompt:'select_account'}}});
     if(error){b.disabled=false;msg.textContent='로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.'}
   });
@@ -79,7 +79,7 @@ function office(){
     field('사무소 주소',text('addr',a.addr,100,{required:true,minLength:5}),'',1),
     field('사무소 전화번호',text('tel',a.tel,14,{required:true,type:'tel',autocomplete:'tel',pattern:'0[0-9]{1,3}-?[0-9]{3,4}-?[0-9]{4}',placeholder:'예: 062-123-4567'}),'구청에 신고한 번호. 유학생이 이 번호로 연락해요.',1)),
     el('p',{className:'dim',textContent:'중개사무소 이름, 대표 이름, 등록번호, 주소, 전화번호는 매물 화면에 공개돼요.'+(agent?.approved?' 전화번호가 아닌 것을 바꾸면 다시 확인받는 동안 매물이 사이트에서 빠져요.':'')}),
-    agent?null:tick('sure','개업공인중개사이고, 적은 정보가 등록증과 같아요.',false,true),go,el('div',{className:'row'},agent?button('btn','취소',home):button('btn','로그아웃',logout)),msg);
+    agent?null:el('div',{className:'card'},...agreeText('agent'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','개업공인중개사이고, 적은 정보가 등록증과 같아요.',false,true),go,el('div',{className:'row'},agent?button('btn','취소',home):button('btn','로그아웃',logout)),msg);
   // 숫자가 모자라거나 틀린 번호면 알려 줌
   const seeBiz=()=>biz.setCustomValidity(!biz.value.trim()||bizOK(biz.value.replace(/[\s-]/g,''))?'':'번호를 다시 확인해 주세요.');
   f.oninput=()=>{dirty=true;seeBiz()};seeBiz();
@@ -89,6 +89,7 @@ function office(){
     const sent=[];let saved=false;
     try{
       for(const p of papers)if(p.blob){const path=`${me}/${crypto.randomUUID()}.${p.blob.type==='application/pdf'?'pdf':'jpg'}`;await ask(docs.upload(path,p.blob,{contentType:p.blob.type}));sent.push(path);row[p.key]=path}
+      if(!agent)await agreed(db,'agent');
       await ask(agent?db.from('agents').update(row).eq('id',me):db.from('agents').insert(row));saved=true;
       const old=papers.filter(p=>p.blob&&p.was).map(p=>p.was);if(old.length)await docs.remove(old).catch(()=>{});
       await load();
@@ -104,7 +105,7 @@ async function home(){
   const info=el('div',{className:'card'},el('span',{className:'tag'+(agent.approved?'':' wait'),textContent:agent.approved?'승인됨':'확인 중'}),el('b',{textContent:agent.office}),el('p',{className:'dim',textContent:`대표 ${agent.boss} · 등록번호 ${agent.reg_no} · ${agent.tel}`}),
     agent.approved?null:el('p',{textContent:'운영자가 사업자등록증과 중개사무소 등록증을 확인하고 있어요. 승인되면 이 화면에서 매물을 올릴 수 있어요.'}),el('div',{className:'row'},button('btn','정보 고치기',office),button('btn','로그아웃',logout)));
   if(!agent.approved)return page(info);
-  page(info,button('cta','매물 올리기',()=>form()),el('h2',{textContent:`내 매물 ${L.length}개`,style:'margin-top:30px'}),L.length?el('p',{className:'dim',textContent:'올리거나 고친 내용은 1~2분 뒤 사이트에 나와요. 거래가 끝나면 바로 내려 주세요.'}):el('p',{className:'dim',textContent:'아직 올린 매물이 없어요.'}),L.map(item));
+  page(info,button('cta','매물 올리기',()=>form()),button('cta line','엑셀로 여러 매물 한 번에 올리기',()=>bulk(L)),el('h2',{textContent:`내 매물 ${L.length}개`,style:'margin-top:30px'}),L.length?el('p',{className:'dim',textContent:'올리거나 고친 내용은 1~2분 뒤 사이트에 나와요. 거래가 끝나면 바로 내려 주세요.'}):el('p',{className:'dim',textContent:'아직 올린 매물이 없어요.'}),L.map(item));
 }
 function item(h){
   const open=h.status==='open',msg=status(),run=async(b,work)=>{b.disabled=true;try{await work();await home()}catch(e){msg.textContent=why(e);b.disabled=false}};
@@ -130,6 +131,16 @@ const dongAt=(x,y)=>DONG.features.find(({geometry:g})=>(g.type==='Polygon'?[g.co
 const rare=code=>{const f=window.FOREIGN?.[code];return!!f&&f[0]/(f[0]+f[1])<.01};
 // 지번을 숨기면 지도 위치를 60~120m 옮겨 적음. 원래 자리는 저장하지 않음
 const shift=p=>{for(let i=0;i<40;i++){const a=Math.random()*2*Math.PI,d=60+60*Math.random(),y=+(p.y+d*Math.sin(a)/111000).toFixed(5),x=+(p.x+d*Math.cos(a)/90750).toFixed(5);if(dongAt(x,y)?.properties.code===p.code)return{...p,x,y}}return p};
+// 광주 주소 하나를 찾아 {x, y, code, town, addr, dong}으로. 쓸 수 없는 주소면 say에 까닭을 담아 던짐
+const no1=t=>Object.assign(Error(t),{say:t});
+async function findSpot(t){
+  const K=await maps(),r=await new Promise((ok,no)=>new K.services.Geocoder().addressSearch(/광주/.test(t)?t:'광주 '+t,(L,s)=>s===K.services.Status.OK?ok(L):s===K.services.Status.ZERO_RESULT?ok([]):no(Error(s))));
+  const hit=r.find(d=>d.address?.main_address_no&&dongAt(+d.x,+d.y));
+  if(!hit)throw no1(r.length?'번지까지 적은 광주 주소만 쓸 수 있어요.':'주소를 찾지 못했어요. 도로명이나 지번을 다시 확인해 주세요.');
+  const a=hit.address,f=dongAt(+hit.x,+hit.y).properties,town=`${a.region_2depth_name} ${a.region_3depth_name}`;
+  if(rare(f.code))throw no1(`${f.name}은(는) 외국인 주민이 1%가 안 되어 이 사이트에서 다루지 않는 동네예요.`);
+  return{x:+(+hit.x).toFixed(5),y:+(+hit.y).toFixed(5),code:f.code,town,addr:`${town} ${a.main_address_no}${a.sub_address_no?'-'+a.sub_address_no:''}`,dong:f.name};
+}
 function place(h){
   // spot: 찾은 자리 {x, y, code, town, addr}. 고치는 매물은 주소를 다시 찾지 않으면 그대로 둠
   const o={spot:h?{x:h.x,y:h.y,code:h.code,town:h.town,addr:h.addr,kept:true}:null},msg=status(),map=el('div',{id:'pinmap',hidden:true});
@@ -139,14 +150,8 @@ function place(h){
   async function look(){
     const t=q.value.trim();if(!t)return say('주소를 적어 주세요.');b.disabled=true;say('찾는 중이에요…',1);
     try{
-      const K=await maps(),r=await new Promise((ok,no)=>new K.services.Geocoder().addressSearch(/광주/.test(t)?t:'광주 '+t,(L,s)=>s===K.services.Status.OK?ok(L):s===K.services.Status.ZERO_RESULT?ok([]):no(Error(s))));
-      const hit=r.find(d=>d.address?.main_address_no&&dongAt(+d.x,+d.y));
-      if(!hit){o.spot=null;map.hidden=true;return say(r.length?'번지까지 적은 광주 주소만 쓸 수 있어요.':'주소를 찾지 못했어요. 도로명이나 지번을 다시 확인해 주세요.')}
-      const a=hit.address,f=dongAt(+hit.x,+hit.y),town=`${a.region_2depth_name} ${a.region_3depth_name}`;
-      if(rare(f.properties.code)){o.spot=null;map.hidden=true;return say(`${f.properties.name}은(는) 외국인 주민이 1%가 안 되어 이 사이트에서 다루지 않는 동네예요.`)}
-      o.spot={x:+(+hit.x).toFixed(5),y:+(+hit.y).toFixed(5),code:f.properties.code,town,addr:`${town} ${a.main_address_no}${a.sub_address_no?'-'+a.sub_address_no:''}`};
-      dirty=true;say(`찾았어요: ${o.spot.addr} (${f.properties.name})`,1);await draw();
-    }catch{say('주소 찾기를 열지 못했어요. 잠시 뒤 다시 해 주세요.')}finally{b.disabled=false}
+      o.spot=await findSpot(t);dirty=true;say(`찾았어요: ${o.spot.addr} (${o.spot.dong})`,1);await draw();
+    }catch(e){if(e.say){o.spot=null;map.hidden=true}say(e.say||'주소 찾기를 열지 못했어요. 잠시 뒤 다시 해 주세요.')}finally{b.disabled=false}
   }
   q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();look()}};
   q.oninput=()=>{if(o.spot){o.spot=null;map.hidden=true;say('주소를 바꿨으면 "주소 찾기"를 눌러 주세요.')}};
@@ -166,17 +171,32 @@ async function shrink(file,sizes=[[1600,.85],[1280,.75],[1000,.6]]){
 }
 function photos(h){
   const o={L:(h?.photos||[]).map(path=>({path,url:urlOf(path)}))},grid=el('div',{className:'pics'}),msg=status(),pick=el('input',{type:'file',accept:'image/*',multiple:true});pick.setAttribute('aria-label','사진 고르기');
-  const draw=()=>grid.replaceChildren(...o.L.map((p,i)=>el('figure',{},el('img',{src:p.url,alt:`사진 ${i+1}`}),i?null:el('figcaption',{textContent:'대표'}),el('div',{},i?button('','대표로',()=>{o.L.splice(i,1);o.L.unshift(p);dirty=true;draw()}):null,button('','빼기',()=>{o.L.splice(i,1);dirty=true;draw()})))));
-  pick.onchange=async()=>{
-    const F=[...pick.files];pick.value='';msg.textContent='';let bad=0;
-    for(const f of F){if(o.L.length>=10){msg.textContent='사진은 10장까지 올릴 수 있어요.';break}try{const blob=await shrink(f);o.L.push({blob,url:URL.createObjectURL(blob)});dirty=true}catch{bad++}}
+  const draw=()=>{o.on?.();grid.replaceChildren(...o.L.map((p,i)=>el('figure',{},el('img',{src:p.url,alt:`사진 ${i+1}`}),i?null:el('figcaption',{textContent:'대표'}),el('div',{},i?button('','대표로',()=>{o.L.splice(i,1);o.L.unshift(p);dirty=true;draw()}):null,button('','빼기',()=>{o.L.splice(i,1);dirty=true;draw()})))))};
+  // tick: 한 장을 줄일 때마다 부름. on: 사진이 바뀌면 부름
+  o.add=async(F,tick)=>{
+    msg.textContent='';let bad=0;
+    for(const f of F){if(o.L.length>=10){msg.textContent='사진은 10장까지 올릴 수 있어요.';break}try{const blob=await shrink(f);o.L.push({blob,url:URL.createObjectURL(blob),from:f.from});dirty=true}catch{bad++}tick?.()}
     if(bad)msg.textContent=`사진 ${bad}장을 열지 못했어요. JPG나 PNG로 바꿔 주세요.`;draw();
   };
+  pick.onchange=()=>{const F=[...pick.files];pick.value='';return o.add(F)};
   draw();o.need=()=>{msg.textContent='사진을 한 장 이상 올려 주세요.';pick.focus()};
   o.node=el('div',{},el('p',{className:'dim',textContent:'실제 그 방의 사진만 올려 주세요. 1~10장, 첫 사진이 대표 사진이에요.'}),el('span',{className:'file'},el('span',{className:'btn',textContent:'사진 고르기'}),pick),grid,msg);return o;
 }
 
 // ---- 6. 매물 올리기·고치기 ----
+// 사진을 올리고 표에 적음. L: 사진 칸의 목록, h: 고치는 매물, tell: 어디까지 했는지 알림
+async function save(row,L,h,tell){
+  const sent=[];let saved=false;
+  try{
+    row.photos=[];
+    for(const p of L){
+      if(!p.path){tell(`사진 올리는 중이에요… (${row.photos.length+1}/${L.length})`);const path=`${me}/${crypto.randomUUID()}.jpg`;await ask(box.upload(path,p.blob,{contentType:'image/jpeg'}));sent.push(path);row.photos.push(path)}else row.photos.push(p.path);
+    }
+    tell('저장하는 중이에요…');
+    if(h){const R=await ask(db.from('listings').update(row).eq('id',h.id).select('id'));if(!R.length)throw{code:'42501'};saved=true;const gone=h.photos.filter(p=>!row.photos.includes(p));if(gone.length)await box.remove(gone).catch(()=>{})}
+    else{await ask(db.from('listings').insert(row));saved=true}
+  }catch(x){if(sent.length&&!saved)await box.remove(sent).catch(()=>{});throw x} // 저장하지 못했으면 올린 사진을 치움
+}
 function form(h){
   const v=h||{},has=v.has||[],msg=status(),P=place(h),pic=photos(h),go=el('button',{className:'cta',textContent:h?'고친 내용 저장':'매물 올리기'});
   const kind=select('kind',KIND,v.kind),fee=num('fee',0,200,v.fee,.1),note=el('textarea',{name:'fee_note',maxLength:200,value:v.fee_note||'',placeholder:'예: 일반관리비 7만원, 수도 1만원, 인터넷 2만원'}),noteF=field('관리비 내역',note,'10만원 이상이면 꼭 적어야 해요.',1);
@@ -205,26 +225,160 @@ function form(h){
     const s=approx&&!(P.spot.kept&&h.approx)?shift(P.spot):P.spot;
     const row={y:s.y,x:s.x,code:s.code,town:s.town,addr:approx?s.town:s.addr,bldg:bldg.value.trim()?bldg.value.trim().replace(/동$/,'')+'동':null,approx,kind:kind.value,rent:n('rent'),dep:n('dep'),fee:n('fee'),fee_note:note.value.trim()||null,bills:all('bills'),area:n('area'),rooms:n('rooms'),bath:n('bath'),floor:n('floor'),top:n('top'),built:E.built.value,cars:n('cars'),move:move.value||null,face:E.face.value,face_by:E.face_by.value,stay:n('stay'),heat:E.heat.value,illegal:on('illegal'),
       has:['foreign','report',...all('has'),...(n('rooms')>1||on('kitchen')?['kitchen']:[])]};
-    const sent=[];let saved=false;go.disabled=true;msg.classList.add('ok');
-    try{
-      row.photos=[];
-      for(const p of pic.L){
-        if(!p.path){msg.textContent=`사진 올리는 중이에요… (${row.photos.length+1}/${pic.L.length})`;const path=`${me}/${crypto.randomUUID()}.jpg`;await ask(box.upload(path,p.blob,{contentType:'image/jpeg'}));sent.push(path);row.photos.push(path)}else row.photos.push(p.path);
-      }
-      msg.textContent='저장하는 중이에요…';
-      if(h){const L=await ask(db.from('listings').update(row).eq('id',h.id).select('id'));if(!L.length)throw{code:'42501'};saved=true;const gone=h.photos.filter(p=>!row.photos.includes(p));if(gone.length)await box.remove(gone).catch(()=>{})}
-      else{await ask(db.from('listings').insert(row));saved=true}
-      await home();
-    }catch(x){
-      if(sent.length&&!saved)await box.remove(sent).catch(()=>{}); // 저장하지 못했으면 올린 사진을 치움
-      msg.classList.remove('ok');msg.textContent=why(x);go.disabled=false;
-    }
+    go.disabled=true;msg.classList.add('ok');
+    try{await save(row,pic.L,h,t=>{msg.textContent=t});await home()}
+    catch(x){msg.classList.remove('ok');msg.textContent=why(x);go.disabled=false}
   };
   page(el('h2',{textContent:h?'매물 고치기':'매물 올리기'}),f);
 }
 
+// ---- 7. 엑셀로 여러 매물 올리기 ----
+// 양식(listing-form.xlsx, make-form.py가 만듦)의 한 줄이 매물 하나. 사진은 매물번호로 짝지음
+// 칸 이름은 빈칸, 괄호, *를 빼고 견줌. 차례는 바뀌어도 됨
+const COL={no:'매물번호',q:'주소',bldg:'건물 동',approx:'지번 숨기기',kind:'건물 종류',rent:'월세',dep:'보증금',fee:'관리비',bills:'관리비에 포함',fee_note:'관리비 내역',area:'전용면적',rooms:'방 개수',bath:'욕실 개수',kitchen:'주방 분리',face:'방향',face_by:'방향 기준',heat:'난방',floor:'층',top:'전체 층',built:'사용승인일',cars:'총 주차대수',illegal:'위반건축물',goods:'가구·가전',house:'건물 시설',move:'입주 가능일',stay:'최소 계약',deal:'계약 조건',ok:'외국인 계약·체류지 신고'};
+const bare=t=>String(t).replace(/\([^)]*\)|[\s*·]/g,'').toLowerCase();
+// 엑셀에 다르게 적을 만한 말
+const ALSO={house:['단독','다가구'],villa:['빌라','연립','다세대'],officetel:['오피스텔'],apt:['아파트'],gas:['개별난방','가스난방','도시가스','개별'],central:['중앙난방','중앙'],elec:['전기난방','전기'],main:['안방','방'],living:['거실'],
+  S:['남향','남'],SE:['남동향','동남향','남동','동남'],SW:['남서향','서남향','남서','서남'],E:['동향','동'],W:['서향','서'],NE:['북동향','동북향','북동','동북'],NW:['북서향','서북향','북서','서북'],N:['북향','북']};
+const MORE={엘베:'elev',승강기:'elev',공동현관:'lock',주차:'parking',주차가능:'parking',냉난방기:'aircon',가스레인지:null,'2인거주':'two',반려동물:'pet',여성전용:'women',금액조정:'nego',인터넷:'net',수도세:'water',전기세:'elec',가스비:'gas'};
+const pad=n=>String(n).padStart(2,'0');
+// 한 줄을 표의 칸으로. 고칠 것은 E에 모음. 주소는 나중에 찾음
+function readRow(c,late){
+  const E=[],o={},wrong=(k,t)=>{E.push(`${COL[k]}: ${t}`)},txt=k=>String(c[k]??'').trim(),lack=k=>{wrong(k,'비어 있어요')};
+  const n=(k,min,max,step=1)=>{const t=txt(k).replace(/,/g,'').replace(/\s*(만원|만|㎡|m2|m²|층|개월|개|대)$/i,'');if(!t)return lack(k);const v=Math.round(+t*10)/10;if(!/^\d+(\.\d+)?$/.test(t)||v<min||v>max||step===1&&v%1)return wrong(k,`"${txt(k)}"을(를) 확인해 주세요. ${['rent','dep','fee'].includes(k)?'만원 단위로 ':''}${min}~${max.toLocaleString()} 사이 숫자예요.`);o[k]=v};
+  const one=(k,keys)=>{const t=bare(txt(k));if(!t)return lack(k);const hit=keys.filter(x=>k==='kind'?ALSO[x].some(w=>t.includes(w)):ALSO[x].includes(t));if(hit.length!==1)return wrong(k,`"${txt(k)}"은(는) 고를 수 없어요. 양식의 목록에서 골라 주세요.`);o[k]=hit[0]};
+  const yes=k=>{const t=bare(txt(k));if(/^(예|네|o|ㅇ|○|y|yes|1|v|✓|있음|가능)$/.test(t))return true;if(t&&!/^(아니요|아니오|x|n|no|0|없음|-)$/.test(t))wrong(k,`"${txt(k)}" 대신 예나 빈칸으로 적어 주세요.`);return false};
+  const many=(k,L)=>txt(k).split(/[,，、/\n]+/).map(t=>t.trim()).filter(t=>t&&!/^(없음|-)$/.test(t)).flatMap(t=>{const b=bare(t),hit=L.find(([,m])=>bare(m)===b)?.[0]??(L.some(([x])=>x===MORE[b])?MORE[b]:null);if(hit)return[hit];wrong(k,`"${t}"은(는) 모르는 말이에요. ${L.map(x=>x[1]).join(', ')} 가운데에서 쉼표로 나눠 적어 주세요.`);return[]});
+  const day=k=>{const v=c[k];let y,m,d;if(typeof v==='number'&&v>9999&&v<99999){const t=new Date(Date.UTC(1899,11,30)+(Math.floor(v)+(late?1462:0))*864e5);[y,m,d]=[t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()]}else{const t=/^(\d{4})(\d\d)(\d\d)$/.exec(txt(k))||/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*[.일]?$/.exec(txt(k));if(t)[y,m,d]=t.slice(1).map(Number)}
+    const t=new Date(Date.UTC(y,m-1,d));return y&&t.getUTCMonth()===m-1&&t.getUTCDate()===d?`${y}-${pad(m)}-${pad(d)}`:null};
+  if(!txt('q'))lack('q');
+  one('kind',['house','villa','officetel','apt']);n('rent',1,1000);n('dep',0,1e5);n('fee',0,200,.1);n('area',5,500,.1);n('rooms',1,6);n('bath',1,5);n('cars',0,9999);n('top',1,60);
+  if(/^(반지하|지하|b1|지하1층)$/.test(bare(txt('floor'))))o.floor=0;else n('floor',0,60);
+  if(o.floor>o.top)wrong('floor','건물 전체 층보다 높아요');
+  one('face',['S','SE','SW','E','W','NE','NW','N']);one('face_by',['main','living']);one('heat',['gas','central','elec']);
+  n('stay',1,24);if(o.stay&&!STAY.some(([k])=>+k===o.stay))wrong('stay',`${STAY.map(x=>x[0]).join(', ')}개월 가운데에서 적어 주세요.`);
+  o.fee_note=txt('fee_note')||null;if(o.fee>=10&&!o.fee_note)wrong('fee_note','관리비가 10만원 이상이면 내역을 적어야 해요');if(o.fee_note?.length>200)wrong('fee_note','200자까지 적을 수 있어요');
+  if(!txt('built'))lack('built');else{o.built=day('built');if(!o.built||o.built<'1950-01-01'||o.built>today())wrong('built',`"${txt('built')}" 대신 2018-03-02처럼 날짜로 적어 주세요.`)}
+  o.move=null;if(txt('move')&&!/^(바로|즉시|공실)/.test(txt('move'))){const d=day('move');if(!d)wrong('move','2027-03-02처럼 적거나, 바로 입주면 비워 주세요.');else if(d>today())o.move=d}
+  o.approx=yes('approx');if(o.approx&&o.kind&&o.kind!=='house')wrong('approx','단독·다가구만 숨길 수 있어요');
+  const b=txt('bldg').replace(/동$/,'');o.bldg=b&&o.kind!=='house'?b+'동':null;if(o.bldg&&!/^[0-9A-Za-z가-힣]{1,8}$/.test(b))wrong('bldg','101처럼 짧게 적어 주세요');
+  o.illegal=yes('illegal');o.bills=[...new Set(many('bills',BILL))];const kit=yes('kitchen');
+  o.has=[...new Set(['foreign','report',...many('goods',GOODS),...many('house',HOUSE),...many('deal',DEAL),...(o.rooms>1||kit?['kitchen']:[])])];
+  if(!yes('ok'))wrong('ok','둘 다 되는 집만 올릴 수 있어요. 맞으면 예로 적어 주세요.');
+  return{o,E};
+}
+// 엑셀의 줄들 → 매물 목록. 매물번호만 있는 빈 줄과 예시 줄은 건너뜀
+async function readBook(file){
+  const{rows,late,pictures}=await readSheet(file),top=rows.findIndex(([,L])=>['주소','월세'].every(k=>L.some(x=>bare(x)===k)));
+  if(top<0)throw no1('양식의 칸 이름(주소, 월세 등)을 찾지 못했어요. 내려받은 양식에 적어 주세요.');
+  const at={},head=rows[top][1].map(bare);for(const k in COL)at[k]=head.indexOf(bare(COL[k]));
+  const gone=Object.keys(COL).filter(k=>at[k]<0);if(gone.length)throw no1(`양식에서 빠진 칸이 있어요: ${gone.map(k=>COL[k]).join(', ')}`);
+  const out=[],seen=new Set();
+  for(const[line,L]of rows.slice(top+1)){
+    const c=Object.fromEntries(Object.keys(COL).map(k=>[k,L[at[k]]??''])),no=String(c.no).trim();
+    if(no==='예시'||Object.keys(COL).every(k=>k==='no'||c[k]===''))continue;
+    const{o,E}=readRow(c,late),id=key(no);
+    if(!id)E.unshift('매물번호: 비어 있어요');else if(seen.has(id))E.unshift(`매물번호: ${no}번이 두 줄이에요`);seen.add(id);
+    out.push({no,id,line,row:o,E,q:String(c.q).trim()});
+  }
+  if(!out.length)throw no1('적은 매물이 없어요. "매물" 시트에 한 줄에 하나씩 적어 주세요.');
+  if(out.length>50)throw no1(`한 번에 50개까지 올릴 수 있어요. 지금 ${out.length}개예요.`);
+  return{out,pictures};
+}
+// 사진 짝짓기: 폴더 이름이 매물번호(1/거실.jpg)이거나, 파일 이름이 매물번호로 시작(1-1.jpg, 1_2.jpg, 1 (3).jpg)
+const key=t=>String(t).normalize('NFC').trim().toLowerCase().replace(/^매물\s*|번$/g,'').replace(/^0+(?=\d)/,'');
+function ownerOf(path,ids){
+  const L=path.split('/'),name=key(L.pop().replace(/\.[^.]*$/,''));
+  return L.reverse().map(key).find(d=>ids.includes(d))??ids.filter(i=>name===i||name.startsWith(i)&&/[\s_.(번-]/.test(name[i.length])).sort((a,b)=>b.length-a.length)[0];
+}
+const IMAGE=/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i,TYPE={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',bmp:'image/bmp'};
+function bulk(mine){
+  let cards=[],loose=[],busy=false;const msg=status(),pmsg=status(),sum=el('p',{className:'dim'}),list=el('div'),go=button('cta','',()=>send());
+  const same=(r,m)=>[r.addr,r.bldg??'',r.floor,+r.area,r.rent,r.dep].join('|')===[m.addr,m.bldg??'',m.floor,+m.area,m.rent,m.dep].join('|');
+  const ready=c=>!c.done&&!c.E.length&&!c.lost&&c.spot&&c.pic.L.length&&(!c.twin||c.anyway);
+  const file=(text,label,more,work)=>{const i=el('input',{type:'file',...more});i.setAttribute('aria-label',label);i.onchange=async()=>{const F=[...i.files];i.value='';if(!F.length||busy)return;lock(true);try{await work(F)}finally{lock(false)}};return el('span',{className:'file'},el('span',{className:'btn',textContent:text}),i)};
+  const lock=on=>{busy=on;app.toggleAttribute('data-busy',on);count()};
+  function count(){
+    const ok=cards.filter(ready).length,done=cards.filter(c=>c.done).length;go.hidden=!cards.length;go.disabled=busy||!ok;go.textContent=ok||!done?`${ok}개 올리기`:'모두 올렸어요';
+    sum.textContent=cards.length?`매물 ${cards.length}개${done?` · 올림 ${done}개`:''} · 올릴 수 있음 ${ok}개 · 확인할 것 ${cards.length-ok-done}개`:'';
+  }
+  function show(c){
+    const r=c.row,n=c.pic.L.length,bad=[...c.E,...(c.lost?[`주소: ${c.lost}`]:[]),...(n?[]:['사진: 한 장 이상 필요해요']),...(c.fail?[c.fail]:[])],ok=ready(c);
+    const d=el('details',{open:c.open},el('summary',{textContent:`사진 ${n}장`}),c.pic.node);d.ontoggle=()=>{c.open=d.open};
+    const card=el('div',{className:'card item'},c.pic.L[0]?el('img',{src:c.pic.L[0].url,alt:''}):el('div',{className:'nopic'}),
+      el('div',{},el('span',{className:'tag'+(c.done?'':ok?'':' wait'),textContent:c.done?'올렸어요':ok?'올릴 수 있음':'확인 필요'}),el('br'),el('b',{textContent:`${c.no||'?'}번 · 월세 ${r.rent?won(r.rent):'?'}`}),
+        el('p',{className:'dim',textContent:`보증금 ${r.dep===undefined?'?':won(r.dep)} · ${r.area??'?'}㎡ · ${r.floor===0?'반지하':(r.floor??'?')+'층'}`}),el('p',{className:'dim',textContent:c.spot?`${c.spot.addr} (${c.spot.dong})${r.bldg?' '+r.bldg:''}${r.approx?' · 지번 숨김':''}`:c.q||'주소 없음'})),
+      bad.length&&!c.done?el('ul',{className:'wrong'},bad.map(t=>el('li',{textContent:t}))):null,
+      c.twin&&!c.done?(t=>{t.firstChild.onchange=e=>{c.anyway=e.target.checked;show(c);count()};return t})(tick('anyway','이미 올린 매물과 주소·층·면적·돈이 같아요. 다른 방이면 표시해 주세요.',c.anyway)):null,c.done?null:d);
+    c.node.replaceChildren(card);
+  }
+  async function book(f){
+    msg.classList.add('ok');msg.textContent='엑셀을 읽는 중이에요…';
+    let B;try{B=await readBook(f)}catch(e){msg.classList.remove('ok');msg.textContent=e.say||'엑셀을 읽지 못했어요. 다시 저장해서 골라 주세요.';return}
+    // 고친 엑셀을 다시 골라도 이미 짝지은 사진과 올린 매물은 그대로 둠
+    const was=new Map(cards.filter(c=>c.id).map(c=>[c.id,c]));
+    cards=B.out.map(c=>{const w=was.get(c.id);was.delete(c.id);c.node=el('div');c.pic=w?.pic||photos();c.pic.on=()=>{show(c);count()};c.done=!!w?.done&&w.sum===JSON.stringify(c.row)+c.q;if(w?.done&&!c.done)c.pic=Object.assign(photos(),{on:c.pic.on});c.sum=JSON.stringify(c.row)+c.q;return c});
+    dirty=true;list.replaceChildren(...cards.map(c=>c.node));cards.forEach(show);
+    const seen=new Map();let i=0;
+    for(const c of cards){
+      msg.textContent=`주소를 확인하는 중이에요… (${++i}/${cards.length})`;if(!c.q)continue;
+      if(!seen.has(c.q))seen.set(c.q,await findSpot(c.q).catch(e=>({lost:e.say||'주소 찾기를 열지 못했어요. 엑셀을 다시 골라 주세요.'})));
+      const s=seen.get(c.q);if(s.lost)c.lost=s.lost;else{c.spot=s;c.twin=!c.done&&mine.some(m=>m.status==='open'&&same({...c.row,addr:c.row.approx?s.town:s.addr},m))}
+      show(c);
+    }
+    msg.textContent=`${f.name}에서 매물 ${cards.length}개를 읽었어요.${B.pictures?' 엑셀 안에 붙인 사진은 읽지 않아요. 아래에서 사진 파일을 골라 주세요.':''}`;
+    await match();
+  }
+  // 사진 파일을 매물에 나눠 줌. 짝을 못 찾은 것은 남겨 두고 알림
+  async function match(){
+    if(!loose.length)return;if(!cards.length){pmsg.classList.add('ok');pmsg.textContent=`사진 ${loose.length}장을 받았어요. 엑셀을 고르면 짝지어 드려요.`;return}
+    const ids=cards.filter(c=>c.id&&!c.done).map(c=>c.id),sort=new Intl.Collator('ko',{numeric:true}).compare,by=new Map(),rest=[];let again=0; // again: 같은 폴더를 다시 골라 이미 붙은 사진
+    for(const p of loose.sort((a,b)=>sort(a.path,b.path))){const id=ownerOf(p.path,ids);if(id!==undefined&&cards.find(c=>c.id===id).pic.L.some(q=>q.from===p.path)){again++;continue}id===undefined?rest.push(p):by.set(id,[...by.get(id)||[],p])}
+    const total=loose.length-rest.length-again;let i=0,over=0;loose=rest;pmsg.classList.add('ok');
+    for(const[id,F]of by){
+      const c=cards.find(c=>c.id===id),room=Math.max(0,10-c.pic.L.length);over+=Math.max(0,F.length-room);const got=[];
+      for(const p of F.slice(0,room)){const f=await p.get().catch(()=>new Blob());f.from=p.path;got.push(f)}
+      await c.pic.add(got,()=>{pmsg.textContent=`사진을 준비하는 중이에요… (${++i}/${total})`});
+    }
+    pmsg.classList.toggle('ok',!rest.length&&!over);
+    pmsg.textContent=[`사진 ${total-over}장을 매물에 짝지었어요.`,again&&`이미 있는 사진 ${again}장은 그대로 두었어요.`,over&&`10장이 넘는 사진 ${over}장은 뺐어요.`,rest.length&&`매물번호를 알 수 없는 사진 ${rest.length}장이 남았어요: ${rest.slice(0,3).map(p=>p.path).join(', ')}${rest.length>3?' 등':''}`].filter(Boolean).join(' ');
+    loose=[]; // 이름을 고쳐 다시 고르면 됨
+  }
+  async function take(F){
+    pmsg.textContent='';const add=(path,get)=>{const n=path.split('/').pop();if(n.startsWith('.')||n.startsWith('~$')||path.includes('__MACOSX'))return;if(/\.xlsx$/i.test(n))books.push([n,get]);else if(IMAGE.test(n))loose.push({path,get})},books=[];
+    for(const f of F){
+      const path=(f.webkitRelativePath||f.name).normalize('NFC');
+      if(!/\.zip$/i.test(f.name)){add(path,async()=>f);continue}
+      try{for(const[n,get]of await readZip(f))add(n,async()=>{const b=await get();return b.slice(0,b.size,TYPE[n.split('.').pop().toLowerCase()]||'')})}catch(e){pmsg.classList.remove('ok');pmsg.textContent=`${f.name}: ${e.say||'열지 못했어요.'}`;return}
+    }
+    if(books.length===1){const b=await books[0][1]().catch(()=>null);if(b)return book(new File([b],books[0][0]))}
+    if(!loose.length){pmsg.classList.remove('ok');pmsg.textContent=books.length>1?'엑셀이 여러 개예요. "채운 엑셀 고르기"에서 하나만 골라 주세요.':'사진을 찾지 못했어요. JPG나 PNG 사진, 또는 사진이 든 ZIP을 골라 주세요.';return}
+    await match();
+  }
+  async function send(){
+    const L=cards.filter(ready);if(!L.length||busy)return;lock(true);msg.classList.add('ok');let n=0,bad=0;
+    for(const c of L){
+      const r=c.row,s=r.approx?shift(c.spot):c.spot,row={...r,y:s.y,x:s.x,code:s.code,town:s.town,addr:r.approx?s.town:s.addr};n++;c.fail='';
+      try{await save(row,c.pic.L,null,t=>{msg.textContent=`${n}/${L.length}번째 매물: ${t}`});c.done=true;mine.push({...row,status:'open'});c.pic.L.forEach(p=>URL.revokeObjectURL(p.url));c.pic.L=[{url:urlOf(row.photos[0]),path:row.photos[0]}]}
+      catch(x){bad++;c.fail=why(x)}
+      show(c);count();
+    }
+    lock(false);dirty=cards.some(c=>!c.done);msg.classList.toggle('ok',!bad);
+    msg.textContent=`${L.length-bad}개를 올렸어요. 1~2분 뒤 사이트에 나와요.${bad?` ${bad}개는 올리지 못했어요. 아래에서 확인하고 다시 눌러 주세요.`:''}`;msg.scrollIntoView({block:'center'});
+  }
+  const form1=el('a',{className:'btn',href:'listing-form.xlsx',download:'매물_올리기_양식.xlsx',textContent:'양식 내려받기'}),folder=matchMedia('(pointer:fine)').matches&&'webkitdirectory'in HTMLInputElement.prototype;
+  const step=(t,d,...k)=>el('section',{className:'step'},el('h3',{textContent:t}),el('p',{className:'dim',textContent:d}),el('div',{className:'row'},k));
+  page(el('h2',{textContent:'엑셀로 여러 매물 올리기'}),
+    step('1. 양식에 적기','한 줄에 매물 하나, 한 번에 50개까지 적어요. 같은 건물은 윗줄을 복사해서 층과 월세만 바꾸면 돼요.',form1),
+    step('2. 채운 엑셀 고르기','주소를 자동으로 찾고, 빠지거나 틀린 칸을 알려 드려요.',file('엑셀 고르기','채운 엑셀 고르기',{accept:'.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},F=>book(F[0]))),msg,
+    step('3. 사진 고르기','매물번호로 짝지어요. 1번 매물 사진은 "1" 폴더에 넣거나 파일 이름을 1-1.jpg, 1-2.jpg로 바꿔 주세요. 매물마다 1~10장이고 첫 사진이 대표예요.',folder?file('폴더 고르기','사진 폴더 고르기',{webkitdirectory:true},take):null,file(folder?'파일·ZIP 고르기':'사진·ZIP 고르기','사진이나 ZIP 고르기',{multiple:true,accept:'image/*,.zip'},take)),pmsg,
+    sum,list,go,el('div',{className:'row'},button('btn','내 매물로 돌아가기',()=>{if(!busy&&(!dirty||confirm('아직 올리지 않은 매물이 있어요. 나갈까요?')))home()})));
+  count();
+}
+
 // ---- 시작 ----
 async function load(){
+  if(!await keepAgree(db,me))return logout();
   agent=(await ask(db.from('agents').select().eq('id',me)))[0]||null;
   // 이 브라우저에서 중개사 계정임을 적어 둠. 사이트가 한국어로 열리고 대학교를 묻지 않음(index.html의 broker). 권한은 데이터베이스가 따로 봄
   try{if(agent){localStorage['gj-agent']=me;localStorage['gj-start']='done'}else localStorage.removeItem('gj-agent')}catch{}

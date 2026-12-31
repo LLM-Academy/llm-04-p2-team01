@@ -19,8 +19,8 @@ function google(msg){
   const b=button('cta google2','',async()=>{
     b.disabled=true;msg.textContent=tr('로그인 창을 여는 중이에요…');
     const w=await inAuth().catch(()=>{});
-    if(await w?.login?.(location.hash.slice(1)).catch(()=>false))return;
-    b.disabled=false;msg.textContent=tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.');
+    const r=await w?.login?.(location.hash.slice(1)).catch(()=>false);if(r===true)return;
+    b.disabled=false;msg.textContent=r==='no'?'':tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.');
   });
   b.innerHTML=`<i>${G}</i>`;b.append(tr('Google로 로그인'));
   // 구글 화면에서 뒤로 가기로 돌아왔을 때

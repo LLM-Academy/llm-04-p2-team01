@@ -741,5 +741,6 @@ window.TEXT={
  "생활 상담, 통역과 번역, 한국어 교육": "Tư vấn đời sống, phiên dịch và biên dịch, lớp tiếng Hàn",
  "다문화가족 상담과 한국어 교육": "Tư vấn và lớp tiếng Hàn cho gia đình đa văn hóa",
  "국제교류 행사와 프로그램": "Sự kiện và chương trình giao lưu quốc tế",
- "식료품점": "Thực phẩm"
+ "식료품점": "Thực phẩm",
+ "개인정보처리방침": "Chính sách bảo mật"
 };

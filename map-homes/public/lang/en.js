@@ -741,5 +741,6 @@ window.TEXT={
  "생활 상담, 통역과 번역, 한국어 교육": "Everyday life counseling, interpreting and translation, Korean classes",
  "다문화가족 상담과 한국어 교육": "Counseling and Korean classes for multicultural families",
  "국제교류 행사와 프로그램": "International exchange events and programs",
- "식료품점": "Groceries"
+ "식료품점": "Groceries",
+ "개인정보처리방침": "Privacy Policy"
 };

@@ -1,10 +1,26 @@
--- 공인중개사가 매물을 올리는 기능. social.sql 다음에 SQL Editor에서 한 번 실행합니다.
+-- 공인중개사가 매물을 올리는 기능과 개인정보 동의 기록. social.sql 다음에 SQL Editor에서 한 번 실행합니다.
 -- 새 화면보다 먼저 실행합니다. 실행하기 전에도 사이트는 예시 매물만으로 그대로 돌아갑니다.
 --
 -- 중개사 승인: 가입 신청이 들어오면 Supabase 관리 화면의 Table Editor > agents에서 내용을 확인하고 approved를 true로 바꿉니다.
 -- 가입 서류: Storage > agent-docs에서 agents의 biz_doc(사업자등록증)과 reg_doc(중개사무소 등록증)에 적힌 파일을 엽니다. 본인과 운영자만 볼 수 있습니다.
 -- 매물 숨기기: Table Editor > listings에서 held를 true로 바꾸면 사이트에서 빠집니다. 중개사는 이 칸을 고칠 수 없습니다.
 begin;
+
+/* ---------- 개인정보 수집·이용 동의 ---------- */
+
+-- 누가 언제 어느 판(ver)의 동의문에 동의했는지 남깁니다. user: 구글 로그인, agent: 중개사 가입. 고치거나 지울 수 없고, 계정을 지우면 함께 지워집니다.
+create table public.consents (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  kind text not null check (kind in ('user', 'agent')),
+  ver text not null check (ver ~ '^[0-9.]{1,12}$'),
+  agreed_at timestamptz not null default now(),
+  primary key (user_id, kind, ver)
+);
+alter table public.consents enable row level security;
+revoke all on public.consents from anon, authenticated;
+grant select, insert (kind, ver) on public.consents to authenticated;
+create policy "내 동의 읽기" on public.consents for select to authenticated using (user_id = (select auth.uid()));
+create policy "동의 남기기" on public.consents for insert to authenticated with check (user_id = (select auth.uid()) and (select public.is_member()));
 
 /* ---------- 중개사 가입 ---------- */
 
@@ -39,7 +55,8 @@ revoke all on public.agents from anon, authenticated;
 grant select, insert (office, boss, reg_no, biz_no, biz_doc, reg_doc, addr, tel), update (office, boss, reg_no, biz_no, biz_doc, reg_doc, addr, tel) on public.agents to authenticated;
 create policy "내 중개사무소 읽기" on public.agents for select to authenticated using (id = (select auth.uid()));
 create policy "중개사 신청하기" on public.agents for insert to authenticated
-  with check (id = (select auth.uid()) and (select public.is_member()) and coalesce((select auth.jwt()) -> 'app_metadata' -> 'providers' ? 'google', false));
+  with check (id = (select auth.uid()) and (select public.is_member()) and coalesce((select auth.jwt()) -> 'app_metadata' -> 'providers' ? 'google', false)
+    and exists (select from public.consents c where c.user_id = (select auth.uid()) and c.kind = 'agent'));
 create policy "내 중개사무소 고치기" on public.agents for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 create policy "내 가입 서류 올리기" on storage.objects for insert to authenticated

@@ -13,6 +13,7 @@ if (top === self) {
   // 구글 로그인은 안쪽 틀에서 열리지 않아 전체 창에서 엶
   // back: 로그인한 뒤 돌아갈 사이트 화면
   const google = async (back) => {
+    if (!await parent.agree()) return 'no'; // 개인정보 수집·이용에 동의해야 로그인함(사이트의 privacy.js)
     sessionStorage.townBack = back;
     sessionStorage.setItem('gj-community.back', location.hash);
     const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('./', location.href).href, skipBrowserRedirect: true } });
@@ -35,11 +36,19 @@ if (top === self) {
     agentOf = user.id;
     try { if (data.length) localStorage['gj-agent'] = user.id; else localStorage.removeItem('gj-agent'); } catch {}
   };
+  // 동의한 때를 남김. 예전에 가입해서 동의한 적이 없으면 한 번 묻고, 거절하면 로그아웃
+  let asked = false;
+  const seeAgree = async (user) => {
+    if (!user || user.is_anonymous || asked) return;
+    asked = true;
+    if (!await parent.keepAgree(db, user.id)) { asked = false; await window.logout().catch(() => {}); parent.accountChanged?.(); }
+  };
   // 사이트의 '프로필' 화면이 로그인 상태를 보고 바꾸는 길
   window.account = async () => {
     if (!db) return { error: true };
     const { data } = await db.auth.getSession(), user = data.session?.user;
     await seeAgent(user);
+    seeAgree(user).catch(() => { asked = false; });
     if (status === 'error') return { error: true };
     return { on: !!user, guest: !!user?.is_anonymous, mail: user?.email || '', name: state.name, hidden: state.posts.filter((p) => p.hidden).length, note: t('publicNote') };
   };
