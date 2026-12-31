@@ -419,9 +419,10 @@ const pickOne=(id,label,L,now,go)=>{const w=el('label','line'),s=el('select');w.
 const uniOne=id=>pickOne(id,tr('대학교'),[['',tr('고르기')],...U.map(u=>[u.name,full(u)])],my.uni||'',v=>setMine('uni',v||undefined));
 const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않음']];
 const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(([v,n])=>[v,tr(n)])],my.gender,v=>setMine('gender',v||undefined));
-// 화면 언어. 번역(lang/언어.js)이 없는 말은 흐리게 보이고 고를 수 없음. 번역을 넣고 list.js에 더하면 열림
+// 화면 언어. 고르지 않으면 '자동'으로 기기 언어를 따름. 번역(lang/언어.js)이 없는 말은 흐리게 보이고 고를 수 없음. 번역을 넣고 list.js에 더하면 열림
 const TONGUES=[['en','English'],['zh-Hans','中文'],['ko','한국어'],['vi','Tiếng Việt']];
-const langOne=(id,go)=>{const w=pickOne(id,'언어 · Language',TONGUES.map(([l,n])=>[l,usable(l)?n:`${n} (${tr('준비 중')})`]),lang,go);[...w.querySelectorAll('option')].forEach(o=>{o.lang=o.value;o.disabled=!usable(o.value)});return w};
+const ownLang=()=>{try{const l=localStorage['gj-lang'];return TONGUES.some(x=>x[0]===l)&&usable(l)?l:''}catch{return ''}};
+const langOne=(id,go)=>{const w=pickOne(id,'언어 · Language',[['',tr`자동 (${TONGUES.find(x=>x[0]===browser())[1]})`],...TONGUES.map(([l,n])=>[l,usable(l)?n:`${n} (${tr('준비 중')})`])],ownLang(),go);[...w.querySelectorAll('option')].forEach(o=>{if(o.value)o.lang=o.value;o.disabled=!usable(o.value)});return w};
 function myBox(){guestBox();window.postBox?.();hintBox();if(!$('#me').hidden)mePage()}
 // 로그인하지 않았으면(닉네임만 정한 사람 포함) AI 검색은 로그인해야 한다고 알림
 function guestBox(){

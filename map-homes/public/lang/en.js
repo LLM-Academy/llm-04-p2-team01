@@ -614,6 +614,7 @@ window.TEXT={
  "학교까지 {0}분 이내, 바로 입주할 수 있는 방": "Within {0} minutes of school, move in now",
  "보증금 {0} 이하, 분리형 주방": "Deposit under {0}, separate kitchen",
  "학교까지 30분 이내, 침대 있는 방": "Within 30 minutes of school, with a bed",
+ "자동 ({0})": "Auto ({0})",
  "준비 중": "Coming soon",
  "식당이 많아 가까운 곳부터 일부만 표시": "Many restaurants here, showing the closest ones",
  "다른 동네": "A different area",
