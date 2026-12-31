@@ -18,9 +18,9 @@ const pic=(wall,floor)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="ht
 const seed=()=>({n:900003,
   agent:{id:'try',role:'agent',approved:true,office:'체험공인중개사사무소',boss:'김체험',reg_no:'체험-0000-00000',biz_no:'0000000000',biz_doc:'x',reg_doc:'x',addr:'광주광역시 북구 (체험용 주소)',tel:'062-000-0000'},
   listings:[
-    {id:900003,status:'open',held:false,y:35.18085,x:126.90114,code:'1230059000',town:'북구 용봉동',addr:'북구 용봉동',bldg:null,approx:true,kind:'house',rent:38,dep:300,fee:5,fee_note:null,bills:['water','net'],area:23.5,rooms:1,bath:1,floor:2,top:4,built:'2016-03-02',cars:6,move:null,face:'S',face_by:'main',stay:6,heat:'gas',illegal:false,has:['foreign','report','bed','desk','closet','fridge','washer','aircon','induction','cctv','lock'],photos:[pic('#e8eef1','#d9c3a5')]},
-    {id:900002,status:'open',held:false,y:35.14376,x:126.92489,code:'1221065500',town:'동구 서석동',addr:'동구 서석동',bldg:null,approx:true,kind:'house',rent:45,dep:500,fee:7,fee_note:null,bills:['net'],area:19.8,rooms:1,bath:1,floor:3,top:5,built:'2021-08-20',cars:8,move:null,face:'SE',face_by:'main',stay:12,heat:'gas',illegal:false,has:['foreign','report','bed','fridge','washer','aircon','elev','lock'],photos:[pic('#f3ece4','#c9ae8c')]},
-    {id:900001,status:'done',held:false,y:35.18085,x:126.90114,code:'1230059000',town:'북구 용봉동',addr:'북구 용봉동',bldg:null,approx:true,kind:'house',rent:55,dep:1000,fee:5,fee_note:null,bills:['water'],area:42,rooms:2,bath:1,floor:1,top:3,built:'2012-05-11',cars:4,move:null,face:'S',face_by:'living',stay:12,heat:'gas',illegal:false,has:['foreign','report','closet','fridge','aircon','kitchen','parking','two'],photos:[pic('#e6efe6','#cdb491')]}],
+    {id:900003,status:'open',held:false,y:35.18085,x:126.90114,code:'1230059000',town:'북구 용봉동',addr:'북구 용봉동 300',bldg:null,approx:false,kind:'house',rent:38,dep:300,fee:5,fee_note:null,bills:['water','net'],area:23.5,rooms:1,bath:1,floor:2,top:4,built:'2016-03-02',cars:6,move:null,face:'S',face_by:'main',stay:6,heat:'gas',illegal:false,has:['foreign','report','bed','desk','closet','fridge','washer','aircon','induction','cctv','lock'],photos:[pic('#e8eef1','#d9c3a5')]},
+    {id:900002,status:'open',held:false,y:35.14376,x:126.92489,code:'1221065500',town:'동구 서석동',addr:'동구 서석동 375',bldg:null,approx:false,kind:'house',rent:45,dep:500,fee:7,fee_note:null,bills:['net'],area:19.8,rooms:1,bath:1,floor:3,top:5,built:'2021-08-20',cars:8,move:null,face:'SE',face_by:'main',stay:12,heat:'gas',illegal:false,has:['foreign','report','bed','fridge','washer','aircon','elev','lock'],photos:[pic('#f3ece4','#c9ae8c')]},
+    {id:900001,status:'done',held:false,y:35.18085,x:126.90114,code:'1230059000',town:'북구 용봉동',addr:'북구 용봉동 300',bldg:null,approx:false,kind:'house',rent:55,dep:1000,fee:5,fee_note:null,bills:['water'],area:42,rooms:2,bath:1,floor:1,top:3,built:'2012-05-11',cars:4,move:null,face:'S',face_by:'living',stay:12,heat:'gas',illegal:false,has:['foreign','report','closet','fridge','aircon','kitchen','parking','two'],photos:[pic('#e6efe6','#cdb491')]}],
   pics:{}});
 let D;try{D=JSON.parse(sessionStorage.getItem(KEY))}catch{}D||=seed();
 // 사진이 많아 자리가 모자라면 이 화면에만 두고, 다른 화면으로 옮겨 가면 예시 사진으로 보임
@@ -73,9 +73,9 @@ const act=(text,fn,cls)=>{const b=make('button',text,cls);b.type='button';b.oncl
 window.TRY={user:{id:'try'},end,
   // 거래 중인 내 매물(value.js)
   knows:()=>true,myListings:async()=>copy(D.listings.filter(l=>l.status==='open')),
-  // 유학생이 보는 지도와 목록에 붙일 모양(listed.js). supabase/owner.sql의 listed와 같음
-  listed:()=>D.listings.filter(l=>l.status==='open').map(l=>({id:1e5+l.id,y:l.y,x:l.x,code:l.code,town:l.town,kind:l.kind,rent:+l.rent,dep:+l.dep,fee:+l.fee,bills:l.bills,area:+l.area,rooms:l.rooms,bath:l.bath,floor:l.floor,top:l.top,year:+l.built.slice(0,4),from:l.move||'',face:l.face,stay:l.stay,heat:l.heat,by:'agent',has:l.has,
-    real:{addr:[l.addr,l.bldg].filter(Boolean).join(' '),approx:l.approx,built:l.built,cars:l.cars,feeNote:l.fee_note,faceBy:l.face_by,illegal:l.illegal,photos:l.photos.map(urlOf),office:D.agent.office,boss:D.agent.boss,reg:D.agent.reg_no,at:D.agent.addr,tel:D.agent.tel}})),
+  // 유학생이 보는 지도와 목록에 붙일 모양(listed.js). supabase/address.sql의 listed와 같음(주소 가리기도)
+  listed:()=>D.listings.filter(l=>l.status==='open').map(l=>[l,l.approx||l.kind==='house'||l.kind==='officetel']).map(([l,hide])=>({id:1e5+l.id,y:hide?+(Math.round(l.y/.002)*.002).toFixed(4):l.y,x:hide?+(Math.round(l.x/.0025)*.0025).toFixed(4):l.x,code:l.code,town:l.town,kind:l.kind,rent:+l.rent,dep:+l.dep,fee:+l.fee,bills:l.bills,area:+l.area,rooms:l.rooms,bath:l.bath,floor:l.floor,top:l.top,year:+l.built.slice(0,4),from:l.move||'',face:l.face,stay:l.stay,heat:l.heat,by:'agent',has:l.has,
+    real:{addr:hide?l.town:[l.addr,l.bldg].filter(Boolean).join(' '),approx:hide,built:l.built,cars:l.cars,feeNote:l.fee_note,faceBy:l.face_by,illegal:l.illegal,photos:l.photos.map(urlOf),office:D.agent.office,boss:D.agent.boss,reg:D.agent.reg_no,at:D.agent.addr,tel:D.agent.tel}})),
   // 프로필의 '내 계정'(search.js)
   account:B=>B.replaceChildren(make('p',`${D.agent.office} (체험용 계정)`),make('p','실제 계정이 아닙니다. 체험에서 바꾼 것은 저장되지 않습니다.','dim'),act('체험 끝내기',end,'btn'))};
 // ---- 위쪽 띠와 안내 ----

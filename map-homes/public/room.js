@@ -227,7 +227,7 @@ const BILL={water:'수도',elec:'전기',gas:'가스',net:'인터넷'};
 const safeText=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const KIND2={house:'단독·다가구주택',villa:'연립·다세대주택'}; // 실제 매물은 건축물대장의 종류에 맞춰 더 자세히 적음
 const ROWS=[
-  ['소재지',/소재지|주소|address|dia chi/,o=>o.real?safeText(o.real.addr)+(o.real.approx?` (${tr('지도 위치는 대략입니다')})`:''):''],
+  ['소재지',/소재지|주소|address|dia chi/,o=>o.real?safeText(o.real.addr)+(o.real.approx?` (${tr('지도 위치는 대략이고, 정확한 주소는 방을 보기로 약속할 때 알려 드립니다')})`:''):''],
   ['보증금',/보증금|deposit|tien coc|\bcoc\b/,o=>won(o.dep)],
   ['월세',/월세|\brent\b|tien thue|gia thue/,o=>won(o.rent)],
   ['관리비',/관리비|maintenance|management|phi quan ly/,o=>(o.fee?won(o.fee):tr('없음'))],

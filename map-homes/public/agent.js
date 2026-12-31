@@ -166,7 +166,7 @@ function item(h){
   const flip=button('btn',open?'거래 완료 (내리기)':'다시 올리기',()=>run(flip,()=>ask(db.from('listings').update({status:open?'done':'open'}).eq('id',h.id))));
   const del=button('btn del','지우기',()=>{if(confirm(`${h.addr} 월세 ${won(h.rent)} 매물을 지우시겠습니까? 사진도 지워지고 되돌릴 수 없습니다.`))run(del,async()=>{await ask(db.from('listings').delete().eq('id',h.id));await box.remove(h.photos).catch(()=>{})})});
   return el('div',{className:'card item'},el('img',{src:urlOf(h.photos[0]),alt:'',loading:'lazy'}),
-    el('div',{},el('span',{className:'tag'+(h.held?' wait':open?'':' off'),textContent:h.held?'운영자가 숨김':open?'올라가 있음':'거래 완료'}),el('br'),el('b',{textContent:`월세 ${won(h.rent)}`}),el('p',{className:'dim',textContent:`보증금 ${won(h.dep)} · 관리비 ${h.fee>0?won(h.fee):'없음'}`}),el('p',{className:'dim',textContent:`${h.addr} · ${h.area}㎡ · ${h.floor?h.floor+'층':'반지하'}`})),
+    el('div',{},el('span',{className:'tag'+(h.held?' wait':open?'':' off'),textContent:h.held?'운영자가 숨김':open?'올라가 있음':'거래 완료'}),el('br'),el('b',{textContent:`월세 ${won(h.rent)}`}),el('p',{className:'dim',textContent:`보증금 ${won(h.dep)} · 관리비 ${h.fee>0?won(h.fee):'없음'}`}),el('p',{className:'dim',textContent:`${h.addr} · ${h.area}㎡ · ${h.floor?h.floor+'층':'반지하'}`}),hides(h.kind)?el('p',{className:'dim',textContent:`사이트에는 ${h.town}까지만 나옵니다`}):null),
     el('div',{className:'row'},button('btn','고치기',()=>form(h)),flip,del,msg));
 }
 
@@ -181,8 +181,8 @@ const maps=()=>sdk??=new Promise((ok,no)=>{
 // 좌표가 어느 행정동 안인지
 const inside=([x,y],R)=>{let on=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const[a,b]=R[i],[c,d]=R[j];if(b>y!==d>y&&x<(c-a)*(y-b)/(d-b)+a)on=!on}return on};
 const dongAt=(x,y)=>DONG.features.find(({geometry:g})=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).some(P=>inside([x,y],P[0])&&!P.slice(1).some(H=>inside([x,y],H))));
-// 지번을 숨기면 지도 위치를 60~120m 옮겨 적음. 원래 자리는 저장하지 않음
-const shift=p=>{for(let i=0;i<40;i++){const a=Math.random()*2*Math.PI,d=60+60*Math.random(),y=+(p.y+d*Math.sin(a)/111000).toFixed(5),x=+(p.x+d*Math.cos(a)/90750).toFixed(5);if(dongAt(x,y)?.properties.code===p.code)return{...p,x,y}}return p};
+// 사이트에 동까지만 보여 줄 매물(supabase/address.sql의 hide_addr와 같음). 정확한 주소는 그대로 저장하고, 가리는 일은 데이터베이스가 함
+const hides=k=>mineOwn()||k==='house'||k==='officetel';
 // 광주 주소 하나를 찾아 {x, y, code, town, addr, dong}으로. 쓸 수 없는 주소면 say에 까닭을 담아 던짐
 const no1=t=>Object.assign(Error(t),{say:t});
 // 같은 동 이름이 여러 구에 있어(용봉동: 북구, 광산구) 구까지 적게 함. loose: 확인받은 집주인 주소는 고칠 수 없으므로 구가 없어도 찾음
@@ -257,11 +257,11 @@ async function save(row,L,h,tell){
 function form(h){
   const v=h||{},has=v.has||[],msg=status(),P=place(h,mineOwn()&&agent.addr),pic=photos(h),go=el('button',{className:'cta',textContent:h?'고친 내용 저장':'매물 올리기'});
   const kind=select('kind',KIND,v.kind),fee=num('fee',0,200,v.fee,.1),note=el('textarea',{name:'fee_note',maxLength:200,value:v.fee_note||'',placeholder:'예: 일반관리비 7만원, 수도 1만원, 인터넷 2만원'}),noteF=field('관리비 내역',note,'10만원 이상이면 꼭 적어야 합니다.',1);
-  const move=el('input',{type:'date',name:'move',value:v.move&&v.move>today()?v.move:'',min:today()}),hide=tick('approx','지번을 숨기고 동 이름만 보여 주기'+(mineOwn()?'':' (집주인이 원하지 않을 때)'),v.approx),rooms=num('rooms',1,6,v.rooms??1),kit=tick('kitchen','주방이 방과 따로 나뉘어 있습니다',has.includes('kitchen')),top=num('top',1,60,v.top),floor=num('floor',0,60,v.floor);
+  const move=el('input',{type:'date',name:'move',value:v.move&&v.move>today()?v.move:'',min:today()}),hide=tick('approx','집주인의 요청으로 지번을 공개하지 않습니다 (필수)',h),shown=el('p',{className:'dim'}),rooms=num('rooms',1,6,v.rooms??1),kit=tick('kitchen','주방이 방과 따로 나뉘어 있습니다',has.includes('kitchen')),top=num('top',1,60,v.top),floor=num('floor',0,60,v.floor);
   const bldg=text('bldg',v.bldg?.replace(/동$/,''),8,{pattern:'[0-9A-Za-z가-힣]{1,8}',placeholder:'예: 101'}),bldgF=field('건물 동',bldg,'여러 동이면 꼭 적어 주세요. 한 동뿐이면 비워 두세요. 호수는 적지 마세요.',1,'동');
   const sec=(t,...k)=>el('section',{},el('h3',{textContent:t}),el('div',{className:'grid'},k));
   const f=el('form',{noValidate:true},
-    sec('위치',P.node,field('건물 종류',kind,'',1),bldgF,el('div',{className:'wide'},hide)),
+    sec('위치',P.node,field('건물 종류',kind,'',1),bldgF,el('div',{className:'wide'},shown,hide)),
     sec('돈',field('월세',num('rent',1,1000,v.rent),'',0,'만원'),field('보증금',num('dep',0,100000,v.dep),'',0,'만원'),field('관리비',fee,'없으면 0',0,'만원'),picks('관리비에 들어 있는 것','bills',BILL,v.bills||[]),noteF),
     sec('방',field('전용면적',num('area',5,500,v.area,.1),'',0,'㎡'),field('방 개수',rooms,'',0,'개'),field('욕실 개수',num('bath',1,5,v.bath??1),'',0,'개'),el('div',{className:'wide'},kit),field('방향',select('face',FACE,v.face)),field('방향을 잰 곳',select('face_by',[['main','안방 (원룸은 방)'],['living','거실']],v.face_by)),field('난방',select('heat',HEAT,v.heat),'',1),picks('가구·가전','has',GOODS,has)),
     sec('건물',field('이 방의 층',floor,'반지하는 0',0,'층'),field('건물 전체 층',top,'',0,'층'),field('사용승인일',el('input',{type:'date',name:'built',required:true,min:'1950-01-01',max:today(),value:v.built||''}),'건축물대장에 적힌 날짜'),field('총 주차대수',num('cars',0,9999,v.cars),'건물 전체. 없으면 0',0,'대'),picks('건물에 있는 것','has',HOUSE,has),el('div',{className:'wide'},tick('illegal','건축물대장에 위반건축물로 적혀 있습니다',v.illegal))),
@@ -271,16 +271,17 @@ function form(h){
     go,el('div',{className:'row'},button('btn','취소',leave)),msg);
   const sync=()=>{note.required=+fee.value>=10;floor.max=top.value||60;kit.hidden=+rooms.value>1};
   f.oninput=()=>{dirty=true;sync()};sync();
-  // 빌라, 아파트, 오피스텔은 광고에 지번을 적어야 해서 단독·다가구만 숨길 수 있음
-  const hideOK=()=>{const on=kind.value==='house';hide.hidden=!on;bldgF.hidden=on;if(on)bldg.value='';else f.elements.approx.checked=false};kind.onchange=hideOK;hideOK();
+  // 공인중개사는 빌라와 아파트 광고에 지번을 적어야 하고, 단독·다가구는 집주인이 요청해야 숨길 수 있음
+  const hideOK=()=>{const on=kind.value==='house',ask1=on&&!mineOwn();hide.hidden=!ask1;f.elements.approx.required=ask1;bldgF.hidden=on;if(on)bldg.value='';
+    shown.textContent=!kind.value&&!mineOwn()?'':hides(kind.value)?'유학생에게는 동까지만 보이고, 지도에도 대략적인 위치만 나옵니다. 정확한 주소는 매물을 올린 분의 관리 화면에만 나옵니다. 방을 보기로 약속할 때 알려 주세요.':'공인중개사가 올리는 빌라와 아파트는 광고 규정에 따라 지번과 건물 동이 사이트에 나옵니다.'};kind.onchange=hideOK;hideOK();
   f.onsubmit=async e=>{
     e.preventDefault();msg.textContent='';sync();
     if(!P.spot)return P.need();if(!check(f,msg))return;if(!pic.L.length)return pic.need();
-    const E=f.elements,n=k=>+E[k].value,on=k=>E[k].checked,all=k=>[...f.querySelectorAll(`[name=${k}]:checked`)].map(i=>i.value),approx=on('approx');
-    // 지번을 숨겼던 매물을 다시 드러내려면 진짜 주소가 필요함
-    if(P.spot.kept&&h.approx&&!approx){P.spot=null;return P.need()}
-    const s=approx&&!(P.spot.kept&&h.approx)?shift(P.spot):P.spot;
-    const row={y:s.y,x:s.x,code:s.code,town:s.town,addr:approx?s.town:s.addr,bldg:bldg.value.trim()?bldg.value.trim().replace(/동$/,'')+'동':null,approx,kind:kind.value,rent:n('rent'),dep:n('dep'),fee:n('fee'),fee_note:note.value.trim()||null,bills:all('bills'),area:n('area'),rooms:n('rooms'),bath:n('bath'),floor:n('floor'),top:n('top'),built:E.built.value,cars:n('cars'),move:move.value||null,face:E.face.value,face_by:E.face_by.value,stay:n('stay'),heat:E.heat.value,illegal:on('illegal'),
+    const E=f.elements,n=k=>+E[k].value,on=k=>E[k].checked,all=k=>[...f.querySelectorAll(`[name=${k}]:checked`)].map(i=>i.value);
+    // 예전에 지번 없이 저장한 매물은 주소를 다시 찾아야 함
+    if(P.spot.kept&&h.approx){P.spot=null;return P.need()}
+    const s=P.spot;
+    const row={y:s.y,x:s.x,code:s.code,town:s.town,addr:s.addr,bldg:bldg.value.trim()?bldg.value.trim().replace(/동$/,'')+'동':null,approx:false,kind:kind.value,rent:n('rent'),dep:n('dep'),fee:n('fee'),fee_note:note.value.trim()||null,bills:all('bills'),area:n('area'),rooms:n('rooms'),bath:n('bath'),floor:n('floor'),top:n('top'),built:E.built.value,cars:n('cars'),move:move.value||null,face:E.face.value,face_by:E.face_by.value,stay:n('stay'),heat:E.heat.value,illegal:on('illegal'),
       has:['foreign','report',...all('has'),...(n('rooms')>1||on('kitchen')?['kitchen']:[])]};
     go.disabled=true;msg.classList.add('ok');
     try{await save(row,pic.L,h,t=>{msg.textContent=t});await home()}
@@ -317,7 +318,7 @@ function readRow(c,late){
   o.fee_note=txt('fee_note')||null;if(o.fee>=10&&!o.fee_note)wrong('fee_note','관리비가 10만원 이상이면 내역을 적어야 합니다');if(o.fee_note?.length>200)wrong('fee_note','200자까지 적을 수 있습니다');
   if(!txt('built'))lack('built');else{o.built=day('built');if(!o.built||o.built<'1950-01-01'||o.built>today())wrong('built',`"${txt('built')}" 대신 2018-03-02처럼 날짜로 적어 주세요.`)}
   o.move=null;if(txt('move')&&!/^(바로|즉시|공실)/.test(txt('move'))){const d=day('move');if(!d)wrong('move','2027-03-02처럼 적거나, 바로 입주면 비워 주세요.');else if(d<today())wrong('move','지난 날짜는 입력할 수 없습니다. 바로 입주면 비워 주세요.');else if(d>today())o.move=d}
-  o.approx=yes('approx');if(o.approx&&o.kind&&o.kind!=='house')wrong('approx','단독·다가구만 숨길 수 있습니다');
+  {const on=yes('approx');o.approx=false;if(o.kind==='house'&&!on)wrong('approx','단독·다가구는 지번을 공개하지 않습니다. 집주인의 요청을 확인하고 예로 적어 주세요.');else if(on&&(o.kind==='villa'||o.kind==='apt'))wrong('approx','빌라와 아파트는 광고 규정에 따라 지번을 숨길 수 없습니다. 비워 주세요.')}
   const b=txt('bldg').replace(/동$/,'');o.bldg=b&&o.kind!=='house'?b+'동':null;if(o.bldg&&!/^[0-9A-Za-z가-힣]{1,8}$/.test(b))wrong('bldg','101처럼 짧게 적어 주세요');
   o.illegal=yes('illegal');o.bills=[...new Set(many('bills',BILL))];const kit=yes('kitchen');
   o.has=[...new Set(['foreign','report',...many('goods',GOODS),...many('house',HOUSE),...many('deal',DEAL),...(o.rooms>1||kit?['kitchen']:[])])];
@@ -366,7 +367,7 @@ function bulk(mine){
     const d=el('details',{open:c.open},el('summary',{textContent:`사진 ${n}장`}),c.pic.node);d.ontoggle=()=>{c.open=d.open};
     const card=el('div',{className:'card item'},c.pic.L[0]?el('img',{src:c.pic.L[0].url,alt:''}):el('div',{className:'nopic'}),
       el('div',{},el('span',{className:'tag'+(c.done?'':ok?'':' wait'),textContent:c.done?'올렸습니다':ok?'올릴 수 있음':'확인 필요'}),el('br'),el('b',{textContent:`${c.no||'?'}번 · 월세 ${r.rent?won(r.rent):'?'}`}),
-        el('p',{className:'dim',textContent:`보증금 ${r.dep===undefined?'?':won(r.dep)} · ${r.area??'?'}㎡ · ${r.floor===0?'반지하':(r.floor??'?')+'층'}`}),el('p',{className:'dim',textContent:c.spot?`${c.spot.addr} (${c.spot.dong})${r.bldg?' '+r.bldg:''}${r.approx?' · 지번 숨김':''}`:c.q||'주소 없음'})),
+        el('p',{className:'dim',textContent:`보증금 ${r.dep===undefined?'?':won(r.dep)} · ${r.area??'?'}㎡ · ${r.floor===0?'반지하':(r.floor??'?')+'층'}`}),el('p',{className:'dim',textContent:c.spot?`${c.spot.addr} (${c.spot.dong})${r.bldg?' '+r.bldg:''}${hides(r.kind)?' · 사이트에는 동까지만':''}`:c.q||'주소 없음'})),
       bad.length&&!c.done?el('ul',{className:'wrong'},bad.map(t=>el('li',{textContent:t}))):null,
       c.twin&&!c.done?(t=>{t.firstChild.onchange=e=>{c.anyway=e.target.checked;show(c);count()};return t})(tick('anyway','이미 올린 매물과 주소·층·면적·돈이 같습니다. 다른 방이면 표시해 주세요.',c.anyway)):null,c.done?null:d);
     c.node.replaceChildren(card);
@@ -382,7 +383,7 @@ function bulk(mine){
     for(const c of cards){
       msg.textContent=`주소를 확인하는 중입니다… (${++i}/${cards.length})`;if(!c.q)continue;
       if(!seen.has(c.q))seen.set(c.q,await findSpot(c.q).catch(e=>({lost:e.say||'주소 찾기를 열지 못했습니다. 엑셀을 다시 골라 주세요.'})));
-      const s=seen.get(c.q);if(s.lost)c.lost=s.lost;else{c.spot=s;c.twin=!c.done&&mine.some(m=>m.status==='open'&&same({...c.row,addr:c.row.approx?s.town:s.addr},m))}
+      const s=seen.get(c.q);if(s.lost)c.lost=s.lost;else{c.spot=s;c.twin=!c.done&&mine.some(m=>m.status==='open'&&same({...c.row,addr:s.addr},m))}
       show(c);
     }
     msg.textContent=`${f.name}에서 매물 ${cards.length}개를 읽었습니다.${B.pictures?' 엑셀 안에 붙인 사진은 읽지 않습니다. 아래에서 사진 파일을 골라 주세요.':''}`;
@@ -417,7 +418,7 @@ function bulk(mine){
   async function send(){
     const L=cards.filter(ready);if(!L.length||busy)return;lock(true);msg.classList.add('ok');let n=0,bad=0;
     for(const c of L){
-      const r=c.row,s=r.approx?shift(c.spot):c.spot,row={...r,y:s.y,x:s.x,code:s.code,town:s.town,addr:r.approx?s.town:s.addr};n++;c.fail='';
+      const r=c.row,s=c.spot,row={...r,y:s.y,x:s.x,code:s.code,town:s.town,addr:s.addr};n++;c.fail='';
       try{await save(row,c.pic.L,null,t=>{msg.textContent=`${n}/${L.length}번째 매물: ${t}`});c.done=true;mine.push({...row,status:'open'});c.pic.L.forEach(p=>URL.revokeObjectURL(p.url));c.pic.L=[{url:urlOf(row.photos[0]),path:row.photos[0]}]}
       catch(x){bad++;c.fail=why(x)}
       show(c);count();

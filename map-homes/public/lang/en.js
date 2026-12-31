@@ -774,7 +774,7 @@ window.TEXT={
  "안방 기준": "measured from the main room",
  "관리비 내역": "Maintenance fee details",
  "소재지": "Address",
- "지도 위치는 대략입니다": "map location is approximate",
+ "지도 위치는 대략이고, 정확한 주소는 방을 보기로 약속할 때 알려 드립니다": "the map shows only the approximate location; you get the exact address when you arrange a viewing",
  "방 사진": "Room photos",
  "방 사진 {0}": "Room photo {0}",
  "대표 공인중개사 {0}": "Licensed agent: {0}",
