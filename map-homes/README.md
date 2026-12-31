@@ -39,7 +39,7 @@
   - 매물 목록 크기(`setWing`): 넓은 화면은 목록 옆 화살표 단추로 접고 펼칩니다. 휴대폰은 목록 위 손잡이를 끌어 작게, 보통, 크게 세 크기로 바꿉니다.
 - 처음 온 사람은 **첫 화면(회원 가입하기, 로그인하기) → 홈 안내 세 장** 순서로 봅니다(`public/welcome.js`, `welcome.css`). 정보 입력은 회원 가입을 마친 바로 뒤에만 나오고, 그 밖에는 프로필에서 넣습니다. "로그인 없이 둘러보기"로도 들어갈 수 있습니다. 한 번 끝내면 그 브라우저에서는 다시 나오지 않고(`localStorage`의 `gj-start`), `#community` 같은 주소로 바로 열면 막지 않습니다.
 - **AI 검색(`api/find.js`), 질문에 답하기(`api/ask.js`), 문의에 직접 쓴 글(`api/inquiry.js`), 계약서 사진 읽기(`api/contract.js`)는 구글로 로그인한 사람만 씁니다.** 화면과 서버(`api/_member.js`가 Supabase에 확인) 양쪽에서 막습니다. 닉네임만 정한 사람도 로그인해야 합니다. 조건 고르기, 가게·병원 위치 묻기, 지도, 커뮤니티 읽기와 닉네임 글쓰기는 로그인하지 않아도 됩니다. Supabase 주소와 공개 키는 `community/config.js`와 같은 값이 `api/_member.js`에 있고, 환경 변수 `SUPABASE_URL`, `SUPABASE_KEY`로 바꿉니다.
-- 화면 언어는 로그인 화면의 Language에서 고른 말(`gj-lang`)이 먼저이고, 그 뒤 프로필에서 나라를 고르면 그 나라 말로 바뀝니다.
+- 화면 언어는 기기(휴대폰) 언어를 따릅니다. 기기에 정해 둔 언어를 차례로 보고 번역이 있는 첫 언어를 쓰고, 하나도 없으면 영어입니다. 바꾸고 싶으면 첫 화면의 Language나 프로필의 "화면 언어"에서 고르고, 고른 말(`gj-lang`)이 먼저입니다. 나라를 골라도 언어는 바뀌지 않습니다.
 - 커뮤니티는 자유게시판 하나입니다. 분류나 후기 칸을 고르지 않고 바로 쓰며, 새 글은 `cat`이 `free`로 저장됩니다. 예전 후기 글은 표와 함께 그대로 보이고, 고쳐도 원래 분류와 표가 남습니다.
 - **투표**가 붙은 글은 글을 쓸 수 있는 사람이면 누구나 올리고, 고르는 것은 구글로 로그인한 사람만 할 수 있습니다. 선택지는 2~4개(25자까지, 사진 가능), 기간은 5분~7일입니다. 한 번 고르면 바꿀 수 없고, 결과는 투표한 사람에게 바로, 끝난 뒤에는 모두에게 보입니다. 누가 무엇을 골랐는지는 보여 주지 않습니다. 첫 표가 들어오면 글을 고칠 수 없습니다.
 - **팔로우**는 글의 ··· 메뉴나 그 사람의 프로필에서 합니다(예시 글은 팔로우할 수 없습니다). 팔로잉 탭에는 팔로우한 사람의 글만 나오고, 목록은 프로필에 있습니다. 누구를 팔로우했는지는 본인만 봅니다.
@@ -78,7 +78,7 @@ Gemini는 적은 말을 **조건으로 바꾸는 일만** 합니다. 동네와 �
 | 월세+관리비 | 검색할 때 | 40만원 이하 66개(월세만 보면 107개) |
 | 보증금 | 검색할 때 | 200만원 이하 66개, 300만원 이하 133개 |
 | 통학 시간 | 검색할 때 | 45분 이내 98개(대학별 가운데 값) |
-| 나라 | 내 정보 | 거르지 않음. 화면 언어와 지도에 보여 줄 식당, 식료품점을 정함 |
+| 나라 | 내 정보 | 거르지 않음. 지도에 보여 줄 식당, 식료품점을 정함 |
 | 입주 시기 | 검색할 때 | 지금 바로 133개 |
 | 계약 기간 | 검색할 때 | 3개월 22개, 6개월 37개 |
 | 가구 | 검색할 때 | 침대 91개, 책상 84개, 풀옵션 47개 |
@@ -249,6 +249,29 @@ curl -H "Authorization: Bearer CRON_SECRET 값" "https://gwangju-homes.vercel.ap
 | `public/config.js` | 카카오 JavaScript 키 | 키는 올리지 않음 |
 
 `place.js`가 없으면 `node make-homes.js`로 매물을 다시 만들 수 없습니다. 만들어 둔 `public/data/homes.js`를 쓰면 됩니다.
+
+## 자료 출처 자세히
+
+사이트의 "자료 출처"에는 이용 조건 때문에 꼭 적어야 하는 것 위주로 짧게 적습니다. 기준 날짜와 계산 방법은 여기에 둡니다.
+
+- 매물: 시험용으로 만든 가짜 데이터(실제 집이 아님)
+- 유학생 수: [교육부 2026](https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&boardSeq=107655&lev=0&searchType=null&statusYN=W&page=1&s=moe&m=0309)
+- 대학 위치: 카카오 장소 검색(2026.12.24)
+- 식당·식료품점: 카카오맵 실시간 검색
+- 마트·편의점·빨래방·약국·헬스장·스터디카페(독서실 포함): [소상공인시장진흥공단](https://www.data.go.kr/data/15083033/fileData.do)(2026.9)
+- 외국인 친화병원: [스터디인광주](https://www.studyingwangju.kr/58/pageview.do)(2026.12.28 확인), 전체 안내는 [광주시](https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68)
+- 구청·행정복지센터: [광주시 주민센터 현황](https://www.data.go.kr/data/3082663/fileData.do)(2025.7.29), 위치는 OpenStreetMap
+- 외국인 지원기관: [광산구](https://www.data.go.kr/data/15005646/fileData.do), [광주시](https://www.data.go.kr/data/15062057/fileData.do), [법무부](https://www.immigration.go.kr/immigration/1708/subview.do)
+- 공원: [전국도시공원정보표준데이터](https://www.data.go.kr/data/15012890/standard.do)(2025.2~2026.8, 아직 만들지 않은 공원이 섞여 있을 수 있음)
+- 도서관: [전국도서관표준데이터](https://www.data.go.kr/data/15013109/standard.do)의 공공도서관(2026.7~11)
+- 은행, 큰 공원의 가장자리: © [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자
+- 나라별 외국인 수: 구는 [법무부](https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do)(2026.9), 광산구의 동은 [광산구](https://www.data.go.kr/data/15050551/fileData.do)(2026.7.22)
+- 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): [법무부](https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do), [행정안전부](https://jumin.mois.go.kr/statMonth.do)(2026.9), 팀 계산
+- 보안등·가로등·CCTV: [공공데이터포털](https://www.data.go.kr)(기준일은 자료마다 다름, 2023~2026), 많다고 더 안전하다는 뜻은 아님
+- 자동 번역: Google Gemini(다른 언어로 챗봇에 적은 말과 커뮤니티 글, 예시 집주인에게 직접 쓴 글, 예시 계약서 사진을 번역하고 답하려고 구글에 보냄)
+- 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25)
+- 동네 실거래 월세: [국토교통부 전월세 실거래가](https://www.data.go.kr/data/15126472/openapi.do)(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만
+- 동 경계: 통계청 SGIS, [admdongkor](https://github.com/vuski/admdongkor)(CC BY 4.0, 2026.10.1 기준, 일부 가공)
 
 ## 고치고 배포하기
 
