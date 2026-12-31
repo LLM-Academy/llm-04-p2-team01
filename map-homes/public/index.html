@@ -319,6 +319,8 @@ aside{border:0}
 <link rel="stylesheet" href="chat.css">
 <link rel="stylesheet" href="search.css">
 <link rel="stylesheet" href="welcome.css">
+<link rel="stylesheet" href="inquiry.css">
+<link rel="stylesheet" href="contract.css">
 </head>
 <body data-pane="list">
 <dialog id="start" aria-labelledby="sh"><h2 id="sh">어느 나라에서 왔나요?</h2><p>고른 나라에 맞춰 화면 언어와 식당, 식료품점을 보여 드려요.</p><div></div></dialog>
@@ -344,7 +346,7 @@ aside{border:0}
 <aside>
 <button type="button" id="grip" aria-label="매물 창 크기 바꾸기"></button>
 <div id="roll"><div id="picks"></div><ul id="cheap"></ul><div id="near"></div></div>
-<details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p data-ko>매물: 시험용으로 만든 가짜 데이터(실제 집이 아님) · 유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국·헬스장·스터디카페(독서실 포함): <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 외국인 친화병원: <a href="https://www.studyingwangju.kr/58/pageview.do">스터디인광주</a>(2026.12.28 확인), 전체 안내는 <a href="https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68">광주시</a> · 구청·행정복지센터: <a href="https://www.data.go.kr/data/3082663/fileData.do">광주시 주민센터 현황</a>(2025.7.29), 위치는 OpenStreetMap · 외국인 지원기관: <a href="https://www.data.go.kr/data/15005646/fileData.do">광산구</a>, <a href="https://www.data.go.kr/data/15062057/fileData.do">광주시</a>, <a href="https://www.immigration.go.kr/immigration/1708/subview.do">법무부</a> · 공원: <a href="https://www.data.go.kr/data/15012890/standard.do">전국도시공원정보표준데이터</a>(2025.2~2026.8, 아직 만들지 않은 공원이 섞여 있을 수 있음) · 도서관: <a href="https://www.data.go.kr/data/15013109/standard.do">전국도서관표준데이터</a>의 공공도서관(2026.7~11) · 은행, 큰 공원의 가장자리: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 나라별 외국인 수: 구는 <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>(2026.9), 광산구의 동은 <a href="https://www.data.go.kr/data/15050551/fileData.do">광산구</a>(2026.7.22) · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 보안등·가로등·CCTV: <a href="https://www.data.go.kr">공공데이터포털</a>(기준일은 자료마다 다름, 2023~2026), 많다고 더 안전하다는 뜻은 아님 · 자동 번역: Google Gemini(다른 언어로 챗봇에 적은 말과 커뮤니티 글을 번역하려고 구글에 보냄) · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 동네 실거래 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
+<details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p data-ko>매물: 시험용으로 만든 가짜 데이터(실제 집이 아님) · 유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국·헬스장·스터디카페(독서실 포함): <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 외국인 친화병원: <a href="https://www.studyingwangju.kr/58/pageview.do">스터디인광주</a>(2026.12.28 확인), 전체 안내는 <a href="https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68">광주시</a> · 구청·행정복지센터: <a href="https://www.data.go.kr/data/3082663/fileData.do">광주시 주민센터 현황</a>(2025.7.29), 위치는 OpenStreetMap · 외국인 지원기관: <a href="https://www.data.go.kr/data/15005646/fileData.do">광산구</a>, <a href="https://www.data.go.kr/data/15062057/fileData.do">광주시</a>, <a href="https://www.immigration.go.kr/immigration/1708/subview.do">법무부</a> · 공원: <a href="https://www.data.go.kr/data/15012890/standard.do">전국도시공원정보표준데이터</a>(2025.2~2026.8, 아직 만들지 않은 공원이 섞여 있을 수 있음) · 도서관: <a href="https://www.data.go.kr/data/15013109/standard.do">전국도서관표준데이터</a>의 공공도서관(2026.7~11) · 은행, 큰 공원의 가장자리: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 나라별 외국인 수: 구는 <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>(2026.9), 광산구의 동은 <a href="https://www.data.go.kr/data/15050551/fileData.do">광산구</a>(2026.7.22) · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 보안등·가로등·CCTV: <a href="https://www.data.go.kr">공공데이터포털</a>(기준일은 자료마다 다름, 2023~2026), 많다고 더 안전하다는 뜻은 아님 · 자동 번역: Google Gemini(다른 언어로 챗봇에 적은 말과 커뮤니티 글, 예시 집주인에게 직접 쓴 글, 예시 계약서 사진을 번역하고 답하려고 구글에 보냄) · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 동네 실거래 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
 </aside>
 <div id="stage"><div id="map"></div><button type="button" id="tuck" aria-controls="roll"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><button id="filter" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>조건</span><span id="cond"></span></button><div id="msg" role="status"></div><section id="sheet" aria-label="고른 매물" hidden></section></div>
 <script src="lang/list.js" onerror="void 0"></script>
@@ -490,6 +492,7 @@ function sheet(){
   const box=onMap()&&!small.matches?$('#stage'):$('aside');if(S.parentNode!==box)box.append(S);
   S.innerHTML=sheetHTML(o);S.scrollTop=0;
   S.lastChild.onclick=()=>show(null);
+  S.querySelector('.askhost').onclick=()=>askHost(o);
   const R=S.querySelector('[data-post]');if(R)R.onclick=()=>openPost(R.dataset.post);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
@@ -1204,6 +1207,9 @@ route(); // 지도 화면에서 언어를 바꿔 다시 열면 바로 loadMap을
 <script src="my-posts.js"></script>
 <script src="seeks.js"></script>
 <script src="search.js"></script>
+<script src="inquiry.js"></script>
+<script src="contract.js"></script>
+<script src="attach.js"></script>
 <script src="welcome.js" onerror="document.documentElement.className=''"></script>
 </body>
 </html>
