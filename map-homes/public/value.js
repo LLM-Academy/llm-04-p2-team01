@@ -4,7 +4,7 @@
 // AI를 부르지 않음. 숫자는 모두 여기서 셈하고, 적은 말은 챗봇의 낱말 읽기(parse)로 읽음
 'use strict'; // 여기 함수 이름이 다른 파일의 것과 섞이지 않게
 {
-const LEAST=10,NAME={house:'단독·다가구',villa:'빌라',officetel:'오피스텔',apt:'아파트'},SRC='국토교통부 실거래가(2025년 12월~2026년 11월 월세 신규 계약)로 셈했습니다. 관리비와 방 상태는 자료에 없습니다.';
+const LEAST=10,NAME={house:'단독·다가구',villa:'빌라',officetel:'오피스텔',apt:'아파트'},SRC='국토교통부 실거래가 기준 · 관리비 제외';
 const at=(L,p)=>{const i=(L.length-1)*p,a=Math.floor(i);return L[a]+((L[a+1]??L[a])-L[a])*(i-a)},sorted=(L,i)=>L.map(d=>d[i]).filter(Boolean).sort((a,b)=>a-b);
 const mid=(L,i)=>Math.round(at(sorted(L,i),.5)),man=v=>won(Math.round(v)),span=L=>{const S=sorted(L,3),a=Math.round(at(S,.25)),b=Math.round(at(S,.75));return a===b?won(a):won(a,b)};
 // 실거래 자료는 이 화면에서만 쓰므로 필요할 때 한 번 읽음
@@ -27,7 +27,7 @@ function alike({towns,gu,kind,lo,hi,dep,y}){
   return null;
 }
 // 월세가 묶음의 어디쯤인지. 싼 쪽 4분의 1에 들면 싼 편, 비싼 쪽 4분의 1에 들면 비싼 편
-function place(L,rent){const S=sorted(L,3),m=at(S,.5),d=Math.round(rent-m),k=d<0&&rent<=at(S,.25)?'low':d>0&&rent>=at(S,.75)?'high':'mid',up=Math.round(S.filter(v=>v>rent).length/S.length*100);
+function place(L,rent){const S=sorted(L,3),m=Math.round(at(S,.5)),d=Math.round(rent-m),k=d<0&&rent<=at(S,.25)?'low':d>0&&rent>=at(S,.75)?'high':'mid',up=Math.round(S.filter(v=>v>rent).length/S.length*100);
   return{k,m,d,up,word:{low:'싼 편',mid:'비슷한 수준',high:'비싼 편'}[k]}}
 const gapWord=d=>d?`${man(Math.abs(d))} ${d<0?'낮습니다':'높습니다'}`:'같습니다';
 const uses=(R,name,c)=>`${R.where?R.where+' 전체':name} · ${R.any||!c.kind?'단독·다가구, 빌라, 오피스텔':NAME[c.kind]}${c.lo||c.hi<Infinity?` · ${c.lo?Math.round(c.lo)+(c.hi<Infinity?'~':'㎡ 이상'):''}${c.hi<Infinity?Math.round(c.hi)+'㎡'+(c.lo?'':' 이하'):''}`:''}${c.dep!==undefined?` · 보증금 ${c.dep<100?'100만원 이하':won(c.dep/2,c.dep*2)}`:''}${c.y?R.age?` · ${yearWord(c.y)}에 지은 집`:' · 지은 해는 못 맞춤':''} · 계약 ${R.L.length}건`;

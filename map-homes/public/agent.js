@@ -49,12 +49,13 @@ const text=(name,v,max,more={})=>el('input',{type:'text',name,maxLength:max,valu
 const select=(name,L,v)=>{const s=el('select',{name,required:true},el('option',{value:'',textContent:'고르세요'}),L.map(([k,n])=>el('option',{value:k,textContent:n})));s.value=v===undefined||v===null?'':String(v);return s};
 const picks=(legend,name,L,on)=>el('fieldset',{className:'wide'},el('legend',{textContent:legend}),el('div',{className:'picks'},L.map(([k,n])=>el('label',{},el('input',{type:'checkbox',name,value:k,checked:on.includes(k)}),el('span',{textContent:n})))));
 const tick=(name,label,on,required=false)=>el('label',{className:'tick'},el('input',{type:'checkbox',name,checked:!!on,required}),el('span',{textContent:label}));
+const OLD='지난 날짜는 입력할 수 없습니다. 오늘이나 그 뒤 날짜를 골라 주세요.';
 // 빠진 칸을 알려 주고 그 자리로 감
 function check(f,msg){
   const bad=[...f.elements].filter(e=>e.willValidate&&!e.checkValidity());
   [...f.elements].forEach(e=>e.removeAttribute('aria-invalid'));if(!bad.length)return true;
   bad.forEach(e=>e.setAttribute('aria-invalid',true));const n=bad[0].labels?.[0]?.textContent||'';
-  msg.textContent=`${n.length>30?'확인란':`'${n}'`}을(를) 확인해 주세요.${bad.length>1?` 빠졌거나 잘못된 칸이 ${bad.length}개 있습니다.`:''} ${bad[0].validity.valueMissing?'':bad[0].validationMessage}`;bad[0].focus();return false;
+  msg.textContent=`${n.length>30?'확인란':`'${n}'`}을(를) 확인해 주세요.${bad.length>1?` 빠졌거나 잘못된 칸이 ${bad.length}개 있습니다.`:''} ${bad[0].validity.valueMissing?'':bad[0].type==='date'&&bad[0].validity.rangeUnderflow&&bad[0].name==='move'?OLD:bad[0].validationMessage}`;bad[0].focus();return false;
 }
 
 // ---- 1. 로그인 ----
@@ -180,37 +181,38 @@ const maps=()=>sdk??=new Promise((ok,no)=>{
 // 좌표가 어느 행정동 안인지
 const inside=([x,y],R)=>{let on=false;for(let i=0,j=R.length-1;i<R.length;j=i++){const[a,b]=R[i],[c,d]=R[j];if(b>y!==d>y&&x<(c-a)*(y-b)/(d-b)+a)on=!on}return on};
 const dongAt=(x,y)=>DONG.features.find(({geometry:g})=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).some(P=>inside([x,y],P[0])&&!P.slice(1).some(H=>inside([x,y],H))));
-// 외국인 비율이 1% 미만인 동의 매물은 사이트에 나오지 않음(listed.js와 같은 기준)
-const rare=code=>{const f=window.FOREIGN?.[code];return!!f&&f[0]/(f[0]+f[1])<.01};
 // 지번을 숨기면 지도 위치를 60~120m 옮겨 적음. 원래 자리는 저장하지 않음
 const shift=p=>{for(let i=0;i<40;i++){const a=Math.random()*2*Math.PI,d=60+60*Math.random(),y=+(p.y+d*Math.sin(a)/111000).toFixed(5),x=+(p.x+d*Math.cos(a)/90750).toFixed(5);if(dongAt(x,y)?.properties.code===p.code)return{...p,x,y}}return p};
 // 광주 주소 하나를 찾아 {x, y, code, town, addr, dong}으로. 쓸 수 없는 주소면 say에 까닭을 담아 던짐
 const no1=t=>Object.assign(Error(t),{say:t});
-async function findSpot(t){
+// 같은 동 이름이 여러 구에 있어(용봉동: 북구, 광산구) 구까지 적게 함. loose: 확인받은 집주인 주소는 고칠 수 없으므로 구가 없어도 찾음
+const FAR=/^\s*(?:서울|부산|대구|인천|대전|울산|세종|경기|강원|제주|충청?[남북]|경상?[남북]|전북|전라[남북]도|전남(?!\s*광주))(?:특별|광역|[시도]|\s|$)/,GU5=/(?:^|[\s시주])((?:동|서|남|북|광산)구)/;
+async function findSpot(t,loose){
+  if(FAR.test(t))throw no1('광주 주소만 입력할 수 있습니다.');
+  const gu=t.match(GU5)?.[1];if(!gu&&!loose)throw no1('구까지 적어 주세요. 광주 주소만 입력할 수 있습니다. 예: 북구 용봉동 300');
   const K=await maps(),r=await new Promise((ok,no)=>new K.services.Geocoder().addressSearch(/광주/.test(t)?t:'광주 '+t,(L,s)=>s===K.services.Status.OK?ok(L):s===K.services.Status.ZERO_RESULT?ok([]):no(Error(s))));
-  const hit=r.find(d=>d.address?.main_address_no&&dongAt(+d.x,+d.y));
-  if(!hit)throw no1(r.length?'번지까지 적은 광주 주소만 쓸 수 있습니다.':'주소를 찾지 못했습니다. 도로명이나 지번을 다시 확인해 주세요.');
+  const near=r.filter(d=>dongAt(+d.x,+d.y)),hit=near.find(d=>d.address?.main_address_no&&(!gu||d.address.region_2depth_name.endsWith(gu)));
+  if(!hit)throw no1(r.length&&!near.length?'광주 주소만 입력할 수 있습니다.':near.some(d=>d.address?.main_address_no)?`${gu}에서 찾지 못했습니다. 구가 맞는지 확인해 주세요.`:r.length?'번지까지 적어 주세요. 예: 북구 용봉동 300':'주소를 찾지 못했습니다. 광주 주소만 입력할 수 있습니다. 구와 도로명, 번지를 다시 확인해 주세요.');
   const a=hit.address,f=dongAt(+hit.x,+hit.y).properties,town=`${a.region_2depth_name} ${a.region_3depth_name}`;
-  if(rare(f.code))throw no1(`${f.name}은(는) 외국인 주민이 1%가 안 되어 이 사이트에서 다루지 않는 동네입니다.`);
   return{x:+(+hit.x).toFixed(5),y:+(+hit.y).toFixed(5),code:f.code,town,addr:`${town} ${a.main_address_no}${a.sub_address_no?'-'+a.sub_address_no:''}`,dong:f.name};
 }
 // fixed: 집주인은 확인받은 주소만 쓸 수 있어 고칠 수 없게 채워 둠
 function place(h,fixed){
   // spot: 찾은 자리 {x, y, code, town, addr}. 고치는 매물은 주소를 다시 찾지 않으면 그대로 둠
   const o={spot:h?{x:h.x,y:h.y,code:h.code,town:h.town,addr:h.addr,kept:true}:null},msg=status(),map=el('div',{id:'pinmap',hidden:true});
-  const q=text('q',h?.addr,100,{placeholder:'예: 북구 용봉로 77 또는 용봉동 300'}),b=button('btn','주소 찾기',()=>look());let pin,view;
+  const q=text('q',h?.addr,100,{placeholder:'예: 북구 용봉로 77 또는 북구 용봉동 300'}),b=button('btn','주소 찾기',()=>look());let pin,view;
   const say=(t,ok)=>{msg.textContent=t;msg.classList.toggle('ok',!!ok)};
   const draw=async()=>{const K=await maps(),at=new K.LatLng(o.spot.y,o.spot.x);map.hidden=false;if(!view){view=new K.Map(map,{center:at,level:3});pin=new K.Marker({map:view})}view.relayout?.();view.setCenter(at);pin.setPosition(at)};
   async function look(){
     const t=q.value.trim();if(!t)return say('주소를 적어 주세요.');b.disabled=true;say('찾는 중입니다…',1);
     try{
-      o.spot=await findSpot(t);dirty=true;say(`찾았습니다: ${o.spot.addr} (${o.spot.dong})`,1);await draw();
+      o.spot=await findSpot(t,!!fixed);dirty=true;say(`찾았습니다: ${o.spot.addr} (${o.spot.dong})`,1);await draw();
     }catch(e){if(e.say){o.spot=null;map.hidden=true}say(e.say||'주소 찾기를 열지 못했습니다. 잠시 뒤 다시 해 주세요.')}finally{b.disabled=false}
   }
   if(fixed){q.readOnly=true;if(!h){q.value=fixed;look()}}
   q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();look()}};
   q.oninput=()=>{if(o.spot){o.spot=null;map.hidden=true;say('주소를 바꿨으면 "주소 찾기"를 눌러 주세요.')}};
-  const F=field('주소',q,'번지까지만 적어 주세요. 지도에서 자리를 확인할 수 있습니다.',1),w=el('div',{className:'find'});q.replaceWith(w);w.append(q,b);
+  const F=field('주소',q,'광주 주소만 입력할 수 있습니다. 구부터 번지까지 적어 주세요. 지도에서 자리를 확인할 수 있습니다.',1),w=el('div',{className:'find'});q.replaceWith(w);w.append(q,b);
   o.node=el('div',{className:'wide'},F,msg,map);o.need=()=>{if(fixed){q.value=fixed;look()}say('"주소 찾기"를 눌러 주소를 확인해 주세요.');q.focus()};return o;
 }
 
@@ -229,9 +231,9 @@ function photos(h){
   const draw=()=>{o.on?.();grid.replaceChildren(...o.L.map((p,i)=>el('figure',{},el('img',{src:p.url,alt:`사진 ${i+1}`}),i?null:el('figcaption',{textContent:'대표'}),el('div',{},i?button('','대표로',()=>{o.L.splice(i,1);o.L.unshift(p);dirty=true;draw()}):null,button('','빼기',()=>{o.L.splice(i,1);dirty=true;draw()})))))};
   // tick: 한 장을 줄일 때마다 부름. on: 사진이 바뀌면 부름
   o.add=async(F,tick)=>{
-    msg.textContent='';let bad=0;
-    for(const f of F){if(o.L.length>=10){msg.textContent='사진은 10장까지 올릴 수 있습니다.';break}try{const blob=await shrink(f);o.L.push({blob,url:URL.createObjectURL(blob),from:f.from});dirty=true}catch{bad++}tick?.()}
-    if(bad)msg.textContent=`사진 ${bad}장을 열지 못했습니다. JPG나 PNG로 바꿔 주세요.`;draw();
+    msg.textContent='';const lost=[];
+    for(const f of F){if(o.L.length>=10){msg.textContent='사진은 10장까지 올릴 수 있습니다.';break}try{const blob=await shrink(f);o.L.push({blob,url:URL.createObjectURL(blob),from:f.from});dirty=true}catch{lost.push(f.from||f.name)}tick?.()}
+    if(lost.length)msg.textContent=`사진 ${lost.length}장을 열지 못했습니다. JPG나 PNG로 바꿔 주세요.`;o.lost=lost;draw();return lost;
   };
   pick.onchange=()=>{const F=[...pick.files];pick.value='';return o.add(F)};
   draw();o.need=()=>{msg.textContent='사진을 한 장 이상 올려 주세요.';pick.focus()};
@@ -263,7 +265,7 @@ function form(h){
     sec('돈',field('월세',num('rent',1,1000,v.rent),'',0,'만원'),field('보증금',num('dep',0,100000,v.dep),'',0,'만원'),field('관리비',fee,'없으면 0',0,'만원'),picks('관리비에 들어 있는 것','bills',BILL,v.bills||[]),noteF),
     sec('방',field('전용면적',num('area',5,500,v.area,.1),'',0,'㎡'),field('방 개수',rooms,'',0,'개'),field('욕실 개수',num('bath',1,5,v.bath??1),'',0,'개'),el('div',{className:'wide'},kit),field('방향',select('face',FACE,v.face)),field('방향을 잰 곳',select('face_by',[['main','안방 (원룸은 방)'],['living','거실']],v.face_by)),field('난방',select('heat',HEAT,v.heat),'',1),picks('가구·가전','has',GOODS,has)),
     sec('건물',field('이 방의 층',floor,'반지하는 0',0,'층'),field('건물 전체 층',top,'',0,'층'),field('사용승인일',el('input',{type:'date',name:'built',required:true,min:'1950-01-01',max:today(),value:v.built||''}),'건축물대장에 적힌 날짜'),field('총 주차대수',num('cars',0,9999,v.cars),'건물 전체. 없으면 0',0,'대'),picks('건물에 있는 것','has',HOUSE,has),el('div',{className:'wide'},tick('illegal','건축물대장에 위반건축물로 적혀 있습니다',v.illegal))),
-    sec('계약',field('입주 가능한 날',move,'비우면 바로 입주'),field('최소 계약 기간',select('stay',STAY,v.stay??12)),picks('조건','has',DEAL,has),
+    sec('계약',field('입주 가능한 날',move,'오늘이나 그 뒤 날짜. 비우면 바로 입주'),field('최소 계약 기간',select('stay',STAY,v.stay??12)),picks('조건','has',DEAL,has),
       el('div',{className:'wide'},tick('foreign','외국인이 계약할 수 있습니다 (필수)',h,true),tick('report','외국인이 이 주소로 전입신고·체류지 신고를 할 수 있습니다 (필수)',h,true))),
     el('section',{},el('h3',{textContent:'사진'}),pic.node),
     go,el('div',{className:'row'},button('btn','취소',leave)),msg);
@@ -314,7 +316,7 @@ function readRow(c,late){
   n('stay',1,24);if(o.stay&&!STAY.some(([k])=>+k===o.stay))wrong('stay',`${STAY.map(x=>x[0]).join(', ')}개월 가운데에서 적어 주세요.`);
   o.fee_note=txt('fee_note')||null;if(o.fee>=10&&!o.fee_note)wrong('fee_note','관리비가 10만원 이상이면 내역을 적어야 합니다');if(o.fee_note?.length>200)wrong('fee_note','200자까지 적을 수 있습니다');
   if(!txt('built'))lack('built');else{o.built=day('built');if(!o.built||o.built<'1950-01-01'||o.built>today())wrong('built',`"${txt('built')}" 대신 2018-03-02처럼 날짜로 적어 주세요.`)}
-  o.move=null;if(txt('move')&&!/^(바로|즉시|공실)/.test(txt('move'))){const d=day('move');if(!d)wrong('move','2027-03-02처럼 적거나, 바로 입주면 비워 주세요.');else if(d>today())o.move=d}
+  o.move=null;if(txt('move')&&!/^(바로|즉시|공실)/.test(txt('move'))){const d=day('move');if(!d)wrong('move','2027-03-02처럼 적거나, 바로 입주면 비워 주세요.');else if(d<today())wrong('move','지난 날짜는 입력할 수 없습니다. 바로 입주면 비워 주세요.');else if(d>today())o.move=d}
   o.approx=yes('approx');if(o.approx&&o.kind&&o.kind!=='house')wrong('approx','단독·다가구만 숨길 수 있습니다');
   const b=txt('bldg').replace(/동$/,'');o.bldg=b&&o.kind!=='house'?b+'동':null;if(o.bldg&&!/^[0-9A-Za-z가-힣]{1,8}$/.test(b))wrong('bldg','101처럼 짧게 적어 주세요');
   o.illegal=yes('illegal');o.bills=[...new Set(many('bills',BILL))];const kit=yes('kitchen');
@@ -333,9 +335,11 @@ async function readBook(file){
     const c=Object.fromEntries(Object.keys(COL).map(k=>[k,L[at[k]]??''])),no=String(c.no).trim();
     if(no==='예시'||Object.keys(COL).every(k=>k==='no'||c[k]===''))continue;
     const{o,E}=readRow(c,late),id=key(no);
-    if(!id)E.unshift('매물번호: 비어 있습니다');else if(seen.has(id))E.unshift(`매물번호: ${no}번이 두 줄입니다`);seen.add(id);
-    out.push({no,id,line,row:o,E,q:String(c.q).trim()});
+    if(!id)E.unshift('매물번호: 비어 있습니다');
+    out.push({no,id,line,row:o,E,q:String(c.q).trim(),twice:!!id&&seen.has(id)});seen.add(id);
   }
+  // 번호가 겹치면 어느 방의 사진인지 알 수 없으므로 겹친 줄을 모두 막음
+  for(const c of out)if(out.some(d=>d.id===c.id&&d.twice)){c.twice=true;c.E.unshift(`매물번호: ${c.no}번이 여러 줄입니다. 서로 다른 번호로 바꿔 주세요.`)}
   if(!out.length)throw no1('적은 매물이 없습니다. "매물" 시트에 한 줄에 하나씩 적어 주세요.');
   if(out.length>50)throw no1(`한 번에 50개까지 올릴 수 있습니다. 지금 ${out.length}개입니다.`);
   return{out,pictures};
@@ -358,7 +362,7 @@ function bulk(mine){
     sum.textContent=cards.length?`매물 ${cards.length}개${done?` · 올림 ${done}개`:''} · 올릴 수 있음 ${ok}개 · 확인할 것 ${cards.length-ok-done}개`:'';
   }
   function show(c){
-    const r=c.row,n=c.pic.L.length,bad=[...c.E,...(c.lost?[`주소: ${c.lost}`]:[]),...(n?[]:['사진: 한 장 이상 필요합니다']),...(c.fail?[c.fail]:[])],ok=ready(c);
+    const r=c.row,n=c.pic.L.length,bad=[...c.E,...(c.lost?[`주소: ${c.lost}`]:[]),...(n||c.twice?[]:[c.pic.lost?.length?`사진: ${c.pic.lost.slice(0,3).join(', ')}${c.pic.lost.length>3?' 등':''} 파일을 열 수 없습니다. JPG나 PNG로 바꿔 다시 골라 주세요.`:'사진: 한 장 이상 필요합니다']),...(c.fail?[c.fail]:[])],ok=ready(c);
     const d=el('details',{open:c.open},el('summary',{textContent:`사진 ${n}장`}),c.pic.node);d.ontoggle=()=>{c.open=d.open};
     const card=el('div',{className:'card item'},c.pic.L[0]?el('img',{src:c.pic.L[0].url,alt:''}):el('div',{className:'nopic'}),
       el('div',{},el('span',{className:'tag'+(c.done?'':ok?'':' wait'),textContent:c.done?'올렸습니다':ok?'올릴 수 있음':'확인 필요'}),el('br'),el('b',{textContent:`${c.no||'?'}번 · 월세 ${r.rent?won(r.rent):'?'}`}),
@@ -371,7 +375,7 @@ function bulk(mine){
     msg.classList.add('ok');msg.textContent='엑셀을 읽는 중입니다…';
     let B;try{B=await readBook(f)}catch(e){msg.classList.remove('ok');msg.textContent=e.say||'엑셀을 읽지 못했습니다. 다시 저장해서 골라 주세요.';return}
     // 고친 엑셀을 다시 골라도 이미 짝지은 사진과 올린 매물은 그대로 둠
-    const was=new Map(cards.filter(c=>c.id).map(c=>[c.id,c]));
+    const was=new Map(cards.filter(c=>c.id&&!c.twice).map(c=>[c.id,c]));
     cards=B.out.map(c=>{const w=was.get(c.id);was.delete(c.id);c.node=el('div');c.pic=w?.pic||photos();c.pic.on=()=>{show(c);count()};c.done=!!w?.done&&w.sum===JSON.stringify(c.row)+c.q;if(w?.done&&!c.done)c.pic=Object.assign(photos(),{on:c.pic.on});c.sum=JSON.stringify(c.row)+c.q;return c});
     dirty=true;list.replaceChildren(...cards.map(c=>c.node));cards.forEach(show);
     const seen=new Map();let i=0;
@@ -387,20 +391,20 @@ function bulk(mine){
   // 사진 파일을 매물에 나눠 줌. 짝을 못 찾은 것은 남겨 두고 알림
   async function match(){
     if(!loose.length)return;if(!cards.length){pmsg.classList.add('ok');pmsg.textContent=`사진 ${loose.length}장을 받았습니다. 엑셀을 고르면 짝지어 드립니다.`;return}
-    const ids=cards.filter(c=>c.id&&!c.done).map(c=>c.id),sort=new Intl.Collator('ko',{numeric:true}).compare,by=new Map(),rest=[];let again=0; // again: 같은 폴더를 다시 골라 이미 붙은 사진
-    for(const p of loose.sort((a,b)=>sort(a.path,b.path))){const id=ownerOf(p.path,ids);if(id!==undefined&&cards.find(c=>c.id===id).pic.L.some(q=>q.from===p.path)){again++;continue}id===undefined?rest.push(p):by.set(id,[...by.get(id)||[],p])}
-    const total=loose.length-rest.length-again;let i=0,over=0;loose=rest;pmsg.classList.add('ok');
+    const ids=cards.filter(c=>c.id&&!c.done).map(c=>c.id),sort=new Intl.Collator('ko',{numeric:true}).compare,by=new Map(),rest=[],held=[],twice=new Set(cards.filter(c=>c.twice).map(c=>c.id)),lost=[];let again=0; // again: 같은 폴더를 다시 골라 이미 붙은 사진
+    for(const p of loose.sort((a,b)=>sort(a.path,b.path))){const id=ownerOf(p.path,ids);if(twice.has(id)){held.push(p);continue}if(id!==undefined&&cards.find(c=>c.id===id).pic.L.some(q=>q.from===p.path)){again++;continue}id===undefined?rest.push(p):by.set(id,[...by.get(id)||[],p])}
+    const total=loose.length-rest.length-again-held.length;let i=0,over=0;loose=rest;pmsg.classList.add('ok');
     for(const[id,F]of by){
       const c=cards.find(c=>c.id===id),room=Math.max(0,10-c.pic.L.length);over+=Math.max(0,F.length-room);const got=[];
       for(const p of F.slice(0,room)){const f=await p.get().catch(()=>new Blob());f.from=p.path;got.push(f)}
-      await c.pic.add(got,()=>{pmsg.textContent=`사진을 준비하는 중입니다… (${++i}/${total})`});
+      lost.push(...await c.pic.add(got,()=>{pmsg.textContent=`사진을 준비하는 중입니다… (${++i}/${total})`}));
     }
-    pmsg.classList.toggle('ok',!rest.length&&!over);
-    pmsg.textContent=[`사진 ${total-over}장을 매물에 짝지었습니다.`,again&&`이미 있는 사진 ${again}장은 그대로 두었습니다.`,over&&`10장이 넘는 사진 ${over}장은 뺐습니다.`,rest.length&&`매물번호를 알 수 없는 사진 ${rest.length}장이 남았습니다: ${rest.slice(0,3).map(p=>p.path).join(', ')}${rest.length>3?' 등':''}`].filter(Boolean).join(' ');
-    loose=[]; // 이름을 고쳐 다시 고르면 됨
+    pmsg.classList.toggle('ok',!rest.length&&!over&&!held.length&&!lost.length);const some=(L,n)=>L.slice(0,3).join(', ')+(n>3?' 등':'');
+    pmsg.textContent=[`사진 ${total-over-lost.length}장을 매물에 짝지었습니다.`,lost.length&&`열 수 없는 사진 ${lost.length}장은 뺐습니다: ${some(lost,lost.length)}. JPG나 PNG로 바꿔 다시 골라 주세요.`,held.length&&`매물번호가 겹쳐서 사진 ${held.length}장은 붙이지 않았습니다. 엑셀에서 번호를 고쳐 다시 고르면 짝지어 드립니다.`,again&&`이미 있는 사진 ${again}장은 그대로 두었습니다.`,over&&`10장이 넘는 사진 ${over}장은 뺐습니다.`,rest.length&&`매물번호를 알 수 없는 사진 ${rest.length}장이 남았습니다: ${rest.slice(0,3).map(p=>p.path).join(', ')}${rest.length>3?' 등':''}`].filter(Boolean).join(' ');
+    loose=held; // 나머지는 이름을 고쳐 다시 고르면 됨
   }
   async function take(F){
-    pmsg.textContent='';const add=(path,get)=>{const n=path.split('/').pop();if(n.startsWith('.')||n.startsWith('~$')||path.includes('__MACOSX'))return;if(/\.xlsx$/i.test(n))books.push([n,get]);else if(IMAGE.test(n))loose.push({path,get})},books=[];
+    pmsg.textContent='';const add=(path,get)=>{const n=path.split('/').pop();if(n.startsWith('.')||n.startsWith('~$')||path.includes('__MACOSX'))return;if(/\.xlsx$/i.test(n))books.push([n,get]);else if(IMAGE.test(n)){loose=loose.filter(p=>p.path!==path);loose.push({path,get})}},books=[];
     for(const f of F){
       const path=(f.webkitRelativePath||f.name).normalize('NFC');
       if(!/\.zip$/i.test(f.name)){add(path,async()=>f);continue}

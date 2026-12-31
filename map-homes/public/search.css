@@ -201,3 +201,5 @@ body:has(#picks.alone) #cond{display:none}
 .wait1,.value .wait1{flex-basis:100%;margin:0;padding:24px 16px 12px;color:var(--dim);font-size:15px;text-align:center}
 .wait1.bad,.value .wait1.bad{color:var(--bad)}
 .value .retry,#bypost .retry{min-height:36px;margin:0 auto 24px;padding:0 16px;border:1px solid var(--field);border-radius:999px;background:#fff;color:var(--text);font-size:14px;font-weight:700;cursor:pointer}
+/* 프로필 맨 아래: 개인정보처리방침, 자료 출처 */
+.laws{display:flex;flex-wrap:wrap;gap:4px 20px}
