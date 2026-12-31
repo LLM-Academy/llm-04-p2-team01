@@ -370,13 +370,13 @@ aside{border:0}
 <script src="lang/list.js" onerror="void 0"></script>
 <script>
 // 화면 언어는 로그인 화면의 Language에서 고른 말(gj-lang), 없으면 고른 나라를 따름. 나중에 나라를 고르면 그 나라 말로 바뀜. 그 나라 말 번역(lang/언어.js)이 아직 없으면 영어, 고르지 않았거나 모든 나라면 한국어
-const SPEAK={VN:'vi',CN:'zh-Hans',UZ:'uz',NP:'ne',MN:'mn',ETC:'en'};
+const SPEAK={VN:'vi',CN:'zh-Hans',UZ:'uz',NP:'ne',MN:'mn',KH:'en',KZ:'en',PH:'en',ID:'en',ETC:'en'};
 const langOf=id=>SPEAK[id]&&[SPEAK[id],'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko';
 // 아직 나라를 고르지 않았으면 브라우저 언어를 따름(번역이 있는 말이 아니면 영어)
 const browser=()=>{const n=navigator.language||'ko';return n.startsWith('ko')?'ko':[n.slice(0,2),'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko'};
-// 화면 번역(LANGS)이 있는 말만 씀. 번역이 아직 없는 나라는 고를 수 없고, 전에 골라 둔 것도 지움. lang/언어.js를 넣으면 저절로 열림
+// 화면 번역(LANGS)이 있는 말만 씀. 번역이 아직 없는 나라는 영어로 보여 줌. lang/언어.js를 넣으면 저절로 그 나라 말로 바뀜
 const usable=l=>!l||l==='ko'||!window.LANGS||LANGS.some(x=>x[0]===l);
-try{if(!usable(SPEAK[localStorage.nation]))localStorage.removeItem('nation')}catch{}
+for(const k in SPEAK)if(!usable(SPEAK[k]))SPEAK[k]='en';
 // 로그인한 사람(닉네임만 정한 사람은 빼고). 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
 const whoIs=()=>{if(window.TRY)return TRY.user;try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return u&&!u.is_anonymous?u:null}catch{return null}},signedIn=()=>!!whoIs();
 // TRY: 공인중개사 체험(try.js)
@@ -676,7 +676,15 @@ const ROUND={CN:'-2 -2.5 19 19',NP:'1 -3.5 27 27',MN:'0 0 30 20',TR:'4 0 20 20'}
 const pin=id=>{
   const art=id==='UZ'?box('#0099b5')+box('#ce1126',6.4,7.2)+box('#fff',7,6)+box('#1eb53a',13.6,6.4)+dot(11.5,3.6,2.3,'#fff')+dot(12.6,3.6,2.3,'#0099b5')+[[15.4,2.4],[17.6,2.4],[15.4,4.6],[17.6,4.6]].map(([x,y])=>dot(x,y,.7,'#fff')).join(''):FLAG[id][1];
   return `<svg class="flag" viewBox="${ROUND[id]||'5 0 20 20'}" preserveAspectRatio="${id==='MN'?'none':'xMidYMid slice'}" aria-hidden="true">${{CN:box('#ee1c25',-5,40,-5,40),NP:box('#fff',-5,40,-5,40)}[id]||''}${art}</svg>`};
-const flag=id=>FLAG[id]?`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAG[id][1]}</svg>`:'';
+// 나라를 고르는 창에만 쓰는 국기. FLAG에 넣으면 지도의 나라별 식당 검색에도 들어가므로 따로 둠
+const FLAG2={
+  KH:box('#032ea1')+box('#e00025',5,10)+'<path fill="#fff" d="M10 13.5v-1.2h.8V9.6l1-1.4 1 1.4v1h1V8.4L15 6.4l1.2 2v2.2h1v-1l1-1.4 1 1.4v2.7h.8v1.2z"/>',
+  KZ:box('#00afca')+dot(15,8,3.4,'#fec50c')+'<path fill="#fec50c" d="M7.5 10.5c2 3.2 5 3.6 7.5 5 2.5-1.4 5.5-1.8 7.5-5-2.2 1.5-5 1.8-7.5 2.8-2.5-1-5.3-1.300-7.5-2.8z"/>',
+  PH:box('#0038a8',0,10)+box('#ce1126',10,10)+'<path fill="#fff" d="M0 0 17.300 10 0 20z"/>'+dot(5.8,10,2.2,'#fcd116'),
+  ID:box('#fff')+box('#ce1126',0,10),
+  KR:box('#fff')+'<g transform="rotate(33.7 15 10)"><path fill="#cd2e3a" d="M10 10a5 5 0 0 1 10 0z"/><path fill="#0047a0" d="M10 10a5 5 0 0 0 10 0z"/>'+dot(12.5,10,2.5,'#cd2e3a')+dot(17.5,10,2.5,'#0047a0')+'</g>'+[[5.2,3.5,-56],[24.8,16.5,-56],[24.8,3.5,56],[5.2,16.5,56]].map(([x,y,r])=>`<path stroke="#000" stroke-width=".9" d="M-2 -1.4h4M-2 0h4M-2 1.4h4" transform="translate(${x} ${y}) rotate(${r})"/>`).join('')
+};
+const flag=id=>FLAG[id]||FLAG2[id]?`<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAG2[id]||FLAG[id][1]}</svg>`:'';
 // 가게 이름이나 카카오맵 업종에 나라 이름이 있으면 그 나라 국기
 const NAMED=[['VN',/베트남/],['CN',/중국|중식|중화/],['RU',/러시아/],['NP',/네팔/],['IN',/인도(?!네시아)/],['UZ',/우즈베/],['MN',/몽골/],['TH',/태국/],['TR',/튀르키예/]];
 const named=p=>NAMED.find(([,re])=>re.test(p.place_name+' '+p.category_name))?.[0];
@@ -689,15 +697,21 @@ const REST={...FOOD,name:tr('그 밖의 식당'),deep:true,km:[1,5],only:/^음�
 // own: 고르는 창, 시작 화면, 왼쪽 위에 보이는 그 나라 말 이름. name: 안내문에 쓰는 이름
 const NATIONS=[
   {id:'VN',lang:SPEAK.VN,own:'Việt Nam',shops:[{...FOOD,name:tr('베트남 식당'),words:['베트남음식','베트남식당','베트남쌀국수'],only:/베트남음식/},{...ASIA,words:['아시아마트','베트남식품']}]},
-  {id:'CN',lang:SPEAK.CN,own:'中国',shops:[{...FOOD,name:tr('중국 식당'),words:['마라탕','양꼬치','훠궈'],only:/ 중식/},{...ASIA,name:tr('중국 식료품'),words:['중국식품','중국마트','중국식품점']}]},
-  {id:'UZ',lang:SPEAK.UZ,own:'Oʻzbekiston',shops:[{...FOOD,name:tr('중앙아시아·러시아 식당'),words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
-  {id:'NP',lang:SPEAK.NP,own:'नेपाल',shops:[{...FOOD,name:tr('네팔·인도 식당'),words:['네팔음식','인도음식'],only:/인도음식|네팔/},ASIA]},
-  {id:'MN',lang:SPEAK.MN,own:'Монгол',shops:[{...FOOD,name:tr('몽골 식당'),words:['몽골음식','몽골식당'],only:/^음식점/},ASIA]},
-  {id:'ETC',lang:SPEAK.ETC,own:'Other',shops:[REST,ASIA]}
+  {id:'CN',lang:'zh-Hans',own:'中国',shops:[{...FOOD,name:tr('중국 식당'),words:['마라탕','양꼬치','훠궈'],only:/ 중식/},{...ASIA,name:tr('중국 식료품'),words:['중국식품','중국마트','중국식품점']}]},
+  {id:'UZ',lang:'uz',own:'Oʻzbekiston',shops:[{...FOOD,name:tr('중앙아시아·러시아 식당'),words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
+  {id:'NP',lang:'ne',own:'नेपाल',shops:[{...FOOD,name:tr('네팔·인도 식당'),words:['네팔음식','인도음식'],only:/인도음식|네팔/},ASIA]},
+  {id:'MN',lang:'mn',own:'Монгол',shops:[{...FOOD,name:tr('몽골 식당'),words:['몽골음식','몽골식당'],only:/^음식점/},ASIA]},
+  {id:'KH',lang:'km',own:'កម្ពុជា',shops:[REST,ASIA]},
+  {id:'KZ',lang:'kk',own:'Қазақстан',shops:[{...FOOD,name:tr('중앙아시아·러시아 식당'),words:['우즈베키스탄음식','러시아식당'],only:/^음식점/},{...ASIA,words:['아시아마트','고려인마을']}]},
+  {id:'PH',lang:'en',own:'Philippines',shops:[REST,ASIA]},
+  {id:'ID',lang:'id',own:'Indonesia',shops:[REST,ASIA]},
+  {id:'ETC',lang:SPEAK.ETC,own:'Other',shops:[REST,ASIA]},
+  {id:'KR',lang:'ko',own:'Korea',shops:[REST,ASIA]}
 ];
 // 전체 보기: 나라별 검색을 한 번에. 여러 나라에 겹치는 가게는 베트남 국기(flagOf)
 const every=(i,o)=>({...o,km:[20],parts:NATIONS.filter(n=>FLAG[n.id]).map(n=>({...n.shops[i],id:n.id}))});
-NATIONS.push({id:'ALL',own:tr('모든 나라'),shops:[every(0,{...FOOD,name:tr('나라별 식당')}),every(1,{...ASIA,name:tr('나라별 식료품점'),short:tr('식료품점')})]});
+// 나라를 고르기 전에 지도에 보이는 것. 고르는 창에는 없음
+const EVERY={shops:[every(0,{...FOOD,name:tr('나라별 식당')}),every(1,{...ASIA,name:tr('나라별 식료품점'),short:tr('식료품점')})]};
 const flagOf=p=>named(p)||(p.ids.size>1?'VN':FLAG[[...p.ids][0]]?[...p.ids][0]:null);
 // 편의시설: 광주 전체를 자료(data/shop.js)에서 한 번에 보여 줌. 카카오 검색은 45곳까지만 줌
 const COMMON=[['마트','cart',tr('마트')],['편의점','store',tr('편의점')],['빨래방','wash',tr('빨래방')],['약국','pill',tr('약국')],['은행','bank',tr('은행')],['공원','tree',tr('공원')],['헬스장','gym',tr('헬스장')],['도서관','book',tr('도서관')],['스터디카페','study',tr('스터디카페')]]
@@ -721,7 +735,7 @@ function chains(L){
   return p=>!own(FOOD,p)&&(BRAND.test(p.category_name)||names.some(n=>p.place_name.startsWith(n))||/ \S*점$/.test(p.place_name)&&!/(본점|직영점|음식점|전문점)$/.test(p.place_name)||/짬뽕/.test(p.place_name));
 }
 let nation=null;try{if(!broker)nation=NATIONS.find(n=>n.id===localStorage.nation)||null}catch{}
-const shops=()=>{const own=(nation||NATIONS.at(-1)).shops;own.forEach(k=>{k.first=true});return[...own,...COMMON]};
+const shops=()=>{const own=(nation||EVERY).shops;own.forEach(k=>{k.first=true});return[...own,...COMMON]};
 // 나라를 정함. 화면 언어도 그 나라에 맞춤(keep: 언어를 직접 골라 두었으면 그대로)
 function setNation(n,keep){
   nation=n;let ok,own='';try{localStorage.nation=n.id;if(keep)own=localStorage['gj-lang']||'';else localStorage.removeItem('gj-lang');ok=1}catch{}
@@ -729,7 +743,7 @@ function setNation(n,keep){
 }
 function start(){
   const S=$('#start');
-  S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.disabled=!usable(n.lang);b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${b.disabled?tr('준비 중'):(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
+  S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
     b.onclick=()=>{S.close();setNation(n)};return b}));
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
 }
