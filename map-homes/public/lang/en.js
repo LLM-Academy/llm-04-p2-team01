@@ -787,7 +787,7 @@ window.TEXT={
  "회원탈퇴": "Delete account",
  "탈퇴하시겠습니까?": "Delete your account?",
  "내 프로필, 메시지, 최근 검색, 찜한 매물이 지워지고 되돌릴 수 없습니다.": "Your profile, messages, recent searches and saved rooms will be deleted. This cannot be undone.",
- "커뮤니티 글과 댓글, 글에 붙인 사진은 이름만 '탈퇴한 사용자'로 바뀌어 남습니다. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.": "Your community posts, comments and the photos in your posts will stay, shown as 'Deleted user'. You cannot delete them after your account is gone, so delete any posts you do not want to keep first.",
+ "커뮤니티 글과 댓글, 글에 붙인 사진과 동영상은 이름만 '탈퇴한 사용자'로 바뀌어 남습니다. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.": "Your community posts, comments and the photos and videos in your posts will stay, shown as 'Deleted user'. You cannot delete them after your account is gone, so delete any posts you do not want to keep first.",
  "탈퇴하는 중입니다. 화면을 닫지 마세요.": "Deleting your account. Please keep this page open.",
  "탈퇴를 끝내지 못했습니다. 회원탈퇴를 다시 눌러 주세요.": "We could not finish deleting your account. Please press Delete account again.",
  "단독·다가구주택": "Detached / multi-household house",
