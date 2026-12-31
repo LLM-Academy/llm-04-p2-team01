@@ -820,5 +820,22 @@ window.TEXT={
  "전화로 무료 법률 상담을 해요.": "Free legal advice by phone.",
  "광주 주택임대차분쟁조정위원회": "Gwangju Housing Lease Dispute Mediation Committee",
  "보증금이나 수리 문제로 집주인과 의견이 다를 때 조정을 신청할 수 있어요.": "You can apply for mediation if you and the landlord disagree about the deposit or repairs.",
- "공식 안내": "Official page"
+ "공식 안내": "Official page",
+ "사진": "Photo",
+ "PDF 파일": "PDF file",
+ "이름, 등록번호, 계좌번호는 가리고 넣어 주세요. 계약서 확인을 누를 때만 Google Gemini로 보내요.": "Please cover names, ID numbers and account numbers. Files go to Google Gemini only when you press the contract check button.",
+ "한 번에 {0}개까지 넣을 수 있어요.": "You can add up to {0} files at a time.",
+ "파일이 너무 커요. 나눠서 넣어 주세요.": "The files are too large. Please add them in smaller groups.",
+ "함께 보낼 말 (안 적어도 돼요)": "Add a message (optional)",
+ "파일을 보냈어요.": "I sent a file.",
+ "파일을 받았어요. 확인해 보고 알려 드릴게요.": "I got the file. I will check it and let you know.",
+ "계약서 번역하고 확인하기": "Translate and check this contract",
+ "계약서라면 누르세요. 파일을 Google Gemini에 보내 읽고, 우리 서버에는 저장하지 않아요.": "Press this if it is a contract. The file is sent to Google Gemini to be read and is not saved on our server.",
+ "계약서 확인은 로그인해야 쓸 수 있어요. 로그인한 뒤 파일을 다시 넣어 주세요.": "You need to log in to check a contract. After logging in, please add the file again.",
+ "새로고침해서 파일 내용이 지워졌어요. 확인하려면 다시 넣어 주세요.": "The file was cleared when the page reloaded. To check it, please add it again.",
+ "계약서 내용을 찾지 못했어요. 글자가 잘 보이는 계약서를 넣어 주세요.": "No contract was found in the file. Please add a contract with clearly readable text.",
+ "지금은 AI가 파일을 읽을 수 없어요. 잠시 뒤 다시 해 주세요.": "AI cannot read the file right now. Please try again in a moment.",
+ "AI가 파일을 읽은 결과예요. 틀릴 수 있어요.": "AI read this from your file. It can be wrong.",
+ "파일에서 읽지 못했어요. 직접 확인해 주세요.": "Could not read this from the file. Please check it yourself.",
+ "내용이 길어 일부가 빠졌어요. 한국어 원문을 꼭 확인하세요.": "The contract is long and some parts are missing here. Be sure to check the original Korean."
 };

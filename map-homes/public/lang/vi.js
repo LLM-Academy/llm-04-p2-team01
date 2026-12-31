@@ -820,5 +820,22 @@ window.TEXT={
  "전화로 무료 법률 상담을 해요.": "Tư vấn pháp luật miễn phí qua điện thoại.",
  "광주 주택임대차분쟁조정위원회": "Ủy ban hòa giải tranh chấp thuê nhà Gwangju",
  "보증금이나 수리 문제로 집주인과 의견이 다를 때 조정을 신청할 수 있어요.": "Bạn có thể xin hòa giải khi bất đồng với chủ nhà về tiền cọc hoặc sửa chữa.",
- "공식 안내": "Trang chính thức"
+ "공식 안내": "Trang chính thức",
+ "사진": "Ảnh",
+ "PDF 파일": "Tệp PDF",
+ "이름, 등록번호, 계좌번호는 가리고 넣어 주세요. 계약서 확인을 누를 때만 Google Gemini로 보내요.": "Hãy che tên, số đăng ký và số tài khoản. Tệp chỉ được gửi đến Google Gemini khi bạn nhấn nút kiểm tra hợp đồng.",
+ "한 번에 {0}개까지 넣을 수 있어요.": "Mỗi lần thêm được tối đa {0} tệp.",
+ "파일이 너무 커요. 나눠서 넣어 주세요.": "Tệp quá lớn. Hãy chia ra và thêm từng phần.",
+ "함께 보낼 말 (안 적어도 돼요)": "Lời nhắn (không bắt buộc)",
+ "파일을 보냈어요.": "Tôi đã gửi tệp.",
+ "파일을 받았어요. 확인해 보고 알려 드릴게요.": "Tôi đã nhận được tệp. Tôi sẽ xem và báo lại cho bạn.",
+ "계약서 번역하고 확인하기": "Dịch và kiểm tra hợp đồng này",
+ "계약서라면 누르세요. 파일을 Google Gemini에 보내 읽고, 우리 서버에는 저장하지 않아요.": "Nhấn nếu đây là hợp đồng. Tệp được gửi đến Google Gemini để đọc và không lưu trên máy chủ của chúng tôi.",
+ "계약서 확인은 로그인해야 쓸 수 있어요. 로그인한 뒤 파일을 다시 넣어 주세요.": "Bạn cần đăng nhập để kiểm tra hợp đồng. Sau khi đăng nhập, hãy thêm lại tệp.",
+ "새로고침해서 파일 내용이 지워졌어요. 확인하려면 다시 넣어 주세요.": "Tệp đã bị xóa khi tải lại trang. Muốn kiểm tra, hãy thêm lại tệp.",
+ "계약서 내용을 찾지 못했어요. 글자가 잘 보이는 계약서를 넣어 주세요.": "Không tìm thấy nội dung hợp đồng. Hãy thêm hợp đồng có chữ rõ ràng.",
+ "지금은 AI가 파일을 읽을 수 없어요. 잠시 뒤 다시 해 주세요.": "Hiện AI không đọc được tệp. Hãy thử lại sau ít phút.",
+ "AI가 파일을 읽은 결과예요. 틀릴 수 있어요.": "AI đọc kết quả này từ tệp của bạn. Có thể có sai sót.",
+ "파일에서 읽지 못했어요. 직접 확인해 주세요.": "Không đọc được phần này từ tệp. Hãy tự kiểm tra.",
+ "내용이 길어 일부가 빠졌어요. 한국어 원문을 꼭 확인하세요.": "Nội dung dài nên thiếu một số phần. Hãy nhớ kiểm tra bản gốc tiếng Hàn."
 };
