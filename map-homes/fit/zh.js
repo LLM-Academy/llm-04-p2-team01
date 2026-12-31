@@ -1,5 +1,6 @@
 // 커뮤니티의 중국어(간체) 글자. community/text.js 다음, app.js 앞에 읽음(build.js). 한국어와 열쇠가 같아야 하고, 빠진 것은 영어로 나옴
 'use strict';
+document.head.append(Object.assign(document.createElement('script'), { src: '/zhfont.js' })); // 중국어 글꼴
 TEXT['zh-Hans'] = { ...TEXT.en,
     title: '社区', logo: '标志', toHome: '返回首页', mainMenu: '主菜单', myProfile: '我的主页', signedOut: '未登录', noName: '未设昵称', sample: '示例',
     home: '首页', ask: '提问', explore: '探索', notifications: '通知', bookmarks: '收藏夹', profile: '主页', more: '更多',

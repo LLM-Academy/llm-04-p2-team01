@@ -6,7 +6,8 @@ body[data-page=start] #logo{display:block;margin-bottom:clamp(24px,6vh,56px)}
 #welcome.login .in::before{margin-bottom:28px}
 /* 커뮤니티 위쪽 챗봇 단추는 로봇 대신 로고 */
 body[data-page=community] #who i{border-radius:0;background:url(mark.svg) 50%/auto 40px no-repeat}
-body[data-page=community] #who i svg{display:none}
+#who i svg{display:none}
+body:not([data-page=community]) #who i{background:#fff url(mark.svg) 50%/auto 25px no-repeat}
 /* 홈은 제목과 검색 칸, 최근 검색 */
 #find .lead h2{margin-bottom:16px}
 /* 설명 상자: 디자인 기준의 노란 안내 상자(글자 13, 안쪽 여백 12, 모서리 12) */
@@ -70,5 +71,5 @@ html .line.set>select{justify-content:flex-start;padding-left:16px;font-size:15p
 body:has(#trybar) #title{top:44px!important}
 
 /* 중국어: 글자마다 글꼴이 섞이지 않게 중국어 글꼴을 먼저 쓰고, 띄어쓰기가 없으므로 어디서든 줄을 바꿈 */
-html[lang=zh-Hans] body,html[lang=zh-Hans] body :is(.mark,.cnt,.plan,.here,.card,.shop .name){font-family:'Be Vietnam Pro','PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC','Pretendard Variable',sans-serif}
+html[lang=zh-Hans] body,html[lang=zh-Hans] body :is(.mark,.cnt,.plan,.here,.card,.shop .name){font-family:'Be Vietnam Pro','Noto Sans SC Variable','PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC','Pretendard Variable',sans-serif}
 html[lang=zh-Hans] body,html[lang=zh-Hans] body *{word-break:normal}
