@@ -1,4 +1,4 @@
-// 집주인과의 대화(inquiry.js)에 사진과 PDF 넣기. 입력칸 옆의 + 단추, 붙여넣기, 끌어다 놓기로 넣음
+// 문의 대화(inquiry.js)에 사진과 PDF 넣기. 입력칸 옆의 + 단추, 붙여넣기, 끌어다 놓기로 넣음
 // 넣은 파일은 이 화면의 메모리에만 둠(sentFiles). 새로고침하면 사라지고, 계약서 확인을 눌렀을 때만 AI로 보냄(contract.js)
 // 사진 줄이기(shrunk)와 파일 읽기(dataOf)는 chat.js와 같이 씀
 const PINMAX=4,PINPDF=3,PINSUM=4.2e6; // 한 번에 넣는 개수, PDF 크기(MB), 모두 합친 글자 수(서버가 한 번에 받는 크기 4.5MB보다 작게)

@@ -477,9 +477,9 @@ async function account(){
     if(a.guest)L.push(el('p','dim',tr('로그인하지 않고 닉네임만 정한 상태예요.')));
   }
   if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;const r=await w.login().catch(()=>false);if(r!==true){b.disabled=false;msg.textContent=r==='no'?'':tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('로그인하지 않아도 닉네임만 정하면 글을 쓸 수 있어요. 로그인하면 다른 기기에서도 내 글과 저장한 글을 볼 수 있어요.')));L.push(b);
-    const k=el('a','agentin',tr('공인중개사 로그인·가입'));k.href='agent.html';L.push(k)}
+    const k=el('a','agentin',tr('공인중개사·집주인 로그인·가입'));k.href='agent.html';L.push(k)}
   else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await Promise.race([syncSeeks(),new Promise(r=>setTimeout(r,4000))]);await w.logout().catch(()=>{});account()};L.push(b);
-    if(!broker){const k=el('a','agentin',tr('공인중개사로 가입하기'));k.href='agent.html';L.push(k)}}
+    if(!broker){const k=el('a','agentin',tr('공인중개사·집주인으로 가입하기'));k.href='agent.html';L.push(k)}}
   if(a.on&&!a.guest){const b=el('button','leave',tr('회원탈퇴'));b.type='button';b.onclick=async()=>{
     if(!confirm(tr('탈퇴할까요?')+'\n\n'+tr('내 프로필, 메시지, 최근 검색이 지워지고 되돌릴 수 없어요.')+(broker?' 올린 매물과 가입 서류도 지워져요.':'')+'\n\n'+tr("커뮤니티 글과 댓글, 글에 붙인 사진은 이름만 '탈퇴한 사용자'로 바뀌어 남아요. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.")))return;
     b.disabled=true;msg.textContent=tr('탈퇴하는 중이에요. 화면을 닫지 마세요.');
@@ -503,7 +503,7 @@ function mePage(){
   box.append(acc,
     sec(tr('매물'),'',rooms,list('homealert','매물 알림 설정')),
     sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워')),
-    ...(broker?[sec('공인중개사','',(a=>{a.href='agent.html';return a})(list('me','매물 올리기·관리')))]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
+    ...(broker?[sec('내 매물','',(a=>{a.href='agent.html';return a})(list('me','매물 올리기·관리')))]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne())]),
     el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.':tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')),
     el('p','fine',tr('최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장돼요.')));

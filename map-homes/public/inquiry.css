@@ -1,4 +1,4 @@
-/* 집주인에게 물어보기(inquiry.js). 넓은 화면은 가운데 창, 휴대폰은 화면 전체 */
+/* 이 방 문의하기(inquiry.js). 넓은 화면은 가운데 창, 휴대폰은 화면 전체 */
 #sheet .askhost{margin:12px 0 0;padding:11px;font-size:15px}
 #inq{width:min(520px,calc(100vw - 32px));height:min(720px,calc(100dvh - 48px));max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--text);overflow:hidden}
 #inq[open]{display:flex;flex-direction:column}
@@ -13,6 +13,8 @@
 #inq .card0 b{font-size:14px}
 #inq .log0{flex:1;min-height:0;padding:12px 16px;overflow:auto;overscroll-behavior:contain}
 #inq .note0{margin:0 0 12px;padding:8px 10px;border-radius:10px;background:#fff3d1;color:#4d3600;font-size:12px}
+#inq .note0.real0{background:var(--up);color:var(--text)}
+#inq .talk0{display:block;margin:0 0 10px auto;padding:8px 0;border:0;background:none;color:var(--link);font-size:14px;font-weight:700}
 #inq .m0{width:fit-content;max-width:84%;margin:0 0 10px;padding:9px 13px;border-radius:16px;background:var(--up);overflow-wrap:anywhere}
 #inq .m0.me{margin-left:auto;background:var(--tint)}
 #inq .m0 p{margin:0;white-space:pre-wrap}

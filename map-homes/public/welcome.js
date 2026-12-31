@@ -1,5 +1,5 @@
-// 처음 시작: 로그인 화면 → 유학생인지 공인중개사인지(구글로 로그인했을 때만) → 대학교 고르기 → 홈 안내 세 장. 그리고 로그인하지 않고 AI 검색을 할 때 뜨는 로그인 창
-// 어디까지 했는지는 이 브라우저에만 적음(gj-start): 없음=로그인 화면, who=유학생·공인중개사, uni=대학교, guide=안내, done=끝
+// 처음 시작: 로그인 화면 → 유학생인지 공인중개사인지 집주인인지(구글로 로그인했을 때만) → 대학교 고르기 → 홈 안내 세 장. 그리고 로그인하지 않고 AI 검색을 할 때 뜨는 로그인 창
+// 어디까지 했는지는 이 브라우저에만 적음(gj-start): 없음=로그인 화면, who=유학생·공인중개사·집주인, uni=대학교, guide=안내, done=끝
 {
 const KEY='gj-start';
 let step='';try{step=localStorage[KEY]||''}catch{}
@@ -51,18 +51,18 @@ function langMenu(){
 function login(){
   const msg=status(),box=el('div','in'),or=el('div','or',tr('또는'));
   const g=google(msg),look=button('cta line2',tr('로그인 없이 둘러보기'),()=>go(my.uni?'guide':'uni'));
-  // 공인중개사는 로그인과 가입을 agent.html에서 따로 함
-  const deal=el('a','agentin',tr('공인중개사 로그인·가입'));deal.href='agent.html';
+  // 매물을 올리는 공인중개사와 집주인은 로그인과 가입을 agent.html에서 따로 함
+  const deal=el('a','agentin',tr('공인중개사·집주인 로그인·가입'));deal.href='agent.html';
   box.append(el('h2','',tr('광주에서 살 방, 내 말로 찾으세요')),el('p','dim',tr('유학생을 위한 동네 추천, 지도, 커뮤니티')),g,or,look,deal,msg);
   W.replaceChildren(langMenu(),box);
   return{g,look,msg};
 }
-// ---- 2. 유학생인지 공인중개사인지. 이미 중개사로 가입한 계정에는 묻지 않음 ----
+// ---- 2. 유학생인지 공인중개사인지 집주인인지. 이미 중개사나 집주인으로 가입한 계정에는 묻지 않음 ----
 function role(){
   const box=el('div','in'),h=el('h2','',tr('어떻게 이용하세요?'));h.id='wh';
   const pick=(name,text,fn)=>{const b=button('pick','',fn);b.append(el('b','',tr(name)),el('span','dim',tr(text)));return b};
   // 가입을 마치지 않고 돌아오면 다시 물음
-  box.append(h,pick('유학생이에요','방을 찾고 커뮤니티를 이용해요.',()=>go('uni')),pick('공인중개사예요','사업자등록증으로 가입하고 매물을 올려요.',()=>{location.href='agent.html'}));
+  box.append(h,pick('유학생이에요','방을 찾고 커뮤니티를 이용해요.',()=>go('uni')),pick('공인중개사예요','사업자등록증으로 가입하고 매물을 올려요.',()=>{location.href='agent.html#agent'}),pick('집주인이에요','등기 서류로 가입하고 내 방을 직접 올려요.',()=>{location.href='agent.html#owner'}));
   W.replaceChildren(box);
 }
 // ---- 3. 대학교 ----
@@ -151,11 +151,13 @@ addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))entered()});
 // ---- 로그인하지 않고 AI 검색을 하면 뜨는 창 ----
 const A=el('dialog');A.id='askLogin';document.body.append(A);A.setAttribute('aria-labelledby','ah');
 A.onclick=e=>{if(e.target===A)A.close()};
-window.askLogin=(text,said='')=>{
-  const msg=status(),h=el('h2','',tr('AI로 찾으려면 로그인하세요')),g=google(msg),x=button('x','×',()=>A.close());h.id='ah';x.setAttribute('aria-label',tr('닫기'));msg.textContent=said;
+// title: AI 검색이 아닌 일(실제 매물에 문의)로 로그인할 때의 제목. 이때는 조건 고르기를 권하지 않음
+window.askLogin=(text,said='',title='')=>{
+  const msg=status(),h=el('h2','',title||tr('AI로 찾으려면 로그인하세요')),g=google(msg),x=button('x','×',()=>A.close());h.id='ah';x.setAttribute('aria-label',tr('닫기'));msg.textContent=said;
   // 적던 말은 로그인하고 돌아왔을 때 다시 채움
   g.addEventListener('click',()=>{try{sessionStorage['gj-typed']=text}catch{}});
-  A.replaceChildren(x,h,el('p','dim',tr('로그인하지 않아도 조건을 직접 골라서 찾을 수 있어요.')),g,button('cta line2',tr('조건 골라서 찾기'),()=>{
+  if(title)A.replaceChildren(x,h,g,msg);
+  else A.replaceChildren(x,h,el('p','dim',tr('로그인하지 않아도 조건을 직접 골라서 찾을 수 있어요.')),g,button('cta line2',tr('조건 골라서 찾기'),()=>{
     A.close();if(noUni())return toMe(); // 대학교를 먼저 정해야 매물을 고를 수 있음
     if(onResults())return openBar(); // 보던 결과의 조건은 그대로 두고 더 고름
     // 화면이 바뀌면 조건 창이 닫히므로 바뀐 뒤에 엶

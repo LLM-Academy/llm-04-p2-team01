@@ -1,4 +1,4 @@
-// 계약서 확인. 예시 집주인이 대화(inquiry.js)로 보낸 예시 계약서 사진을 번역하고, 매물 정보나 집주인의 말과 다른 점을 짚어 줌
+// 계약서 확인. 대화(inquiry.js)로 보낸 예시 계약서 사진을 번역하고, 매물 정보나 집주인의 말과 다른 점을 짚어 줌
 // 로그인한 사람은 AI(api/contract.js)가 사진을 읽고, 아니면 준비한 예시 결과를 보여 줌. 금액과 기간은 AI가 아니라 여기서 비교함
 // 한국어가 아닌 화면에서는 계약서 전체를 번역한 이미지를 먼저 보여 줌. 맨 아래에 상담받을 곳을 안내함
 // 학생이 직접 넣은 계약서(attach.js, m.files)도 같은 방법으로 확인함. 이때는 예시 결과를 보여 주지 않고 AI가 읽은 것만 보여 줌
@@ -19,7 +19,7 @@ Object.assign(ASKS,{
   sign:{step:3,deal:true,doc:true,when:()=>true,q:()=>T('계약서를 먼저 볼 수 있나요?'),a:()=>T('네, 계약서 사진을 보내 드려요. 서명하기 전에 확인해 주세요.'),next:()=>[]},
   dFee:{step:3,deal:true,q:o=>o.fee?T('매물에는 관리비가 {0}인데 계약서에는 {1}이에요. 왜 달라요?',{m:o.fee},{m:paper(o).fee}):T('매물에는 관리비가 없는데 계약서에는 {0}이에요. 왜 달라요?',{m:paper(o).fee}),
     a:o=>dice(o,25,2)?T('제가 잘못 적었어요. 매물에 적힌 대로 고쳐 드릴게요.'):T('관리비가 올랐어요. 계약서에 적힌 금액이 맞아요.'),next:()=>[]},
-  dFix:{step:3,deal:true,covers:'fix',q:()=>T('가전이 고장 나면 제가 고쳐야 한다고 적혀 있어요. 바꿀 수 있나요?'),a:()=>T('네, 오래돼서 고장 난 것은 제가 고친다고 바꿔 적을게요.'),next:()=>[]},
+  dFix:{step:3,deal:true,covers:'fix',q:()=>T('가전이 고장 나면 제가 고쳐야 한다고 적혀 있어요. 바꿀 수 있나요?'),a:()=>T('네, 오래돼서 고장 난 것은 집주인이 고친다고 바꿔 적을게요.'),next:()=>[]},
   dLeave:{step:3,deal:true,covers:'leave',q:()=>T('나가기 두 달 전에 알려야 한다고 적혀 있어요. 한 달 전으로 바꿀 수 있나요?'),a:()=>T('네, 한 달 전으로 고쳐 드릴게요.'),next:()=>[]},
   dClean:{step:3,deal:true,q:o=>T('나갈 때 청소비 {0}은 꼭 내야 하나요?',cleanFee(o)),a:o=>dice(o,26,2)?T('방을 깨끗이 비우고 나가시면 안 받을게요. 계약서에도 적어 둘게요.'):T('네, 나가실 때 모두 내는 돈이에요.'),next:()=>[]}
 });
@@ -147,8 +147,8 @@ function dealCard(o,m,again){
   const row=r=>item(r.kind,tr(NAME[r.k]),r.kind==='none'?el('span','',tr(own?'파일에서 읽지 못했어요. 직접 확인해 주세요.':'사진에서 읽지 못했어요. 직접 확인해 주세요.')):el('span','',r.kind==='same'?amount(r.k,r.here):tr`계약서 ${amount(r.k,r.here)} · 매물 ${amount(r.k,r.home)}`));
   const term=t=>{
     const L=[];if(t.text!==t.ko){const k=el('span','orig0',t.ko);k.lang='ko';L.push(k)}else if(lang!=='ko')L.push(el('span','orig0',tr('번역하지 못해 한국어 원문만 보여 드려요.')));
-    if(t.kind==='diff')L.push(el('span','said0',tr`집주인이 한 말: ${myOf(t.said)}`));
-    if(t.kind==='ask'||t.kind==='new')L.push(el('span','said0',tr('아직 집주인과 이야기하지 않은 내용이에요.')));
+    if(t.kind==='diff')L.push(el('span','said0',tr`대화에서 들은 말: ${myOf(t.said)}`));
+    if(t.kind==='ask'||t.kind==='new')L.push(el('span','said0',tr('아직 대화에서 이야기하지 않은 내용이에요.')));
     return item(t.kind,t.text,...L);
   };
   const other=t=>!C.open(t);

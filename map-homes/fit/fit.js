@@ -27,7 +27,7 @@ if (top === self) {
     e.stopImmediatePropagation();
     google(parent.location.hash.slice(1) || 'community');
   }, true);
-  // 공인중개사로 가입한 계정인지 이 브라우저에 적어 둠(index.html의 isBroker). 알 수 없으면 그대로 둠
+  // 공인중개사나 집주인으로 가입한 계정인지 이 브라우저에 적어 둠(index.html의 isBroker). 알 수 없으면 그대로 둠
   let agentOf = '';
   const seeAgent = async (user) => {
     if (!user || user.is_anonymous || agentOf === user.id) return;
@@ -64,6 +64,15 @@ if (top === self) {
     await refresh();
     return 'ok';
   };
+  // 매물을 올린 사람에게 문의를 보냄(supabase/owner.sql). 닉네임이 없던 사람은 이때 생김 → {to: 받은 사람} 또는 {bad: 까닭}
+  window.askListing = async (home, body) => {
+    const { data, error } = await db.rpc('ask_listing', { home, body });
+    if (error) return { bad: error.message };
+    await refresh().catch(() => {});
+    $('nickname').close(); // 닉네임을 정하라고 열어 둔 창이 대화를 가리지 않게
+    return { to: data };
+  };
+  window.goTalk = (id) => { location.hash = `talk/${id}`; };
   window.unhide = () => server.showHidden(me).then(() => refresh());
   window.logout = async () => {
     const { error } = await db.auth.signOut({ scope: 'local' });
@@ -305,6 +314,8 @@ if (top === self) {
       for (const a of document.querySelectorAll('.notice a.who')) if (!/^#user\/(me|[0-9a-f-]{36})$/.test(a.getAttribute('href'))) a.replaceWith(...a.childNodes);
       homeNews();
       keepMine();
+      // 매물 관리의 '받은 문의 보기'로 왔으면 메시지 탭을 엶
+      try { if (view === 'notifications' && sessionStorage.getItem('gj-inbox')) { sessionStorage.removeItem('gj-inbox'); setTimeout(() => document.querySelector('[data-notice="messages"]').click()); } } catch {}
       document.body.dataset.view = view;
       document.body.toggleAttribute('data-card', openUser === 'me');
       parent.showUnread?.(unreadCount());

@@ -373,7 +373,7 @@ const usable=l=>!l||l==='ko'||!window.LANGS||LANGS.some(x=>x[0]===l);
 try{if(!usable(SPEAK[localStorage.nation]))localStorage.removeItem('nation')}catch{}
 // 로그인한 사람(닉네임만 정한 사람은 빼고). 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
 const whoIs=()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return u&&!u.is_anonymous?u:null}catch{return null}},signedIn=()=>!!whoIs();
-// 공인중개사 계정이면 한국어로만 보여 주고 대학교, 성별, 나라를 묻지 않음. 다른 기능은 같음. gj-agent는 agent.js와 fit.js가 적음
+// 공인중개사나 집주인 계정이면 한국어로만 보여 주고 대학교, 성별, 나라를 묻지 않음. 다른 기능은 같음. gj-agent는 agent.js와 fit.js가 적음
 const isBroker=()=>{try{const u=whoIs();return !!u?.id&&localStorage['gj-agent']===u.id}catch{return false}},broker=window.broker=isBroker();
 let lang='ko';try{const L=localStorage['gj-lang'];lang=broker?'ko':L==='ko'||(window.LANGS||[]).some(x=>x[0]===L)?L:localStorage.nation?langOf(localStorage.nation):browser();
   // 처음 온 사람은 로그인 화면(welcome.js)부터. 그 전에 홈이 비치지 않게 함
@@ -512,7 +512,7 @@ function sheet(){
   const box=onMap()&&!small.matches?$('#stage'):$('aside');if(S.parentNode!==box)box.append(S);
   S.innerHTML=sheetHTML(o);S.scrollTop=0;window.favBox?.(S,o);
   S.lastChild.onclick=()=>show(null);
-  const H=S.querySelector('.askhost');if(H)H.onclick=()=>askHost(o); // 중개사가 올린 실제 매물에는 없음
+  S.querySelector('.askhost').onclick=()=>askHost(o);
   const R=S.querySelector('[data-post]');if(R)R.onclick=()=>openPost(R.dataset.post);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
