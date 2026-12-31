@@ -10,7 +10,7 @@ if (top !== self) document.addEventListener('DOMContentLoaded', () => {
   for (const [lang, [hello, helloMore]] of Object.entries(say)) if (TEXT[lang]) Object.assign(TEXT[lang], { hello, helloMore });
   const box = document.createElement('div');
   box.className = 'hello';
-  box.innerHTML = `<svg viewBox="0 -2 76 90" aria-hidden="true"><path d="M7 29.5 38 7l31 22.5V66H7Z" fill="none" stroke="currentColor" stroke-width="12.5"/><path d="M12 66H42L12 86ZM27.25 37h6.500v12h-6.500ZM42.25 37h6.500v12h-6.500Z" fill="currentColor"/></svg>
+  box.innerHTML = `
     <div><h2 data-t="hello"></h2><p data-t="helloMore"></p></div>`;
   document.getElementById('composer').before(box);
   // 언어를 바꾸면 app.js가 다시 채움. 처음 한 번은 여기서 채움

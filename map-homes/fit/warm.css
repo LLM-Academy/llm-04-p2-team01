@@ -14,8 +14,7 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 .tabs, .view-title { background: rgb(250 246 243 / .94); }
 
 /* 인사말 */
-.hello { display: flex; align-items: center; gap: 14px; padding: 22px 20px 16px; }
-.hello svg { flex: none; width: 40px; height: 44px; color: #0f1419; stroke: none; stroke-linejoin: miter; }
+.hello { padding: 22px 20px 16px; }
 .hello h2 { margin: 0; font-size: 21px; line-height: 28px; font-weight: 800; }
 .hello p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
 
