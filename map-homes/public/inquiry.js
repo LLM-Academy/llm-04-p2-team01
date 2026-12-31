@@ -68,14 +68,18 @@ const NOSEND={gone:'지금은 문의할 수 없는 방입니다. 계약됐거나
 const coarse=matchMedia('(hover:none),(pointer:coarse)');
 let inqHome=null,inqRun=0;
 const hostOf=o=>o.real?.office||tr({owner:['집주인','예시 집주인'],agent:['공인중개사','예시 공인중개사']}[o.by][o.real?0:1]);
-// 실제 매물의 대화는 커뮤니티의 메시지 화면에서 이어 감
-async function openTalk(id){inq.close();location.hash='community';const w=await inTown().catch(()=>{});for(let i=0;i<20&&$('#town')?.hidden;i++)await new Promise(r=>setTimeout(r,20));w?.goTalk(id)}
+// 실제 매물의 대화는 알림 > 메시지에서 이어 감. hashchange로 화면이 한 번 더 바뀌어 대화가 닫히지 않게 주소는 pushState로 바꿈
+async function openTalk(id){inq.close();if(location.hash!=='#alerts'){history.pushState(null,'','#alerts');route()}const w=await inTown().catch(()=>{});for(let i=0;i<20&&$('#town')?.hidden;i++)await new Promise(r=>setTimeout(r,20));w?.goTalk(id)}
+// 매물 상세의 단추. 실제 매물에 이미 문의했으면(같은 계정) 답장까지 보이는 메시지 화면을 바로 엶
+function askOpen(o){const to=o.real&&talks[o.id]?.findLast(m=>m.to&&m.who===whoIs()?.id)?.to;to?openTalk(to):askHost(o)}
 function askHost(o){
   inqHome=o;const real=!!o.real;
   const top=el('header'),name=el('div','who0'),h=el('h2','',hostOf(o));h.id='inqT';
   const shut=el('button','shut','×');shut.type='button';shut.setAttribute('aria-label',tr('닫기'));shut.onclick=()=>inq.close();
   name.append(h);if(!real)name.append(el('span','fake',tr('예시')));top.append(name,shut);
   const card=el('div','card0');card.append(el('b','',titleOf(o)),el('span','',tr`월세 ${won(o.rent)}`+' · '+tr('보증금')+' '+won(o.dep)+' · '+tr('관리비')+' '+(o.fee?won(o.fee):tr('없음'))));
+  // 알림 > 메시지에서 열었으면 매물로 가는 길을 둠
+  if(document.body.dataset.page!=='map'){const b=el('button','to0',tr('이 매물 보기')+' ›');b.type='button';b.onclick=()=>{inq.close();openHome(o.id,'alerts')};card.append(b)}
   const log=el('div','log0'),list=el('div');list.setAttribute('role','log');
   log.append(el('p',real?'note0 real0':'note0',real?tr('이 방을 올린 사람에게 메시지로 보냅니다. 닉네임이 함께 보이고, 답장은 알림의 메시지로 옵니다.')+' '+tr(lang==='ko'?'여권 번호 같은 개인정보는 적지 마세요.':'직접 쓴 글은 번역하려고 Google Gemini에 보냅니다. 여권 번호 같은 개인정보는 적지 마세요.'):tr('실제 집주인이나 공인중개사가 아니라 예시로 만든 답입니다. 적은 글은 누구에게도 전달되지 않고, 답은 실제 계약 조건이 아닙니다.')+' '+tr('직접 쓴 글은 번역하고 답하려고 Google Gemini에 보냅니다. 여권 번호 같은 개인정보는 적지 마세요.')),list);
   const picks=el('div','picks0'),form=el('form'),box=el('div','box0'),ta=el('textarea'),gh=el('div','gh0'),tab=el('button','tab0'),go=el('button','go0'),prev=el('p','ko0'),msg=el('div','msg0');
@@ -116,7 +120,7 @@ function askHost(o){
     if(wait)list.append(el('p','wait0',tr('답장을 쓰는 중입니다…')));
     log.scrollTop=log.scrollHeight;
   }
-  const say=m=>{(talks[o.id]||=[]).push(m);if(talks[o.id].length>60)talks[o.id].splice(0,talks[o.id].length-60);keepTalks()};
+  const say=m=>{(talks[o.id]||=[]).push({...m,at:Date.now()});if(talks[o.id].length>60)talks[o.id].splice(0,talks[o.id].length-60);keepTalks()};
   const why=s=>tr({401:'로그인이 끊겼습니다. 다시 로그인해 주세요.',429:'지금 질문이 많습니다. 1분 뒤에 다시 해 주세요.'}[s]||'지금은 AI를 쓸 수 없습니다. 위의 추천 질문은 바로 보낼 수 있습니다.');
   // AI를 부름. 실패하면 {bad: 상태 번호}
   const call=async body=>{try{const r=await askAI('api/inquiry',body,22000);return r.ok?await r.json():{bad:r.status}}catch{return{bad:1}}};
@@ -139,7 +143,7 @@ function askHost(o){
     if(real){
       busy=true;paint();tell(tr('보내는 중입니다…'));
       const r=await inTown().then(w=>w.askListing(o.id,d.ko)).catch(()=>({bad:''}));
-      if(r.to)say({by:'me',to:r.to,...(d.id?{id:d.id,...ASKS[d.id].q(o)}:{ko:d.ko,t:d.text,l:lang})});
+      if(r.to)say({by:'me',to:r.to,who:whoIs()?.id,...(d.id?{id:d.id,...ASKS[d.id].q(o)}:{ko:d.ko,t:d.text,l:lang})});
       if(gone())return;
       busy=false;tell(r.to?'':tr(NOSEND[r.bad]||'보내지 못했습니다. 잠시 뒤 다시 해 주세요.'));if(r.to){ta.value='';draft=null;hush=false}
       paint();bubbles();return ta.focus();
@@ -183,6 +187,12 @@ function askHost(o){
   paint();bubbles();ta.focus(); // 추천 단추를 먼저 그려야 대화가 맨 아래까지 내려감
 }
 // 닫으면 매물 상세의 단추로 돌아감. 대화가 있으면 단추 이름이 바뀜(keepTalks)
-inq.addEventListener('close',()=>{if(inq.open)return;inqRun++;const o=inqHome;inqHome=null;const b=$('#sheet .askhost');if(o&&b&&opened()===o)b.focus()});
+inq.addEventListener('close',()=>{if(inq.open)return;inqRun++;const o=inqHome;inqHome=null;const b=$('#sheet .askhost');if(!o)return;if(document.body.dataset.page==='alerts'){redrawTown();$('#town')?.contentDocument.querySelector(`[data-ask="${o.id}"]`)?.focus()}else if(b&&opened()===o)b.focus()});
 inq.addEventListener('click',e=>{if(e.target===inq)inq.close()});
+// 예시 매물에 문의한 대화. 알림 > 메시지에 '예시'로 섞어 보여 줌(fit.js). 실제 매물의 대화는 이미 메시지에 있어 뺌
+window.askedTalks=()=>broker?[]:Object.entries(talks).map(([id,L])=>{
+  const o=(window.HOMES||[]).find(o=>o.id===+id),m=L.at(-1);
+  return o&&!o.real&&!barred(o)&&m&&{id:o.id,at:m.at||0,name:hostOf(o),demo:tr('예시'),home:titleOf(o),mine:m.by==='me',text:myOf(m)};
+}).filter(Boolean).sort((a,b)=>b.at-a.at);
+window.openAsk=id=>{const o=(window.HOMES||[]).find(o=>o.id===id);if(o)askHost(o)};
 const hostText=o=>talks[o.id]?.length?'문의한 대화 보기':'이 방 문의하기';

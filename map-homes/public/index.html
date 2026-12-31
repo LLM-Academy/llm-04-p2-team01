@@ -510,7 +510,7 @@ function sheet(){
   const box=onMap()&&!small.matches?$('#stage'):$('aside');if(S.parentNode!==box)box.append(S);
   S.innerHTML=sheetHTML(o);S.scrollTop=0;window.favBox?.(S,o);
   S.lastChild.onclick=()=>show(null);
-  S.querySelector('.askhost').onclick=()=>askHost(o);
+  S.querySelector('.askhost').onclick=()=>askOpen(o);
   const R=S.querySelector('[data-post]');if(R)R.onclick=()=>openPost(R.dataset.post);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
