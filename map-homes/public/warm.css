@@ -39,3 +39,10 @@ body[data-page=community] #ask2 #plus:hover{background:var(--up)}
 /* 처음 시작 */
 #welcome:not(.guide){background:var(--bg)}
 .unis .list{background:#fff}
+/* 아워집 로고: 홈과 첫 로그인 화면. 한국어는 아워집, 다른 언어는 OurZip */
+#logo{display:none}
+body[data-page=start] #logo{display:block;margin-bottom:clamp(24px,6vh,56px)}
+#logo::before,#welcome.login .in::before{content:"";display:block;width:160px;height:46px;background:url(logo-en.svg) 0 50%/contain no-repeat}
+html:lang(ko) #logo::before{background-image:url(logo-ko.svg)}
+html:lang(ko) #welcome.login .in::before{background-image:url(logo-ko.svg)}
+#welcome.login .in::before{margin-bottom:28px}
