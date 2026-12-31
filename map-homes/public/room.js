@@ -141,9 +141,10 @@ const AIMS=()=>[
 ];
 // 내 글은 바로 살기에서만 고르는 데 씀. 가격과 거리는 이름 그대로 가장 싸고 가까운 집이어야 하므로. 내 글로만 찾으면(onlyPosts) 세 기준 모두 내 글에 어울리는 집 안에서 고름
 // 바란 분위기의 후기가 있으면 그런 집 안에서 기준마다 고름(felt). 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준. 맞는 집이 3개가 안 되면 대안으로 채움(instead)
+// 결과에서 더한 조건(metOf)을 많이 맞춘 집 안에서 먼저 고름. 있으면 좋은 것으로 읽힌 조건은 매물을 거르지 않기 때문. 놓는 순서는 search.js의 line3
 function trio(L){
   if(L.length<FEW&&window.HOMES?.length)return instead(L);
-  const only=window.onlyPosts?.(),aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>felt(b)-felt(a)||(only?lift(b)-lift(a):0)||A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
+  const only=window.onlyPosts?.(),aim=new Map(),met=new Map(L.map(o=>[o,window.metOf?.(o)||0]));for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>met.get(b)-met.get(a)||felt(b)-felt(a)||(only?lift(b)-lift(a):0)||A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
   return{aim,L:[...aim.keys(),...L.filter(o=>!aim.has(o))]};
 }
 // ---- 맞는 매물이 3개가 안 될 때: 모자라는 만큼 조건을 조금 바꾼 대안으로 채워 늘 3개를 보여 줌(README '대안 매물') ----
