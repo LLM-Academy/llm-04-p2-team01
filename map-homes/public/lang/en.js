@@ -80,7 +80,7 @@ window.TEXT={
  "월세": "Rent",
  "보증금": "Deposit",
  "지도": "Map",
- "자료 출처 · © OpenStreetMap 기여자 외": "Data source · © OpenStreetMap contributors and others",
+ "자료 출처": "Data sources",
  "검색": "Search",
  "메뉴": "Menu",
  "주변 가게 보기": "View nearby places",

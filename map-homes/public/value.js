@@ -4,7 +4,7 @@
 // AI를 부르지 않음. 숫자는 모두 여기서 셈하고, 적은 말은 챗봇의 낱말 읽기(parse)로 읽음
 'use strict'; // 여기 함수 이름이 다른 파일의 것과 섞이지 않게
 {
-const LEAST=10,NAME={house:'단독·다가구',villa:'빌라',officetel:'오피스텔',apt:'아파트'},SRC='국토교통부 실거래가(2025년 12월~2026년 11월 월세 신규 계약)로 셈했습니다. 관리비와 방 상태는 자료에 없습니다.';
+const LEAST=10,NAME={house:'단독·다가구',villa:'빌라',officetel:'오피스텔',apt:'아파트'},SRC='국토교통부 실거래가 기준 · 관리비 제외';
 const at=(L,p)=>{const i=(L.length-1)*p,a=Math.floor(i);return L[a]+((L[a+1]??L[a])-L[a])*(i-a)},sorted=(L,i)=>L.map(d=>d[i]).filter(Boolean).sort((a,b)=>a-b);
 const mid=(L,i)=>Math.round(at(sorted(L,i),.5)),man=v=>won(Math.round(v)),span=L=>{const S=sorted(L,3),a=Math.round(at(S,.25)),b=Math.round(at(S,.75));return a===b?won(a):won(a,b)};
 // 실거래 자료는 이 화면에서만 쓰므로 필요할 때 한 번 읽음
