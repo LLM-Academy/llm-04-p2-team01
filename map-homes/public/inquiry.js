@@ -26,11 +26,8 @@ const ASKS={
   // 2. 조건 확인
   nego:{step:2,when:o=>o.has.includes('nego'),q:()=>T('월세를 조금 낮출 수 있나요?'),
     a:o=>dice(o,11,2)?T('보증금을 {0} 더 내시면 월세를 {1} 낮춰 드릴게요.',{m:100},{m:1}):T('1년 넘게 사시면 월세를 {0} 낮춰 드릴게요.',{m:1}),next:()=>[]},
-  split:{step:2,when:o=>o.dep>=200,q:()=>T('보증금을 두 번에 나눠 낼 수 있나요?'),
-    a:o=>dice(o,3,2)?T('네, 계약할 때 절반을 내고 나머지는 나중에 내셔도 돼요.'):T('보증금은 입주하기 전에 모두 내셔야 해요.'),next:o=>dice(o,3,2)?['rest']:[]},
   short:{step:2,when:o=>o.stay>6,q:o=>T('{0}개월보다 짧게 계약할 수 있나요?',o.stay),
     a:o=>dice(o,10,2)?T('6개월도 할 수 있어요. 대신 월세가 {0} 올라요.',{m:3}):T('아니요, 최소 {0}개월은 계약하셔야 해요.',o.stay),next:()=>[]},
-  rest:{step:2,q:()=>T('나머지 보증금은 언제까지 내야 하나요?'),a:()=>T('입주하는 날까지 내시면 돼요.'),next:()=>[]},
   // 3. 계약 전 확인
   insure:{step:3,when:()=>true,q:()=>T('보증금 보증보험에 가입할 수 있나요?'),
     a:o=>dice(o,4,2)?T('네, 가입할 수 있어요. 필요한 서류를 준비해 드릴게요.'):T('가입할 수 있는지 아직 몰라요. 확인해 보고 알려 드릴게요.'),next:()=>[]},
@@ -60,9 +57,8 @@ function suggest(o){
   const L=talks[o.id]||[],done=new Set(L.flatMap(m=>[m.id,ASKS[m.id]?.covers])),last=L.at(-1),said=new Set(L.map(koOf)),out=[];
   if(last?.next?.ko&&!said.has(last.next.ko)&&(lang==='ko'||last.next.l===lang))out.push([lang==='ko'?last.next.ko:last.next.t,last.next.ko]);
   const now=ASKS[L.findLast(m=>ASKS[m.id])?.id]?.step||1,turn=k=>(ASKS[k].step-now+4)%4;
-  // 실제 매물에는 보증금 나눠 내기를 권하지 않음
   const ids=[...(last?.by==='host'&&ASKS[last.of]?.next(o)||[]),...dealAsks(o),...Object.keys(ASKS).filter(k=>ASKS[k].when?.(o)).sort((a,b)=>turn(a)-turn(b))];
-  [...new Set(ids)].filter(k=>!done.has(k)&&fitsHome(ASKS[k],o)&&!(o.real&&k==='split')).forEach(k=>{const q=ASKS[k].q(o);out.push([inqTr(q),inqKo(q),k])});
+  [...new Set(ids)].filter(k=>!done.has(k)&&fitsHome(ASKS[k],o)).forEach(k=>{const q=ASKS[k].q(o);out.push([inqTr(q),inqKo(q),k])});
   return out;
 }
 
