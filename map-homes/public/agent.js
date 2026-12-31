@@ -20,7 +20,7 @@ app.addEventListener('input',e=>e.target.removeAttribute('aria-invalid')); // �
 const page=(...k)=>{dirty=false;app.replaceChildren(...k.flat().filter(Boolean));scrollTo(0,0)};
 // 내 매물에서 연 화면(매물 올리기, 엑셀, 정보 고치기). 브라우저의 뒤로 가기와 맨 위 단추로 내 매물로 돌아감. inner: 열려 있으면 나갈 때 묻는 말
 const nav=document.querySelector('header a');let inner='';
-const topTo=()=>{nav.href=agent?'./#me':'./';nav.textContent=inner?'‹ 내 매물':agent?'‹ 프로필':'‹ 처음으로'};
+const topTo=()=>{nav.href=agent?'./#me':'./';nav.textContent=inner?'‹ 내 매물':agent?'‹ 내 계정':'‹ 처음으로'};
 const enter=(say='적은 내용을 버리고 나갈까요?')=>{if(!inner)history.pushState({inner:1},'');inner=say;topTo()};
 const leaveAs=say=>{if(app.hasAttribute('data-busy')||dirty&&!confirm(say))return false;dirty=false;home().catch(()=>location.reload());return true};
 const leave=()=>leaveAs(inner);
