@@ -1,5 +1,5 @@
 // 집주인에게 물어보기. 매물 상세의 단추로 열고, 실제 집주인이 아니라 예시 집주인이 답함
-// 계약서 사진과 확인은 contract.js. 준비된 질문은 번역과 답이 정해져 있어 AI와 로그인 없이 됨. 직접 쓴 글만 AI(api/inquiry.js)가 한국어로 바꾸고 답함
+// 계약서 사진과 확인은 contract.js, 사진·PDF 넣기는 attach.js. 준비된 질문은 번역과 답이 정해져 있어 AI와 로그인 없이 됨. 직접 쓴 글만 AI(api/inquiry.js)가 한국어로 바꾸고 답함
 // 글은 {k: 한국어 문장, v: 바뀌는 값}으로 두고 한국어(ko)와 화면 언어(tr)로 각각 적음. 값: 숫자, {w: 낱말}, {m: 만원}
 const inqKo=({k,v=[]})=>k.replace(/\{(\d)\}/g,(_,i)=>v[i].m!==undefined?v[i].m+'만원':v[i].w??v[i]);
 const inqTr=({k,v=[]})=>v.reduce((s,x,i)=>s.replaceAll(`{${i}}`,()=>x.m!==undefined?won(x.m):x.w!==undefined?lang==='ko'?x.w:tr(x.w).toLowerCase():x),tr(k));
@@ -79,7 +79,8 @@ function askHost(o){
   picks.setAttribute('role','group');picks.setAttribute('aria-label',tr('물어볼 만한 질문'));
   ta.rows=1;ta.maxLength=300;ta.autocomplete='off';ta.enterKeyHint='send';ta.setAttribute('aria-label',tr('집주인에게 보낼 글'));
   tab.type='button';tab.tabIndex=-1;msg.setAttribute('role','status');prev.setAttribute('aria-live','polite');
-  box.append(ta,gh,go);form.append(prev,box,msg);
+  const pin=pinBar(()=>paint(),s=>tell(s),()=>ta.focus());
+  box.append(pin.plus,ta,gh,go);form.append(pin.menu,pin.tray,prev,box,msg);
   inq.replaceChildren(top,card,log,picks,form);
   // draft: 지금 적은 글의 한국어 {text, ko, id, check}. 없으면 먼저 한국어로 바꿔야 보낼 수 있음
   let draft=null,busy=false,hush=false;
@@ -87,15 +88,15 @@ function askHost(o){
   const mine=()=>{const s=ta.value.trim();if(!s)return null;const q=known(s);return q?{text:s,ko:q[1],id:q[2]}:lang==='ko'?{text:s,ko:s}:draft?.text===s?draft:null};
   const tell=(text,login)=>{msg.replaceChildren();if(!text)return;msg.append(el('span','',text));if(login){const b=el('button','',tr('로그인하기'));b.type='button';b.onclick=()=>{inq.close();askLogin('')};msg.append(b)}};
   function paint(){
-    const s=ta.value.trim(),d=mine(),tip=suggest(o)[0];
-    gh.hidden=!!ta.value||!tip||hush||busy;
+    const s=ta.value.trim(),d=mine(),tip=suggest(o)[0],F=pin.files().length;pin.lock(busy);
+    gh.hidden=!!ta.value||!tip||hush||busy||F>0;
     // 회색 글씨가 보일 때는 그 줄 수에 맞춰 칸이 늘어남(inquiry.css의 .box0)
     ta.style.height='auto';ta.style.height=gh.hidden?Math.min(ta.scrollHeight,120)+'px':'';
     if(!gh.hidden){gh.replaceChildren(el('span','',tip[0]),' ',tab);tab.textContent=coarse.matches?tr('눌러서 넣기'):'Tab';tab.setAttribute('aria-label',tr`추천 질문 넣기: ${tip[0]}`)}
-    ta.placeholder=gh.hidden&&!ta.value?tr('궁금한 것을 적어 주세요'):'';
+    ta.placeholder=gh.hidden&&!ta.value?tr(F?'함께 보낼 말 (안 적어도 돼요)':'궁금한 것을 적어 주세요'):'';
     prev.hidden=lang==='ko'||!d;prev.replaceChildren();
     if(!prev.hidden){const k=el('span','',d.ko);k.lang='ko';prev.append(el('b','',tr('한국어로 이렇게 보내요')),k);if(d.check)prev.append(el('em','',tr('금액이 맞는지 확인해 주세요.')))}
-    go.textContent=s&&!d?tr('한국어로 바꾸기'):tr('보내기');go.disabled=busy||!s;ta.readOnly=busy;
+    go.textContent=s&&!d?tr('한국어로 바꾸기'):tr('보내기');go.disabled=busy||pin.wait()||!s&&!F;ta.readOnly=busy;
     // 첫 질문은 회색 글씨로 보이므로 단추에는 그다음 세 개
     picks.replaceChildren(...(busy?[]:suggest(o).slice(hush?0:1,hush?3:4)).map(q=>{const b=el('button','',q[0]);b.type='button';b.onclick=()=>fill(q[0]);return b}));
   }
@@ -104,6 +105,7 @@ function askHost(o){
     list.replaceChildren(...talk().flatMap(m=>{
       const b=el('div','m0 '+m.by),t=myOf(m),k=koOf(m);b.append(el('small','sr0',tr(m.by==='me'?'나':'예시 집주인')));
       const p=el('p','',t);b.append(p);if(t===k)p.lang='ko';
+      if(m.files){p.replaceWith(sentRow(m));return[b,dealCard(o,m,()=>{paint();bubbles()})]} // 내가 넣은 파일
       if(lang!=='ko'){if(t!==k){const x=el('p','orig',k);x.lang='ko';b.append(x)}else if(!/^[\x00-\x7f]*$/.test(k))b.append(el('small','',tr('번역하지 못해 한국어 원문만 보여 드려요.')))}
       return ASKS[m.of]?.doc?[b,dealCard(o,m,()=>{paint();bubbles()})]:b; // 계약서를 보낸 말 아래에 사진과 확인 결과
     }));
@@ -114,9 +116,15 @@ function askHost(o){
   const why=s=>tr({401:'로그인이 끊겼어요. 다시 로그인해 주세요.',429:'지금 질문이 많아요. 1분 뒤에 다시 해 주세요.'}[s]||'지금은 AI를 쓸 수 없어요. 위의 추천 질문은 바로 보낼 수 있어요.');
   // AI를 부름. 실패하면 {bad: 상태 번호}
   const call=async body=>{try{const r=await askAI('api/inquiry',body,22000);return r.ok?await r.json():{bad:r.status}}catch{return{bad:1}}};
+  // 넣어 둔 파일을 대화에 올림. 내용은 메모리에만 두고 대화에는 이름만 적음
+  const putFiles=()=>{const F=pin.take();if(!F.length)return;const fid=Date.now()+'-'+sentFiles.size;sentFiles.set(fid,F);say({by:'me',fid,files:F.map(({name,pdf})=>({name,pdf})),...T('파일을 보냈어요.')})};
   async function send(){
-    const s=ta.value.trim();if(!s||busy)return;
+    const s=ta.value.trim();if(busy||pin.wait()||!s&&!pin.files().length)return;
     const d=mine(),id=++inqRun,gone=()=>id!==inqRun||inqHome!==o;
+    if(!s){ // 파일만 보냄
+      busy=true;tell('');putFiles();paint();bubbles(true);await new Promise(r=>setTimeout(r,700));say({by:'host',...T('파일을 받았어요. 확인해 보고 알려 드릴게요.')});
+      if(gone())return;busy=hush=false;paint();bubbles();return ta.focus();
+    }
     if(!d?.id&&!signedIn())return tell(tr('직접 쓴 글은 로그인하면 보낼 수 있어요. 추천 질문은 로그인하지 않아도 돼요.'),true);
     tell('');
     if(!d){ // 먼저 한국어로 바꿔 보여 주고, 확인한 뒤 다시 눌러야 보냄
@@ -126,14 +134,14 @@ function askHost(o){
     const before=talk().slice(-12).map(m=>({by:m.by==='me'?'student':'landlord',text:koOf(m)}));
     busy=true;
     if(d.id){
-      say({by:'me',id:d.id,...ASKS[d.id].q(o)});ta.value='';paint();bubbles(true);
+      putFiles();say({by:'me',id:d.id,...ASKS[d.id].q(o)});ta.value='';paint();bubbles(true);
       await new Promise(r=>setTimeout(r,700));
       say({by:'host',of:d.id,...ASKS[d.id].a(o)}); // 창을 닫아도 답은 남김
     }else{
       tell(tr('답장을 기다리는 중이에요…'));paint();
       const r=await call({home:inqFacts(o),log:before,text:d.ko,to:lang});
       if(r.bad){if(gone())return;busy=false;tell(why(r.bad),r.bad===401);return paint()} // 적은 글은 칸에 그대로 둠
-      say({by:'me',ko:d.ko,t:d.text,l:lang});
+      putFiles();say({by:'me',ko:d.ko,t:d.text,l:lang});
       say(r.reply?{by:'host',ko:r.reply,t:r.out,l:lang,next:r.next?{ko:r.next,t:r.nextOut,l:lang}:undefined}:{by:'host',...T('확인해 보고 알려 드릴게요.')});
       if(!gone()){ta.value='';draft=null}
     }
@@ -151,6 +159,12 @@ function askHost(o){
     else if(e.key==='Escape'&&!gh.hidden){e.preventDefault();e.stopPropagation();hush=true;paint()}
     else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
   };
+  // 붙여넣기와 끌어다 놓기로도 넣음. 메뉴는 밖을 누르거나 Esc로 닫음
+  ta.onpaste=e=>{const F=[...e.clipboardData.files];if(F.length){e.preventDefault();pin.add(F)}};
+  inq.ondragover=e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()};
+  inq.ondrop=e=>{if(e.dataTransfer.files.length){e.preventDefault();pin.add([...e.dataTransfer.files])}};
+  inq.onpointerdown=e=>{if(!pin.menu.contains(e.target)&&!pin.plus.contains(e.target))pin.show(false)};
+  form.onkeydown=e=>{if(e.key==='Escape'&&!pin.menu.hidden){e.preventDefault();e.stopPropagation();pin.show(false);pin.plus.focus()}};
   if(!inq.open)inq.showModal();
   paint();bubbles();ta.focus(); // 추천 단추를 먼저 그려야 대화가 맨 아래까지 내려감
 }

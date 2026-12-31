@@ -1,7 +1,8 @@
 // 계약서 확인. 예시 집주인이 대화(inquiry.js)로 보낸 예시 계약서 사진을 번역하고, 매물 정보나 집주인의 말과 다른 점을 짚어 줌
 // 로그인한 사람은 AI(api/contract.js)가 사진을 읽고, 아니면 준비한 예시 결과를 보여 줌. 금액과 기간은 AI가 아니라 여기서 비교함
 // 한국어가 아닌 화면에서는 계약서 전체를 번역한 이미지를 먼저 보여 줌. 맨 아래에 상담받을 곳을 안내함
-// 계약이 안전한지는 판단하지 않음. 직접 찍은 사진은 개인정보 때문에 아직 받지 않음
+// 학생이 직접 넣은 계약서(attach.js, m.files)도 같은 방법으로 확인함. 이때는 예시 결과를 보여 주지 않고 AI가 읽은 것만 보여 줌
+// 계약이 안전한지는 판단하지 않음
 const DAY=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 // 이 매물의 예시 계약서. 확인할 것이 하나는 있게 일부러 매물이나 집주인의 말과 다르게 적음. 단위는 만원
 function paper(o){
@@ -47,7 +48,7 @@ function paperShot(o){
 // 번역한 계약서 이미지. 휴대폰에서도 읽히게 원본보다 좁고 글씨를 크게 그림. 참고용이라는 말을 이미지 안에 넣음 → {src,w,h,text}
 const outs={};
 function outShot(o,m){
-  const P=paper(o),ai=m.check?.ai,R=ai||P,key=[o.id,lang,JSON.stringify(ai||0)].join();
+  const P=paper(o),ai=m.check?.ai,R=ai||P,key=[o.id,lang,!!m.files,JSON.stringify(ai||0)].join();
   if(outs[key])return outs[key];
   const money=v=>v===null?tr('못 읽었어요'):v?'₩'+(v*1e4).toLocaleString('en'):tr('없음'),per=v=>v?tr`매달 ${money(v)}`:money(v),say=t=>t.out||t.ko;
   const when=R.from&&R.to?`${R.from} ~ ${R.to}`+(R.months?` (${tr`${R.months}개월`})`:''):tr('못 읽었어요');
@@ -70,7 +71,7 @@ function outShot(o,m){
     return Math.ceil(y+28);
   };
   const h=draw(false);c.width=W;c.height=h;g.fillStyle='#fdfcf8';g.fillRect(0,0,W,h);
-  g.save();g.translate(W/2,h/2+40);g.rotate(-.5);g.textAlign='center';g.fillStyle='#c0392b14';F(150,1);g.fillText(tr('예시'),0,50);g.restore();draw(true);
+  if(!m.files){g.save();g.translate(W/2,h/2+40);g.rotate(-.5);g.textAlign='center';g.fillStyle='#c0392b14';F(150,1);g.fillText(tr('예시'),0,50);g.restore()}draw(true);
   return outs[key]={src:c.toDataURL('image/png'),w:W,h,text:[note,tr('임대차 계약서'),...rows.map(r=>r.join(': ')),tr('특약 사항'),...terms,...rest].join('\n')};
 }
 // 상담받을 곳. 공식 안내에서 확인한 내용(2026-12-31). [이름, 전화, 설명, 공식 안내]
@@ -101,40 +102,49 @@ function compare(o,m){
     return{...base,topic:t.topic,said,kind:!said?unsaid:(ai?t.agrees:t.topic==='back')?'same':'diff'};
   });
   const open=t=>['diff','ask','new'].includes(t.kind),has=k=>P.terms.some(t=>t.topic===k);
-  const ask=[...rows[2].kind==='diff'&&R.fee===P.fee?['dFee']:[],...terms.filter(t=>open(t)&&has(t.topic)).map(t=>TOPIC[t.topic][1]).filter(Boolean)];
+  const ask=m.files?[]:[...rows[2].kind==='diff'&&R.fee===P.fee?['dFee']:[],...terms.filter(t=>open(t)&&has(t.topic)).map(t=>TOPIC[t.topic][1]).filter(Boolean)];
   return{rows,terms,open,ask,count:rows.filter(r=>r.kind!=='same').length+terms.filter(open).length};
 }
 // 확인한 계약서가 있으면 이어서 물어볼 질문의 이름(inquiry.js의 suggest가 씀)
 const dealAsks=o=>{const m=(talks[o.id]||[]).find(m=>ASKS[m.of]?.doc&&m.check);return m?compare(o,m).ask:[]};
 
 const pic=el('dialog');pic.id='pic0';document.body.append(pic);pic.onclick=()=>pic.close();
-function showPic(src,alt=tr('예시 계약서')){const i=el('img'),b=el('button','shut','×');i.src=src;i.alt=alt;b.type='button';b.setAttribute('aria-label',tr('닫기'));pic.replaceChildren(b,i);pic.setAttribute('aria-label',tr('예시 계약서'));pic.showModal()}
+function showPic(src,alt=tr('예시 계약서'),name=tr('예시 계약서')){const i=el('img'),b=el('button','shut','×');i.src=src;i.alt=alt;b.type='button';b.setAttribute('aria-label',tr('닫기'));pic.replaceChildren(b,i);pic.setAttribute('aria-label',name);pic.showModal()}
 const dealBusy=new WeakSet(); // 지금 읽는 중인 계약서
 // 집주인이 보낸 사진과 확인 단추, 확인한 결과. again: 대화를 다시 그림
 function dealCard(o,m,again){
-  const box=el('div','deal0'),src=paperShot(o),shot=el('button','shot0'),img=el('img');
-  img.src=src;img.alt=tr('예시 계약서');img.width=900;img.height=1180;shot.type='button';shot.setAttribute('aria-label',tr('예시 계약서 크게 보기'));shot.append(img,el('span','',tr('크게 보기')));shot.onclick=()=>showPic(src);box.append(shot);
-  const wait=dealBusy.has(m),go=el('button','read0',wait?tr('계약서를 읽는 중이에요…'):m.check?tr('다시 확인하기'):tr('계약서 확인하기'));go.type='button';go.disabled=wait;
+  const own=!!m.files,F=own?sentFiles.get(m.fid)?.map(f=>f.src):[paperShot(o)],at=(talks[o.id]||[]).indexOf(m),box=el('div','deal0');box.dataset.at=at;
+  if(!own){const src=F[0],shot=el('button','shot0'),img=el('img');img.src=src;img.alt=tr('예시 계약서');img.width=900;img.height=1180;shot.type='button';shot.setAttribute('aria-label',tr('예시 계약서 크게 보기'));shot.append(img,el('span','',tr('크게 보기')));shot.onclick=()=>showPic(src);box.append(shot)}
+  const wait=dealBusy.has(m),go=el('button','read0',wait?tr('계약서를 읽는 중이에요…'):m.check?tr('다시 확인하기'):tr(own?'계약서 번역하고 확인하기':'계약서 확인하기'));go.type='button';go.disabled=wait;
   go.onclick=async()=>{
-    if(!signedIn())m.check={};
+    if(!signedIn()&&!own)m.check={};
     else{
       dealBusy.add(m);again();
       const said=(talks[o.id]||[]).filter(x=>x.by==='host'&&x!==m).slice(-20).map(koOf),l=lang;let c;
-      try{const r=await askAI('api/contract',{photo:src,said,to:l},35000);c=r.ok?{ai:await r.json(),l}:{bad:r.status}}catch{c={bad:1}}
+      try{const r=await askAI('api/contract',{files:F,said,to:l},own?58000:35000);c=r.ok?{ai:await r.json(),l}:{bad:r.status}}catch{c={bad:1}}
       dealBusy.delete(m);if(!talks[o.id]?.includes(m))return;m.check=c;
     }
-    keepTalks();if(inqHome===o){again();const r=inq.querySelector('.deal0 .res0'),g=inq.querySelector('.log0');if(r)g.scrollTop+=r.getBoundingClientRect().top-g.getBoundingClientRect().top} // scrollIntoView는 창 전체를 밀어 제목이 사라져서 대화 칸만 움직임
+    keepTalks();if(inqHome===o){again();const r=inq.querySelector(`.deal0[data-at="${at}"] .res0`),g=inq.querySelector('.log0');if(r)g.scrollTop+=r.getBoundingClientRect().top-g.getBoundingClientRect().top} // scrollIntoView는 창 전체를 밀어 제목이 사라져서 대화 칸만 움직임
   };
-  if(!m.check||m.check.bad||m.check.l&&m.check.l!==lang||wait||!m.check.ai&&signedIn())box.append(go);
+  if(own){
+    const done=m.check?.ai,note=s=>box.append(el('p','sub0',s));
+    if(!done||m.check.l!==lang||wait){
+      if(!F)note(tr('새로고침해서 파일 내용이 지워졌어요. 확인하려면 다시 넣어 주세요.'));
+      else if(!signedIn()&&!wait){const b=el('button','read0',tr('로그인하기'));b.type='button';b.onclick=()=>{inq.close();askLogin('')};box.append(b);note(tr('계약서 확인은 로그인해야 쓸 수 있어요. 로그인한 뒤 파일을 다시 넣어 주세요.'))}
+      else{box.append(go);note(m.check?.bad?tr({401:'로그인이 끊겼어요. 다시 로그인해 주세요.',422:'계약서 내용을 찾지 못했어요. 글자가 잘 보이는 계약서를 넣어 주세요.',429:'지금 질문이 많아요. 1분 뒤에 다시 해 주세요.'}[m.check.bad]||'지금은 AI가 파일을 읽을 수 없어요. 잠시 뒤 다시 해 주세요.'):tr('계약서라면 누르세요. 파일을 Google Gemini에 보내 읽고, 우리 서버에는 저장하지 않아요.'))}
+    }
+    if(!done)return box;
+  }else if(!m.check||m.check.bad||m.check.l&&m.check.l!==lang||wait||!m.check.ai&&signedIn())box.append(go);
   if(!m.check){box.append(el('p','sub0',signedIn()?tr('누르면 이 예시 사진을 Google Gemini에 보내 읽어요.'):tr('로그인하면 AI가 사진을 직접 읽어요. 지금은 준비한 예시 결과를 보여 드려요.')));return box}
   const C=compare(o,m),res=el('div','res0'),ai=!!m.check.ai,NAME={rent:'월세',dep:'보증금',fee:'관리비',months:'계약 기간'},TAG={diff:'달라요',ask:'확인 필요',new:'새로 나왔어요',same:'같아요',none:'못 읽었어요'};
   const amount=(k,v)=>k==='months'?tr`${v}개월`:v?won(v):tr('없음');
   // 전체 번역을 먼저 보여 줌. 한국어 화면은 원본이 한국어라 필요 없음. AI가 다른 언어로 번역한 결과면 다시 확인할 때까지 뺌
   if(lang!=='ko'&&(!ai||m.check.l===lang)){const t=outShot(o,m),b=el('button','out0'),i=el('img');i.src=t.src;i.width=t.w;i.height=t.h;i.alt=t.text;b.type='button';b.append(i,el('span','',tr('크게 보기')));b.onclick=()=>showPic(t.src,t.text);res.append(foldCard(m,'copy0',tr('번역한 계약서'),b))}
+  if(m.check.ai?.cut)res.append(el('p','sub0',tr('내용이 길어 일부가 빠졌어요. 한국어 원문을 꼭 확인하세요.')));
   const chk=foldCard(m,'chk0',C.count?tr`확인할 것 ${C.count}개`:tr('다른 점을 찾지 못했어요'));res.append(chk);
-  chk.append(el('p','sub0',ai?tr('AI가 사진을 읽은 결과예요. 틀릴 수 있어요.'):m.check.bad?tr('지금은 AI가 사진을 읽을 수 없어 준비한 예시 결과를 보여 드려요.'):tr('AI가 읽은 것이 아니라 준비한 예시 결과예요.')));
+  chk.append(el('p','sub0',ai?tr(own?'AI가 파일을 읽은 결과예요. 틀릴 수 있어요.':'AI가 사진을 읽은 결과예요. 틀릴 수 있어요.'):m.check.bad?tr('지금은 AI가 사진을 읽을 수 없어 준비한 예시 결과를 보여 드려요.'):tr('AI가 읽은 것이 아니라 준비한 예시 결과예요.')));
   const item=(kind,name,...lines)=>{const d=el('div','it0 '+kind),h=el('b','',name);if(TAG[kind])h.append(' ',el('i','',tr(TAG[kind])));d.append(h,...lines);return d};
-  const row=r=>item(r.kind,tr(NAME[r.k]),r.kind==='none'?el('span','',tr('사진에서 읽지 못했어요. 직접 확인해 주세요.')):el('span','',r.kind==='same'?amount(r.k,r.here):tr`계약서 ${amount(r.k,r.here)} · 매물 ${amount(r.k,r.home)}`));
+  const row=r=>item(r.kind,tr(NAME[r.k]),r.kind==='none'?el('span','',tr(own?'파일에서 읽지 못했어요. 직접 확인해 주세요.':'사진에서 읽지 못했어요. 직접 확인해 주세요.')):el('span','',r.kind==='same'?amount(r.k,r.here):tr`계약서 ${amount(r.k,r.here)} · 매물 ${amount(r.k,r.home)}`));
   const term=t=>{
     const L=[];if(t.text!==t.ko){const k=el('span','orig0',t.ko);k.lang='ko';L.push(k)}else if(lang!=='ko')L.push(el('span','orig0',tr('번역하지 못해 한국어 원문만 보여 드려요.')));
     if(t.kind==='diff')L.push(el('span','said0',tr`집주인이 한 말: ${myOf(t.said)}`));
