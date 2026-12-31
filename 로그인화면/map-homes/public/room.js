@@ -153,14 +153,56 @@ const ROWS=[
   ['가까운 외국인 친화병원',/병원|의원|의사|진료|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/,o=>clinics(o).slice(0,1).map(h=>`${h.name} (${deptOf(h)}), ${tr`직선 ${far1(gap(o,h.y,h.x))}`}`).join('')],
   ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (40㎡ 이하, 최근 1년 ${r[2]}건)`:''}]
 ];
-// 방 구조 그림: 사진 대신 옵션에 맞춰 그림
+// 예시 데이터 재생성 시 다른 집에 진월동 이미지가 붙지 않도록 조건 확인
 function plan(o){
-  const two=o.rooms===2,three=o.rooms>2,r=(x,y,w,h,f,t='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${f}" stroke="#9aa7b0"/>${t?`<text x="${x+w/2}" y="${y+h/2+4}" text-anchor="middle">${t}</text>`:''}`,h=k=>o.has.includes(k);
-  return `<svg class="plan" viewBox="0 0 284 132" role="img" aria-label="${tr('방 구조 예시 그림')}"><rect x="2" y="2" width="280" height="128" rx="4" fill="#fbf7ef" stroke="#536471" stroke-width="3"/>`
-    +r(6,6,62,54,'#dcebf3',tr('욕실'))+r(6,72,62,54,'#efe6d6',tr('주방'))+((h('kitchen')||two)&&!three?'<path d="M76 66v14M76 106v22" stroke="#536471" stroke-width="3"/>':'')+(three?`<path d="M178 4v42M178 86v42M76 66h80M178 66h104" fill="none" stroke="#536471" stroke-width="3"/><text x="127" y="102" text-anchor="middle">${tr('거실')}</text>`:'')+(two?'<path d="M178 4v84" stroke="#536471" stroke-width="3"/>':'')
-    +(h('bed')?r(206,8,68,46,'#cfe0ff',tr('침대')):'')+(h('desk')?r(206,96,68,28,'#e4d3b8',tr('책상')):'')+(h('closet')?r(84,8,58,24,'#e9e1d2',tr('옷장')):'')
-    +(h('loft')?`<rect x="84" y="42" width="${two?86:112}" height="42" rx="3" fill="none" stroke="#1d4ed8" stroke-dasharray="5 4"/><text x="${two?127:140}" y="67" text-anchor="middle">${tr('복층')}</text>`:'')+'<path d="M84 129h30" stroke="#fbf7ef" stroke-width="5"/></svg>';
+  if(o.id===49 && o.code==='1227070500' && o.area===23.9 && o.rooms===1 &&
+    ['kitchen','bed','desk','closet','aircon','washer','fridge'].every(k=>o.has.includes(k))){
+    const src='data/plan-49.png';
+    return `<a href="${src}" target="_blank" rel="noopener"><img class="plan" style="height:auto" src="${src}" alt="${tr('방 구조 예시 그림')} · AI · 23.9㎡"></a>`;
+  }
+  const has=k=>o.has.includes(k);
+  const photo=['bed','desk','closet','aircon'].reduce((a,k)=>a*2+Number(has(k)),0);
+  const caption=lang==='vi'?'AI · Hình minh họa':lang==='en'?'AI preview':'AI 생성 예상 이미지';
+  const type=formOf(o), area=lang==='ko'?((o.area/3.3058).toFixed(1)+'평 '+type+'룸'):type+' R';
+  return `<button type="button" class="plan room-preview" aria-label="${tr('방 구조 예시 그림')} · ${caption}" style="border:0;padding:0;cursor:zoom-in;background:#faf7f1;overflow:hidden;border-radius:8px">
+    <span style="display:flex;align-items:center;position:relative;width:100%;color:#27241f">
+    <span style="width:34%;display:block;container-type:inline-size;text-align:center">
+      <span style="display:block;font:bold 10cqw/1.35 sans-serif">${area}</span>
+      <span style="display:block;font:bold 8cqw/1.5 sans-serif;margin-bottom:4%">${o.area}㎡${has('loft')?' · '+tr('복층'):''}</span>
+      ${furnishedPlan(o,has,photo)}
+    </span>
+    <img src="data/rooms/${photo}.jpg" style="width:66%;height:auto;display:block" alt="${caption}">
+    <span style="position:absolute;right:2%;bottom:3%;font:500 clamp(10px,1.2vw,15px) sans-serif;color:white;background:#201e1bbf;padding:4px 8px;border-radius:20px">${caption}</span>
+    </span></button>`;
 }
+
+// 실측 도면이 없는 예시 매물. 위쪽 침실과 아래쪽 현관 구역을 옵션에 맞게 조합한다.
+function furnishedPlan(o,has,photo){
+  const lower=o.rooms===3 ? (o.bath===2?15:14)
+    : o.rooms===2 ? (has('kitchen')?13:12)
+    : 8+2*Number(has('loft'))+Number(has('kitchen'));
+  const open=o.rooms===1&&!has('kitchen');
+  const topHeight=o.rooms>1?46:Math.round(52+Math.min(o.area,35)/5);
+  const tile=(index,height,crop)=>`<span style="display:block;overflow:hidden;height:${height}%"><img src="data/plans/${index}.jpg" alt="" style="display:block;width:100%;height:${crop?107:100}%;object-fit:fill;max-height:none"></span>`;
+  return `<span style="position:relative;display:block;width:84%;aspect-ratio:1/1.83;margin:auto">
+    ${tile(photo>>1,topHeight,open)}${tile(lower,100-topHeight,false)}
+    <span style="position:absolute;left:26%;width:48%;height:19%;bottom:${100-topHeight}%;clip-path:polygon(0 0,100% 0,50% 100%);background:linear-gradient(transparent,#287bf4a8)"></span>
+    <span style="position:absolute;left:50%;top:${topHeight}%;transform:translate(-50%,-50%);width:6%;aspect-ratio:1;border-radius:50%;background:#176dea"></span>
+  </span>`;
+}
+
+document.addEventListener('click',event=>{
+  const button=event.target.closest('.room-preview');
+  if(!button) return;
+  const modal=document.createElement('dialog');
+  modal.style.cssText='width:min(94vw,130vh,960px);max-width:96vw;padding:0;border:none;border-radius:12px;background:#faf7f1;cursor:zoom-out';
+  modal.setAttribute('aria-label',button.getAttribute('aria-label'));
+  modal.append(button.firstElementChild.cloneNode(true));
+  modal.addEventListener('click',()=>modal.close());
+  modal.addEventListener('close',()=>modal.remove(),{once:true});
+  document.body.append(modal);
+  modal.showModal();
+});
 const CHECK=Object.keys(YES).filter(k=>YES[k][1]==='유학생'),GOODS=Object.keys(YES).filter(k=>['가구·가전','건물'].includes(YES[k][1])&&!['full','sunny','heat','nobase'].includes(k));
 // 해당하는 것만 적음. 해당하지 않는 것을 흐리게 적어 두면 되는 것으로 헷갈림
 const tags=(n,L,o)=>(L=L.filter(k=>yes(k,o))).length?`<h3>${tr(n)}</h3><p class="goods">${L.map(k=>`<span>${tr(YES[k][0])}</span>`).join('')}</p>`:'';
