@@ -1,4 +1,4 @@
-// 편의시설과 나라별 외국인 수 자료를 만듦: node make-places.js → public/data/shop.js(공원, 헬스장, 도서관, 스터디카페만 바꿈), public/data/nation.js
+// 편의시설과 나라별 외국인 수 자료를 만듦: node make-places.js → public/data/shop.js(공원, 헬스장, 도서관, 스터디카페만 바꿈), public/data/nation.js, public/data/office.js
 const fs=require('fs'),dir=__dirname+'/../data/',out=__dirname+'/public/data/',win={};
 const read=f=>{const[h,...L]=fs.readFileSync(dir+f,'utf8').replace(/^\ufeff/,'').trim().split(/\r?\n/).map(l=>[...l.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)].map(m=>m[1].replace(/^"|"$/g,'').replace(/""/g,'"')));return L.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))};
 for(const f of ['shop','dong'])new Function('window',fs.readFileSync(`${out}${f}.js`,'utf8'))(win);
@@ -26,4 +26,10 @@ fs.writeFileSync(out+'nation.js',`// 나라별 등록외국인 수. 유학생만
 // dong: 광산구 행정동(2026-07-22, https://www.data.go.kr/data/15050551/fileData.do), 10명 이상인 동만. 다른 구는 동별 국적 자료가 공개되지 않음
 // gu: 구 전체(법무부, 2026-09-30, https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do)
 window.NATION={\n${Object.entries(N).map(([k,v])=>`${k}:${JSON.stringify(v)}`).join(',\n')}\n};\n`);
+// 구청·행정복지센터와 외국인 지원기관
+const office=read('공공기관_20261231.csv').map(r=>({kind:r['종류']==='외국인 지원기관'?'help':'office',name:r['이름'],y:+r['위도'],x:+r['경도'],addr:'광주 '+r['주소'],tel:r['전화번호'],...(r['하는 일']&&{note:r['하는 일']}),...(r['홈페이지']&&{site:r['홈페이지']})}));
+const pick=k=>office.filter(o=>o.kind===k).map(({kind,...o})=>'  '+JSON.stringify(o)).join(',\n');
+fs.writeFileSync(out+'office.js',`// 구청·행정복지센터(office)와 외국인 지원기관(help). make-places.js가 data/공공기관_20261231.csv로 만듦
+// 주소와 전화: 광주시 주민센터 현황(2025-07-29, https://www.data.go.kr/data/3082663/fileData.do), 광주시·광산구 공공데이터, 법무부. 위치: © OpenStreetMap 기여자(ODbL), 일부는 주소를 보고 직접 표시
+window.OFFICE={\noffice:[\n${pick('office')}\n],\nhelp:[\n${pick('help')}\n]};\n`);
 console.log(Object.entries(win.SHOP).map(([k,L])=>`${k} ${L.length}`).join(', '));
