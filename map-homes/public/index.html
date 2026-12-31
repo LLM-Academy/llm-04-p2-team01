@@ -324,6 +324,10 @@ aside{border:0}
 </style>
 <link rel="stylesheet" href="chat.css">
 <link rel="stylesheet" href="search.css">
+<link rel="stylesheet" href="alert.css">
+<link rel="stylesheet" href="fav.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="welcome.css">
 <link rel="stylesheet" href="privacy.css">
 <link rel="stylesheet" href="inquiry.css">
@@ -340,6 +344,7 @@ aside{border:0}
 <div id="mine"></div><div class="lead" id="bypost"></div><div class="lead" id="recent"></div>
 </section>
 <section class="page" id="me" aria-label="프로필" hidden></section>
+<section class="page" id="watch" aria-label="매물" hidden></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
 <div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
 <div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div><small>원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있어요. 여러 개 고를 수 있어요.</small></div>
@@ -405,6 +410,8 @@ const tr=(s,...v)=>{const k=typeof s==='string'?s:s.reduce((a,x,i)=>a+(i?`{${i-1
 if(!window.TEXT)lang='ko';
 document.documentElement.lang=lang;
 document.title=tr('광주 유학생 동네 추천');
+// 홈 화면에 추가할 때의 이름도 화면 언어로
+if(lang==='en'||lang==='vi')$('link[rel=manifest]').href=`manifest.${lang}.webmanifest`;
 if(lang!=='ko'){
   const W=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   while(W.nextNode()){const n=W.currentNode,k=n.data.trim();if(k&&!n.parentElement.closest('script,[data-ko]'))n.data=n.data.replace(k,()=>tr(k))}
@@ -486,7 +493,7 @@ function cluster(L,at,used,T,W,H){
 const namesOf=c=>c.F.slice(0,3).map(f=>f.properties.name).join(', ')+(c.F[3]?' …':''),cntText=c=>tr`${namesOf(c)} 매물 ${c.n}개`;
 const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
 // 커뮤니티 후기에서 온 매물(visit). 지금 조건에 맞지 않아도 보여 줌
-let visit=null;
+let visit=null,visitFrom='community'; // visitFrom: 보고 돌아갈 화면(community, alerts, homes)
 // 지금 검색 결과. diff: 조건에 맞지 않는데 대안이나 바꾼 매물로 보여 준 것과 그 다른 점(조건에 맞지 않아도 열 수 있음)
 let picks={};
 // 지도에 무엇을 보여 줄지. result: 검색 결과를 보고 있었는지(첫 화면으로 가면 아님), solo: 추천 매물이 아닌데 열어 둔 매물 번호
@@ -495,21 +502,21 @@ let picks={};
 let result=false,solo=null,alone=null;
 const showing=()=>result&&!!window.sought,few=()=>!!alone||showing(),tops=()=>solo&&open===solo?[opened()].filter(Boolean):alone?HOMES.filter(o=>o.n===alone&&!barred(o)):(picks.L||[]).slice(0,FEW),isBare=()=>onMap()&&!few()&&!open&&!view.where?.();
 const opened=()=>open&&(open===visit?HOMES.filter(o=>!barred(o)):[...rents(),...picks.diff?.keys()||[]]).find(o=>o.n===open);
-function openHome(id){
+function openHome(id,from='community'){
   const o=(window.HOMES||[]).find(o=>o.id===id);if(!o||barred(o))return;
   asked=true;if(location.hash!=='#list'){history.pushState(null,'','#list');route()}
-  visit=o.n;show(o);
+  visit=o.n;visitFrom=from;show(o);
 }
 function sheet(){
   const o=opened(),S=$('#sheet');S.hidden=!o;if(!o){open=null;return}
   const box=onMap()&&!small.matches?$('#stage'):$('aside');if(S.parentNode!==box)box.append(S);
-  S.innerHTML=sheetHTML(o);S.scrollTop=0;
+  S.innerHTML=sheetHTML(o);S.scrollTop=0;window.favBox?.(S,o);
   S.lastChild.onclick=()=>show(null);
   const H=S.querySelector('.askhost');if(H)H.onclick=()=>askHost(o); // 중개사가 올린 실제 매물에는 없음
   const R=S.querySelector('[data-post]');if(R)R.onclick=()=>openPost(R.dataset.post);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
-    if(open===visit)b(tr('← 커뮤니티로'),()=>{show(null);location.hash='community'});else b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
+    if(open===visit)b(tr({alerts:'← 알림으로',homes:'← 찜한 매물로'}[visitFrom]||'← 커뮤니티로'),()=>{show(null);location.hash=visitFrom});else b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
   }
 }
 function show(o){
@@ -541,7 +548,7 @@ function cheap(){
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.diff?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
     b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${window.hasReal&&!o.real?`<i class="fake">${tr('예시 매물')}</i> `:''}${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
-    b.onclick=()=>show(o);li.append(b);if(T.best&&!on)window.checkCard?.(li,o,T);return li}));
+    b.onclick=()=>show(o);li.append(b);if(T.best&&!on)window.checkCard?.(li,o,T);window.favMark?.(li,o);return li}));
   if(!L.length&&!all.length&&on)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
   if(!onMap()&&L.length){
@@ -742,6 +749,8 @@ window.showUnread=n=>{
 addEventListener('load',()=>setTimeout(()=>{try{if(!$('#town')&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))town(true)}catch{}},1500));
 // 저장한 글, 좋아요한 글, 내가 쓴 글, 팔로우 목록, 내 프로필(card): 프로필에서 여는 커뮤니티 화면
 const MYLISTS=['saved','liked','mine','follows','card'];
+// 찜한 매물, 매물 알림 설정: 프로필에서 여는 이 사이트의 화면(alert.js의 watchPage)
+const MYROOMS=['homes','homealert'];
 const seeTown=()=>{const h=location.hash.slice(1),s=MYLISTS.includes(h);$('#town')?.contentWindow.showTown?.(s?'saved':h,s?h:'')};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)
 // hidden: 다른 화면에서 챗봇이 글을 찾을 때 숨긴 채로 미리 불러옴
@@ -752,12 +761,12 @@ function town(hidden=false){
   const h=location.hash.slice(1);if(!at&&!hidden)at=h==='alerts'?'#notifications':h==='card'?'#user/me':MYLISTS.includes(h)?'#bookmarks':'';
   const f=document.createElement('iframe');f.id='town';f.onload=seeTown;f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
 }
-// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine·follows·card=프로필에서 여는 목록
+// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine·follows·card·homes·homealert=프로필에서 여는 목록
 // list, map은 주소로 처음 열면 검색 첫 화면부터. 새로 고치면 검색을 비움(결과에서는 첫 화면으로, 다른 화면은 그 화면 그대로)
 let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 // 지금 화면에 맞는 메뉴와 제목을 표시
 function dock(){
-  const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
+  const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'||P==='rooms'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
   $('#title').textContent=p[1];door();if($('#town'))$('#town').title=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   // 다른 화면에서 검색을 누르면 보던 결과로, 결과에서 누르면 새 검색으로
@@ -768,12 +777,12 @@ function route(){
   let h=location.hash.slice(1);const L=h==='map'||h==='list';
   if(L&&first&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}else if(L)asked=true;
   first=false;
-  const page=['community','alerts','me'].includes(h)?h:MYLISTS.includes(h)?'saved':h==='map'||h==='list'?'map':'start';
+  const page=['community','alerts','me'].includes(h)?h:MYLISTS.includes(h)?'saved':MYROOMS.includes(h)?'rooms':h==='map'||h==='list'?'map':'start';
   // 첫 화면에서 지도로 가면 지난 검색을 비우고 연 지도(대학교 도보권). 뒤로 가기로 결과에 돌아오면 그 검색을 다시 엶
   if(page==='start'){result=false;solo=alone=null}else if(h==='list'){window.bringSeek?.();result=true}else if(h==='map'&&!result)window.dropSeek?.();
   document.body.dataset.page=page;
   $('#me').hidden=page!=='me';if(page==='me')window.mePage?.();
-  const T=['community','alerts','saved'].includes(page);if(T&&!$('#town'))town();if($('#town'))$('#town').hidden=!T;if(T)seeTown();
+  const T=['community','alerts','saved'].includes(page);if(T&&!$('#town'))town();if($('#town'))$('#town').hidden=!T;if(T)seeTown();window.watchPage?.();
   // 덮여 있는 지도와 목록은 키보드로도 못 가게 함
   ['#bar','aside','#stage'].forEach(q=>$(q).inert=page!=='map');
   $('#bar').open&&$('#bar').close();
@@ -1226,6 +1235,9 @@ route(); // 지도 화면에서 언어를 바꿔 다시 열면 바로 loadMap을
 <script src="inquiry.js"></script>
 <script src="contract.js"></script>
 <script src="attach.js"></script>
+<script src="match.js"></script>
+<script src="fav.js"></script>
+<script src="alert.js"></script>
 <script src="welcome.js" onerror="document.documentElement.className=''"></script>
 </body>
 </html>

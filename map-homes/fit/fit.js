@@ -247,6 +247,48 @@ if (top === self) {
         if (now) localStorage.setItem('gj-mine', now); else for (const k of ['gj-mine', 'gj-mine-read']) localStorage.removeItem(k);
       } catch {}
     };
+    // 알림 > 전체에 사이트의 매물 소식(alert.js의 homeNotices)을 시간순으로 끼워 넣음. 멘션, 메시지 탭은 그대로 둠
+    const HOUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg>';
+    const homeRow = (n, words) => {
+      const row = document.createElement('div'), add = (to, tag, text, cls = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; to.append(e); return e; };
+      row.className = `notice home-notice${n.fresh ? ' fresh' : ''}`;
+      row.innerHTML = `<span class="home-face">${HOUSE}</span><div></div>`;
+      const box = row.lastChild, go = document.createElement('a');
+      add(box, 'b', n.title); box.append(' '); add(box, 'small', ago(n.at));
+      if (n.demo) { box.append(' '); add(box, 'span', words.demo, 'home-demo'); }
+      if (n.fresh) add(box, 'span', t('unread'), 'unseen');
+      go.className = 'go'; go.href = '#notifications'; go.dataset.homeNotice = n.key;
+      n.lines.forEach((s) => add(go, 'span', s)); if (n.ok) add(go, 'span', n.ok, 'home-ok');
+      box.append(go);
+      return row;
+    };
+    const homeNews = () => {
+      if (view !== 'notifications') return;
+      const L = parent.homeNotices?.() || [], words = parent.homeWords?.() || {}, fresh = L.filter((n) => n.fresh).length, box = $('posts');
+      if (fresh) { // 안 읽은 수와 '모두 읽음'에도 더함
+        const c = document.querySelector('[data-count="all"]');
+        c.hidden = false; c.innerHTML = `${countText(findNotices().filter((n) => n.fresh).length + fresh)}<span class="unseen">${t('unread')}</span>`;
+        $('readAll').hidden = noticeTab !== 'all' && $('readAll').hidden;
+      }
+      if (noticeTab !== 'all') return;
+      const rows = [...box.querySelectorAll('.notice')], at = findNotices().map((n) => n.at);
+      if (L.length && status === 'ready' && me) box.querySelector('.empty')?.remove(); // '새 알림이 없습니다'
+      let i = 0;
+      const rest = box.firstChild;
+      for (const n of L) {
+        while (i < rows.length && at[i] >= n.at) i++;
+        box.insertBefore(homeRow(n, words), rows[i] || (rows.length ? null : rest?.isConnected ? rest : null));
+      }
+      if (words.note) { const p = document.createElement('p'); p.className = 'note'; p.setAttribute('role', 'status'); p.textContent = words.note; box.prepend(p); }
+    };
+    document.addEventListener('click', (e) => {
+      const go = e.target.closest?.('[data-home-notice]');
+      if (go) { e.preventDefault(); e.stopImmediatePropagation(); parent.openNotice(go.dataset.homeNotice); return; }
+      if (!e.target.closest?.('#readAll')) return;
+      const others = findNotices().some((n) => n.fresh);
+      parent.readHomes?.();
+      if (!others) e.stopImmediatePropagation(); // 커뮤니티 알림은 읽을 것이 없음
+    }, true);
     // 다시 그릴 때마다 사이트의 메뉴와 '프로필'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
     // 탈퇴한 사람의 글과 댓글(supabase/leave.sql). 서버는 예시 글처럼 쓴 사람을 비우고 이 이름을 적어 둠. 프로필, 팔로우, 메시지로 가는 길이 없음
@@ -261,6 +303,7 @@ if (top === self) {
       draw();
       // 알림에서 쓴 사람이 없는 댓글의 이름은 누를 수 없게 함(app.js는 댓글 번호로 프로필 주소를 만듦)
       for (const a of document.querySelectorAll('.notice a.who')) if (!/^#user\/(me|[0-9a-f-]{36})$/.test(a.getAttribute('href'))) a.replaceWith(...a.childNodes);
+      homeNews();
       keepMine();
       document.body.dataset.view = view;
       document.body.toggleAttribute('data-card', openUser === 'me');

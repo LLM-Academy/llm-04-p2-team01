@@ -6,7 +6,10 @@ if (!skip && !/^[0-9a-zA-Z]{20,64}$/.test(key)) {
   console.error('KAKAO_JS_KEY가 없거나 모양이 다릅니다. Vercel > Settings > Environment Variables에 카카오 JavaScript 키를 넣고 다시 배포하세요.');
   process.exit(1);
 }
-require('fs').writeFileSync(__dirname + '/public/config.js', `window.KAKAO_JS_KEY = "${key}";\n`);
+// 휴대폰 알림의 공개키. 비밀키(PUSH_KEY)가 없으면 빈 값이고, 휴대폰 알림만 화면에서 숨김
+const push = require('./api/_push.js').publicKey();
+if (!push) console.warn('PUSH_KEY가 없거나 모양이 달라 휴대폰 알림 없이 만듭니다.');
+require('fs').writeFileSync(__dirname + '/public/config.js', `window.KAKAO_JS_KEY = "${key}";\nwindow.PUSH_PUBLIC = "${push}";\n`);
 
 // 커뮤니티 화면은 저장소 맨 위 community/ 폴더에 따로 있음. 배포할 때 사이트의 /community/로 복사
 const fs = require('fs'), from = __dirname + '/../community', to = __dirname + '/public/community';
