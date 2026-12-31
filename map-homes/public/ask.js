@@ -52,6 +52,7 @@ async function solve(text){
 }
 // 답을 그림. 결과 위쪽(#picks)에 넣음
 function ansBox(a){
+  if(a.kind==='value')return window.valueBox?.(a)||el('article','ans'); // 집주인·공인중개사의 시세 비교(value.js)
   const B=el('article','ans');B.append(el('h2','',a.q));
   if(a.kind==='place')a.places.forEach(k=>B.append(...placeBox(k,a)));
   else if(a.points.length){const L=el('div','told');L.append(...a.points.map(s=>el('p','',s)));B.append(L)}

@@ -87,6 +87,7 @@ window.postNote=()=>{
 // 첫 화면: 내 글을 반영할지 고르는 칸. '글 고르기'를 누르면 내 글 목록이 펼쳐짐
 let picking=false;
 window.postBox=()=>{
+  if(broker)return window.valueHome?.(); // 이 자리에 내 매물을 보여 줌(value.js)
   const B=$('#bypost'),was=B.contains(document.activeElement)?document.activeElement.id:'',at=B.querySelector('ul')?.scrollTop||0,L=myPosts();B.replaceChildren();if(noUni()||!L.length)return;
   const check=(id,on,go)=>{const w=el('label'),i=el('input');i.type='checkbox';i.id=id;i.checked=on;i.onchange=()=>go(i.checked);w.append(i);return w},top=check('postOn',!postOff,on=>{picking=on;switchPosts(on)});
   top.append(tr('커뮤니티에 쓴 내 글 반영'));B.append(top);

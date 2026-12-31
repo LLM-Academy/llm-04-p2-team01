@@ -214,6 +214,8 @@ if (top === self) {
   // 찜한 매물과 매물 알림(사이트의 my-homes.js). 본인 것만 읽고 쓸 수 있는 표(supabase/push.sql)
   const homes = () => db.from('my_homes');
   window.homes = { list: own(() => ask(homes().select('kind,key,data'))), put: own((rows) => ask(homes().upsert(rows, { onConflict: 'user_id,kind,key' }))), remove: own((kind, key) => ask(homes().delete().eq('kind', kind).eq('key', key))) };
+  // 시세 비교(사이트의 value.js)에 쓰는 내 매물. 다른 사람의 매물은 데이터베이스가 주지 않음
+  window.myListings = own(() => ask(db.from('listings').select('id,town,addr,kind,rent,dep,fee,bills,area,rooms,floor,built,stay,has,y,x').eq('agent_id', me).eq('status', 'open').order('id', { ascending: false })));
   window.seeks = { list: own(() => ask(seeks().select('q,data').order('saved_at', { ascending: false }))), put: own((q, data) => ask(seeks().upsert({ q, data }, { onConflict: 'user_id,q' }))), remove: own((q) => ask(seeks().delete().eq('q', q))) };
   // 찾은 글로 가기: 원래 채팅 칸의 글 버튼을 누른 것과 같게
   window.openTown = (id) => {

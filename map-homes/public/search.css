@@ -184,3 +184,17 @@ body:has(#picks.alone) #cond{display:none}
 #bypost button:disabled{color:var(--dim);cursor:default}
 .bypost{margin:0;color:var(--dim);font-size:14px}
 #cheap .mine{color:var(--link);font-weight:700}
+/* 집주인·공인중개사의 시세 비교(value.js) */
+.value .big{font-size:19px;font-weight:500;line-height:1.5}
+.value .big .low{color:#0b7a4b}.value .big .high{color:#b3151f}
+.value h3{margin:18px 0 4px;font-size:16px;font-weight:800}
+.value .dots{margin:0;padding-left:20px;list-style:disc}
+.value .dots li{display:list-item;padding:3px 0;border:0;font-size:15px;line-height:1.55}
+#bypost>b{flex-basis:100%;margin-top:14px;font-size:14px}
+#bypost .myval{max-height:none;overflow:visible;border-width:0}
+.myval{margin:4px 0 0;padding:0;list-style:none}
+.myval li{display:block;padding:0;border-top:1px solid var(--line)}
+.myval button,#bypost .myval button{display:block;width:100%;padding:12px 0;border:0;background:none;color:var(--text);font-size:15px;font-weight:500;text-align:left;cursor:pointer}
+.myval button:hover b{color:var(--link)}
+.myval button :is(b,span,small){display:block}
+.myval small{margin-top:2px;color:var(--dim);font-size:13px}

@@ -95,6 +95,7 @@ const noUni=()=>!my.uni&&!broker,toMe=()=>{location.hash='me'};
 const needLogin=text=>!signedIn()&&!whereIs(text)&&!TIPS.some(([id,t])=>tr(t)===text&&(id!=='safe'||onResults())); // 치안은 결과 화면에서만 낱말로 읽음(refine)
 // room: 매물을 찾는 말이 분명함(질문인지 다시 보지 않음)
 async function seek(text,room,only=false){ // only: 커뮤니티에 쓴 내 글로만 찾음
+  if(broker&&!only)return window.valueSeek?.(text.trim(),room)||inquire(text.trim(),false); // 집주인과 공인중개사는 방을 찾지 않고 시세를 보거나 물어봄(value.js)
   if(noUni())return toMe();
   text=text.trim();const eg=examples().find(e=>e.text===text);
   if(text&&!eg&&needLogin(text))return askLogin(text); // 예문과 조건 고르기는 AI를 쓰지 않으므로 로그인하지 않아도 됨
@@ -182,7 +183,7 @@ want.onkeydown=e=>{if(tabKey(e))return;if(e.key==='Enter'&&!e.shiftKey&&!e.isCom
 // 컴퓨터는 Tab, 휴대폰은 빈 칸일 때 검색 단추(화살표로 바뀜), 적는 중일 때 흐린 글자를 누르면 채워짐. AI를 부르지 않음
 // [조건, 문장]. 앞에 있는 것부터 권함. 문장은 AI가 없을 때의 낱말 읽기(parse, FEEL)로도 읽혀야 함
 const TIPS=[['safe','치안이 좋은 집'],['conv','편의점이 가까운 집'],['full','풀옵션 방'],['sunny','햇빛이 잘 드는 방'],['quiet','조용한 동네'],['kitchen','분리형 주방이 있는 방'],['mart','마트가 가까운 집'],['move','바로 입주할 수 있는 방'],['bed','침대 있는 방'],['elev','엘리베이터 있는 건물'],['report','전입신고 가능한 집'],['net','인터넷 포함된 방'],['bills','공과금 포함된 방'],['washer','세탁기 있는 방'],['desk','책상 있는 방'],['park','공원이 가까운 집'],['pill','약국이 가까운 집'],['laundry','빨래방이 가까운 집'],['library','도서관이 가까운 집'],['gym','헬스장이 가까운 집'],['study','스터디카페가 가까운 집'],['two','친구랑 둘이 살 수 있는 집'],['pet','반려동물 키울 수 있는 집'],['women','여성 전용 건물']];
-const onStart=()=>document.body.dataset.page==='start',tipsNow=()=>TIPS.filter(([id])=>nowOf(id)===undefined&&(id!=='women'||window.sex==='f'));
+const onStart=()=>document.body.dataset.page==='start',tipsNow=()=>broker?[]:TIPS.filter(([id])=>nowOf(id)===undefined&&(id!=='women'||window.sex==='f'));
 // 빈 칸에 권할 문장. 결과에서는 아직 넣지 않았고, 더해도 매물이 3개 이상 남고, 결과가 달라질 수 있는 조건
 function tip(){
   if(noUni()||!onStart()&&onlyAns())return'';if(onStart())return examples()[0].text;
@@ -434,6 +435,7 @@ const EG=[
   ['dep',300,()=>['kitchen',true],v=>tr`보증금 ${won(v)} 이하, 분리형 주방`]
 ],WIDER={fee:[0,5,10,15,20,30],limit:[0,15],dep:[0,200,700]};
 function examples(){
+  if(broker)return['용봉동 원룸 월세 35만원, 보증금 300만원','내 매물 시세 비교','치평동 오피스텔 시세'].map(text=>({text}));
   const was=picked;picked=U.find(u=>u.name===my.uni)||null;
   try{return EG.map(([k,v0,more,say])=>{
     const[id,x]=more(),L=(window.HOMES||[]).filter(o=>(window.sex==='f'||!o.has.includes('women'))&&(YES[id]?yes(id,o):VAL[id][1](o,x))),val=o=>k==='fee'?o.rent:k==='dep'?o.dep:tripTo(o)?.[0]??0;
@@ -442,7 +444,7 @@ function examples(){
   })}finally{picked=was}
 }
 function recent(){
-  const L=past(),R=$('#recent');R.replaceChildren();if(!L.length)return;
+  const L=past().filter(s=>!broker||s.ans),R=$('#recent');R.replaceChildren();if(!L.length)return;
   R.append(el('b','',tr('최근 검색')),...L.slice(0,5).map(s=>{
     const d=el('div','one'),b=el('button'),x=chip('×',()=>{dropPast(s.q);if(session===s.q)session='';recent()}),t=aboutSeek(s);
     b.type='button';b.append(el('b','',s.q));if(t)b.append(el('small','',t));b.onclick=()=>openSeek(s);
@@ -451,7 +453,7 @@ function recent(){
 }
 // 최근 검색의 둘째 줄: 추천한 동네 | 추가 조건 | 날짜. 내 정보가 달라졌으면 다시 고를 것이므로 동네는 적지 않음
 function aboutSeek(s){
-  if(s.ans)return[tr('질문'),new Date(s.at).toDateString()===new Date().toDateString()?tr('오늘'):new Date(s.at).toLocaleDateString(lang,{month:'short',day:'numeric'})].join(' | ');
+  if(s.ans)return[s.ans.kind==='value'?'시세':tr('질문'),new Date(s.at).toDateString()===new Date().toDateString()?tr('오늘'):new Date(s.at).toLocaleDateString(lang,{month:'short',day:'numeric'})].join(' | ');
   if(!s.homes)return'';
   const T=s.mine===meKey()?[...new Set(s.homes.map(i=>HOMES.find(o=>o.id===i)?.town.split(' ').pop()).filter(Boolean))]:[],A=(s.adds||[]).filter(([id])=>ADD[id]||YES[id]||VAL[id]).map(([id,v])=>addName(id,v)),day=dayOf(s.at);
   const n=(s.turns||[]).filter(t=>t.ans).length;
@@ -522,7 +524,7 @@ function mePage(){
   account();
 }
 // ---- 시작 ----
-const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
+const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.'):onStart()?tr`예: ${x}`:onlyAns()?broker?'동네와 월세나 질문을 적어 주세요':tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
 window.seekState=()=>({owner:seekOwner,session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans,turns,post:window.postsNow?.()});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent();pullSeeks()}else if(document.body.dataset.page==='map')want.value=''});
 MINE.gender(my.gender);
