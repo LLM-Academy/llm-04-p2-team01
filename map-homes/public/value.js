@@ -43,7 +43,7 @@ async function load(){
 }
 const nameOf=o=>`${o.addr} ${o.kind==='house'?nameIn(FORMS,formOf(o)):NAME[o.kind]}${o.floor?` ${o.floor}층`:' 반지하'}`,moneyOf=o=>`월세 ${won(o.rent)} · 보증금 ${won(o.dep)} · ${o.area}㎡`;
 const caseOf=o=>({towns:[o.town],gu:o.town.split(' ')[0],kind:o.kind,lo:o.area*.7,hi:o.area*1.3,dep:o.dep,y:around(o.year)});
-const short1=o=>{const R=window.DEALS&&alike(caseOf(o));if(!R)return'';const p=place(R.L,+o.rent);return `실거래 가운데 값보다 ${gapWord(p.d)}`};
+const short1=o=>{const R=window.DEALS&&alike(caseOf(o));if(!R)return'';const p=place(R.L,+o.rent);return `실거래 가운데 값${p.d?'보다':'과'} ${gapWord(p.d)}`};
 // 유학생이 검색에서 거르는 조건으로 본 좋은 점과 아쉬운 점. 숫자는 실거래 묶음과 우리 시설 자료에서만
 function points(o,R){
   const any=alike({...caseOf(o),y:undefined}),good=[],weak=[],put=(ok,s)=>(ok?good:weak).push(s);
@@ -143,13 +143,15 @@ function asked1(B,c){
   if(!c.size&&c.forms)B.append(el('p','dim','방 개수는 실거래 자료에 없어서 면적으로 골랐습니다.'));
   rivalBox(B,rivals({...c,...(c.size?{}:{lo:0,hi:c.forms?Infinity:c.hi}),form:c.f,small:c.kind?kindOf(c):undefined}),c.name,{rent:c.rent,dep:c.dep});
 }
+// 읽지 못했을 때의 안내와 다시 시도 단추
+const again=()=>{const b=el('button','retry','다시 시도');b.type='button';b.onclick=()=>{bad=false;load();window.valueHome();if(window.asking?.()&&ans.kind==='value')refresh()};return[el('p','wait1 bad','인터넷 연결을 확인해 주세요.'),b]};
 // ansBox(ask.js)가 부름
 window.valueBox=a=>{
   const B=el('article','ans value');B.append(el('h2','',a.q));
-  if(!window.DEALS){B.append(el('p','',bad?'자료를 읽지 못했습니다. 새로 고친 뒤 다시 해 주세요.':'실거래 자료를 읽는 중입니다…'));if(!bad)deals().then(()=>refresh(),()=>{bad=true;refresh()});return B}
+  if(!window.DEALS){B.append(...(bad?again():[el('p','wait1','실거래 자료를 읽는 중입니다…')]));if(!bad)deals().then(()=>refresh(),()=>{bad=true;refresh()});return B}
   const c=a.home?{home:a.home}:read(a.q);
   if(a.home||c?.mine){
-    if(!mine){B.append(el('p','',bad?'내 매물을 읽지 못했습니다. 새로 고친 뒤 다시 해 주세요.':'내 매물을 읽는 중입니다…'));return B}
+    if(!mine){B.append(...(bad?again():[el('p','wait1','내 매물을 읽는 중입니다…')]));return B}
     const o=a.home?mine.find(o=>o.id===a.home):mine.length===1&&mine[0];
     if(o)oneHome(B,o,a.home?a.set:c.set);else if(a.home)B.append(el('p','','이 매물은 거래가 끝났거나 지워졌습니다.'));else if(mine.length){if(c.set)B.append(el('p','','바꿔 볼 매물을 골라 주세요.'));B.append(homesList(mine,c.set))}else{B.append(el('p','','거래 중인 내 매물이 없습니다.'));return B}
   }else if(c)asked1(B,c);
@@ -159,13 +161,15 @@ window.valueBox=a=>{
 function open1(a){turn++;session=told=note='';missed=[];turns=[];query='';reading=window.wide=window.sought=false;asked=true;open=null;want.value='';baseline();if(location.hash!=='#list')location.hash='list';showAns(a)}
 // search.js의 seek이 부름. false면 집 구하기 질문이라 AI가 답함
 window.valueSeek=(text,sure)=>{
-  if(!text)return true;const c=read(text);if(!c&&!sure)return false;
+  if(!text)return true;
+  if(!window.DEALS){deals().then(()=>{if(bad)load();seek(text,sure)},()=>{bad=true;window.valueHome()});return true} // 자료를 아직 못 읽었으면 읽은 뒤 찾음
+  const c=read(text);if(!c&&!sure)return false;
   const a={q:text,kind:'value'};open1(a);if(c)keepPast([{q:text,ans:a,at:Date.now()},...past().filter(s=>s.q!==text)]);recent();return true;
 };
 // 첫 화면: 내 매물과 실거래 가운데 값의 차이. 누르면 자세히
 window.valueHome=()=>{
   const B=$('#bypost');B.className='lead';B.replaceChildren();
-  if(bad)B.append(el('p','dim','내 매물을 읽지 못했습니다. 새로 고친 뒤 다시 해 주세요.'));else if(mine?.length)B.append(el('b','','내 매물'),homesList(mine));
+  if(bad)B.append(...again());else if(mine?.length)B.append(el('b','','내 매물'),homesList(mine));
 };
 if(broker){
   const[h,p]=$('#find .lead').children;h.textContent='내 방 월세, 시세와 견줘 보세요';p.textContent='동네와 월세를 적으면 최근 1년 실거래와 견줘 드립니다. 집 임대에 대해 물어봐도 됩니다.';
