@@ -41,8 +41,7 @@ function moods(r,t,ai=[]){
 }
 const MISSED={quiet:'조용한 곳',job:'아르바이트',fun:'카페나 놀 곳'},MOODY=Object.values(MISSED);
 const read=new Map(); // 같은 말을 다시 찾으면 AI를 또 부르지 않음
-// 최근 검색: 문장(q)과 그때의 조건, 더 바라는 점, 바꾼 매물(snap). 예전에 문장만 적어 둔 것도 읽음
-const past=()=>{try{return JSON.parse(localStorage['gj-seeks']).map(s=>typeof s==='string'?{q:s}:s).filter(s=>typeof s?.q==='string')}catch{return[]}},keepPast=L=>{try{localStorage['gj-seeks']=JSON.stringify(L.slice(0,8))}catch{}};
+// 최근 검색: 문장(q)과 그때의 조건, 더 바라는 점, 바꾼 매물(snap). 두는 곳(past, keepPast, dropPast)은 seeks.js
 // AI 검색은 로그인한 사람만 쓸 수 있어 로그인 증명을 같이 보냄. 브라우저에 적힌 것이 1분 안에 끝나면 커뮤니티 화면에서 새로 받음
 // 로그인에 쓸 커뮤니티 화면. 글 목록(inTown)은 기다리지 않음
 async function inAuth(){
@@ -169,6 +168,10 @@ let dropped='';
 function dropSeek(){
   if(!window.sought)return;
   dropped=session;turn++;query=session=told=note='';missed=[];turns=[];reading=window.wide=window.sought=false;baseline();stale=true;
+}
+// 로그아웃하거나 계정이 바뀌면(seeks.js) 앞 사람이 보던 결과와 답을 치움
+function forgetSeek(){
+  dropSeek();turn++;dropped=query=session='';turns=[];ans=null;reading=false;$('#picks').className='';want.value='';refresh();if(location.hash==='#list')location.hash='';
 }
 function bringSeek(){const s=!window.sought&&dropped&&past().find(s=>s.q===dropped);dropped='';if(s?.homes)openSeek(s)}
 function unpack(k){window.putPosts?.(k.post);missed=k.missed;byAI=k.byAI;wants.clear();k.wants.forEach(w=>YES[w]&&wants.add(w));feels.clear();(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));adds.clear();(k.adds||[]).forEach(([id])=>(ADD[id]||YES[id]||VAL[id])&&adds.add(id));tale=k.tale||null}
@@ -440,9 +443,10 @@ function examples(){
 function recent(){
   const L=past(),R=$('#recent');R.replaceChildren();if(!L.length)return;
   R.append(el('b','',tr('최근 검색')),...L.slice(0,5).map(s=>{
-    const d=el('div','one'),b=el('button'),x=chip('×',()=>{keepPast(past().filter(o=>o.q!==s.q));if(session===s.q)session='';recent()}),t=aboutSeek(s);
+    const d=el('div','one'),b=el('button'),x=chip('×',()=>{dropPast(s.q);if(session===s.q)session='';recent()}),t=aboutSeek(s);
     b.type='button';b.append(el('b','',s.q));if(t)b.append(el('small','',t));b.onclick=()=>openSeek(s);
     x.className='x';x.setAttribute('aria-label',tr`${s.q} 검색 기록 지우기`);d.append(b,x);return d}));
+  if(seekFail)R.append(el('p','dim',tr('지금은 계정에 저장하지 못해서 이 브라우저에만 있어요.')));
 }
 // 최근 검색의 둘째 줄: 추천한 동네 | 추가 조건 | 날짜. 내 정보가 달라졌으면 다시 고를 것이므로 동네는 적지 않음
 function aboutSeek(s){
@@ -471,11 +475,11 @@ async function account(){
     if(a.guest)L.push(el('p','dim',tr('로그인하지 않고 닉네임만 정한 상태예요.')));
   }
   if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;if(!await w.login().catch(()=>false)){b.disabled=false;msg.textContent=tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('로그인하지 않아도 닉네임만 정하면 글을 쓸 수 있어요. 로그인하면 다른 기기에서도 내 글과 저장한 글을 볼 수 있어요.')));L.push(b)}
-  else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await w.logout().catch(()=>{});account()};L.push(b)}
+  else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await Promise.race([syncSeeks(),new Promise(r=>setTimeout(r,4000))]);await w.logout().catch(()=>{});account()};L.push(b)}
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
-window.accountChanged=()=>{door();guestBox();window.ownerChanged?.();if(!$('#me').hidden)account()};
+window.accountChanged=()=>{door();guestBox();seekOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)account()};
 addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))guestBox();if(!e.key||e.key==='gj-mine')window.postBox?.()});
 function mePage(){
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
@@ -486,17 +490,18 @@ function mePage(){
     sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워')),
     sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne()),
-    el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')));
+    el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')),
+    el('p','fine',tr('최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장돼요.')));
   if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.')));
   M.replaceChildren(box);M.scrollTop=at;if(f)document.getElementById(f)?.focus();
   account();
 }
 // ---- 시작 ----
 const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
-window.seekState=()=>({session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans,turns,post:window.postsNow?.()});
-addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent()}else if(document.body.dataset.page==='map')want.value=''});
+window.seekState=()=>({owner:seekOwner,session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans,turns,post:window.postsNow?.()});
+addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent();pullSeeks()}else if(document.body.dataset.page==='map')want.value=''});
 MINE.gender(my.gender);
-if(kept?.seek){const k=kept.seek;query=k.query;unpack(k);told=answerIn(k.told);window.sought=k.sought;ans=k.ans||null;session=k.session||'';turns=k.turns||[];want.value=''}
+if(kept?.seek&&(!kept.seek.owner||kept.seek.owner===seekOwner)){const k=kept.seek;query=k.query;unpack(k);told=answerIn(k.told);window.sought=k.sought;ans=k.ans||null;session=k.session||'';turns=k.turns||[];want.value=''}
 else baseline();
 myBox();recent();hintBox();refresh();dock();
 if(document.body.dataset.page==='me')mePage();

@@ -514,6 +514,8 @@ window.TEXT={
  "{0} 검색 기록 지우기": "Xóa tìm kiếm: {0}",
  "추가 조건: {0}": "Thêm: {0}",
  "이 검색에서 적은 말": "Những gì bạn đã nhập trong lần tìm này",
+ "지금은 계정에 저장하지 못해서 이 브라우저에만 있어요.": "Hiện chưa lưu được vào tài khoản nên chỉ có trong trình duyệt này.",
+ "최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장돼요.": "Nếu đã đăng nhập, tìm kiếm gần đây được lưu vào tài khoản và chỉ mình bạn xem được. Nếu chưa, chúng chỉ được lưu trong trình duyệt này.",
  "펼치기": "Xem tất cả",
  "펼치기 ({0}개 더)": "Xem thêm {0}",
  "질문 {0}개": "Câu hỏi: {0}",

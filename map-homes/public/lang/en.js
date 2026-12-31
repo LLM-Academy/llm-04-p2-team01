@@ -514,6 +514,8 @@ window.TEXT={
  "{0} 검색 기록 지우기": "Delete search: {0}",
  "추가 조건: {0}": "Added: {0}",
  "이 검색에서 적은 말": "What you typed in this search",
+ "지금은 계정에 저장하지 못해서 이 브라우저에만 있어요.": "We couldn't save this to your account right now, so it is only in this browser.",
+ "최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장돼요.": "If you are logged in, recent searches are saved to your account and only you can see them. If not, they are saved only in this browser.",
  "펼치기": "Show all",
  "펼치기 ({0}개 더)": "Show {0} more",
  "질문 {0}개": "Questions: {0}",
