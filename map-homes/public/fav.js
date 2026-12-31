@@ -56,7 +56,7 @@ function heart(o){
 function paintHeart(b){const on=!!favOf(+b.dataset.heart);b.classList.toggle('on',on);b.setAttribute('aria-label',on?tr('찜 빼기'):tr('찜하기'));b.title=b.getAttribute('aria-label')}
 const paintFavs=()=>{document.querySelectorAll('[data-heart]').forEach(paintHeart);document.querySelectorAll('.favbox').forEach(fillBox)};
 // index.html의 목록 카드와 상세(sheet)가 부름
-window.favMark=(li,o)=>{li.append(heart(o));const t=crowdText(o.id);if(t)li.querySelector('.more')?.before(el('small','crowd',t))};
+window.favMark=(li,o)=>{if(broker)return;li.append(heart(o));const t=crowdText(o.id);if(t)li.querySelector('.more')?.before(el('small','crowd',t))};
 window.favBox=(S,o)=>{const d=el('div','favbox');d.home=o;S.querySelector('strong').after(d);fillBox(d)};
 function fillBox(d){
   const o=d.home,on=!!favOf(o.id),b=el('button',on?'keep on':'keep'),t=crowdText(o.id),f=document.activeElement?.closest?.('.favbox')===d;

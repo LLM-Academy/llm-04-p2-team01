@@ -74,6 +74,7 @@ const PRIVATE='휴대폰 알림을 켜면 지켜보는 조건, 찜한 매물, �
 // ---- 검색 결과의 단추(search.js의 rec이 부름) ----
 let watchSaid='';
 function watchBar(){
+  if(broker)return[]; // 공인중개사와 집주인은 방을 찾지 않음
   const w=condNow();if(!window.HOMES||!condNames(w).length)return[];
   const d=el('div','watch'),mine=alarm.list.find(o=>condKey(o)===condKey(w)),said=watchSaid;watchSaid='';
   if(extra.has('women')&&window.sex!=='f')d.append(el('p','',tr('여성 전용 방 알림은 프로필에서 성별을 여성으로 고르면 받을 수 있어요.')));

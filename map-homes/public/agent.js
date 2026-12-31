@@ -9,8 +9,9 @@ const el=(tag,p={},...kids)=>{const{data,...rest}=p,e=Object.assign(document.cre
 const button=(cls,text,fn)=>el('button',{type:'button',className:cls,textContent:text,onclick:fn});
 const won=n=>Number(n).toLocaleString()+'만원',today=()=>new Date(Date.now()+324e5).toISOString().slice(0,10); // 한국 날짜
 const status=()=>{const p=el('p',{className:'msg'});p.setAttribute('role','status');return p};
-let me=null,mail='',agent=null,dirty=false;
+let me=null,mail='',user=null,agent=null,dirty=false;
 // 가입할 역할. 로그인하고 돌아와도 남게 적어 둠
+const goNew=location.hash==='#new'; // 프로필의 '매물 등록'으로 옴
 let as='';try{if(/^#(agent|owner)$/.test(location.hash))sessionStorage['gj-as']=location.hash.slice(1);as=sessionStorage['gj-as']||''}catch{}
 const setAs=v=>{as=v;try{sessionStorage['gj-as']=v}catch{}};
 const mineOwn=()=>agent?.role==='owner';
@@ -50,12 +51,12 @@ function check(f,msg){
 
 // ---- 1. 로그인 ----
 function login(){
-  const msg=status(),b=button('cta','Google로 로그인',async()=>{
-    if(!await agree())return;b.disabled=true;sessionStorage.townBack='agent'; // 로그인한 뒤 community/ 주소를 거쳐 이 화면으로 돌아옴(fit/fit.js)
+  const msg=status(),b=button('cta line','로그인하기',async()=>{
+    try{['gj-as','gj-agreed','gj-agreed-as'].forEach(k=>sessionStorage.removeItem(k))}catch{}b.disabled=true;sessionStorage.townBack='agent'; // 로그인한 뒤 community/ 주소를 거쳐 이 화면으로 돌아옴(fit/fit.js)
     const{error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('community/',location.href).href,queryParams:{prompt:'select_account'}}});
     if(error){b.disabled=false;msg.textContent='로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.'}
   });
-  page(el('h2',{textContent:'외국인 유학생에게 매물을 보여 주세요'}),el('p',{textContent:'공인중개사와 집주인이 가입할 수 있어요. 처음이면 로그인한 뒤 공인중개사는 사업자등록증과 중개사무소 등록증, 집주인은 등기 서류를 내 주세요. 확인하고 나서 매물 올리기를 열어 드려요. 돈은 받지 않아요.'}),b,msg);
+  page(el('h2',{textContent:'외국인 유학생에게 매물을 보여 주세요'}),el('p',{textContent:'공인중개사와 집주인이 가입할 수 있어요. 처음이면 회원 가입을 눌러 주세요. 공인중개사는 사업자등록증과 중개사무소 등록증, 집주인은 등기 서류를 내 주세요. 확인하고 나서 매물 올리기를 열어 드려요. 돈은 받지 않아요.'}),button('cta','회원 가입하기',()=>{try{sessionStorage['gj-join']=1}catch{}location.href='./'}),b,msg);
 }
 
 // ---- 2. 중개사 가입과 중개사무소 정보 ----
@@ -99,7 +100,7 @@ function owner(){
     field('전화번호',text('tel',a.tel,14,{required:true,type:'tel',autocomplete:'tel',pattern:'0[0-9]{1,3}-?[0-9]{3,4}-?[0-9]{4}',placeholder:'예: 010-1234-5678'}),'본인인지 확인할 때만 써요.',1),
     P.node,papers[0].node),
     el('p',{className:'dim',textContent:'이름과 전화번호는 사이트에 공개하지 않아요. 유학생의 문의는 메시지로 와요. 이 주소의 방만 올릴 수 있어요.'+(agent?.approved?' 전화번호가 아닌 것을 바꾸면 다시 확인받는 동안 매물이 사이트에서 빠져요.':'')}),
-    agent?null:el('div',{className:'card'},...agreeText('owner'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','이 집의 소유자이고, 적은 정보가 등기와 같아요.',false,true),go,joinRow('agent'),msg);
+    agent||agreedAs()==='owner'?null:el('div',{className:'card'},...agreeText('owner'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','이 집의 소유자이고, 적은 정보가 등기와 같아요.',false,true),go,joinRow('agent'),msg);
   f.oninput=()=>{dirty=true};
   f.onsubmit=async e=>{
     e.preventDefault();f.querySelectorAll('input[type=text],input[type=tel]').forEach(i=>i.value=i.value.trim());msg.textContent='';if(!check(f,msg))return;if(!P.spot)return P.need();const lack=papers.find(p=>!p.blob&&!p.was);if(lack)return lack.need();
@@ -117,7 +118,7 @@ function office(){
     field('사무소 주소',text('addr',a.addr,100,{required:true,minLength:5}),'',1),
     field('사무소 전화번호',text('tel',a.tel,14,{required:true,type:'tel',autocomplete:'tel',pattern:'0[0-9]{1,3}-?[0-9]{3,4}-?[0-9]{4}',placeholder:'예: 062-123-4567'}),'구청에 신고한 번호. 유학생이 이 번호로 연락해요.',1)),
     el('p',{className:'dim',textContent:'중개사무소 이름, 대표 이름, 등록번호, 주소, 전화번호는 매물 화면에 공개돼요.'+(agent?.approved?' 전화번호가 아닌 것을 바꾸면 다시 확인받는 동안 매물이 사이트에서 빠져요.':'')}),
-    agent?null:el('div',{className:'card'},...agreeText('agent'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','개업공인중개사이고, 적은 정보가 등록증과 같아요.',false,true),go,joinRow('owner'),msg);
+    agent||agreedAs()==='agent'?null:el('div',{className:'card'},...agreeText('agent'),tick('agreed','[필수] 개인정보 수집·이용에 동의해요.',false,true)),agent?null:tick('sure','개업공인중개사이고, 적은 정보가 등록증과 같아요.',false,true),go,joinRow('owner'),msg);
   // 숫자가 모자라거나 틀린 번호면 알려 줌
   const seeBiz=()=>biz.setCustomValidity(!biz.value.trim()||bizOK(biz.value.replace(/[\s-]/g,''))?'':'번호를 다시 확인해 주세요.');
   f.oninput=()=>{dirty=true;seeBiz()};seeBiz();
@@ -410,20 +411,21 @@ function bulk(mine){
 }
 
 // ---- 시작 ----
+let opened=0;
 async function load(){
-  if(!await keepAgree(db,me))return logout();
+  if(!await keepAgree(db,user))return logout();
   agent=(await ask(db.from('agents').select().eq('id',me)))[0]||null;
   // 이 브라우저에서 매물을 올리는 계정(중개사, 집주인)임을 적어 둠. 사이트가 한국어로 열리고 대학교를 묻지 않음(index.html의 broker). 권한은 데이터베이스가 따로 봄
   try{if(agent){localStorage['gj-agent']=me;localStorage['gj-start']='done'}else localStorage.removeItem('gj-agent')}catch{}
   const back=document.querySelector('header a');back.href=agent?'./#me':'./';back.textContent=agent?'‹ 프로필':'‹ 처음으로';
-  return agent?home():join();
+  return agent?goNew&&agent.approved&&!opened++?form():home():join();
 }
 (async()=>{
   try{
     const{data}=await db.auth.getSession(),u=data.session?.user;
     if(location.search||location.hash)history.replaceState(null,'','agent.html');
     if(!u||u.is_anonymous||!u.app_metadata?.providers?.includes('google'))return login();
-    me=u.id;mail=u.email||'';await load();
+    user=u;me=u.id;mail=u.email||'';await load();
   }catch(e){page(el('p',{textContent:/PGRST205|42P01/.test(e?.code)?why(e):'불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'}),button('btn','다시 열기',()=>location.reload()))}
 })();
 }

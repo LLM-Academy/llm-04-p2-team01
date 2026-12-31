@@ -459,7 +459,11 @@ function aboutSeek(s){
 }
 // ---- 프로필 화면(설정 포함) ----
 // 로그인은 커뮤니티 화면(#town)의 것을 씀(fit.js의 account)
-const G='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285f4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8.1z"/><path fill="#34a853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.2 1.1-3.8 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2V17A11 11 0 0 0 12 23z"/><path fill="#fbbc05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7H2.2a11 11 0 0 0 0 9.9z"/><path fill="#ea4335" d="M12 5.4c1.6 0 3 .6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.2 7l3.6 2.9C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
+// 회원 가입하기, 로그인하기 단추 두 개. 누르면 하는 일은 welcome.js
+function authRow(msg){
+  const join=el('button','cta',tr('회원 가입하기')),login=el('button','cta line2',tr('로그인하기'));join.type=login.type='button';
+  join.onclick=()=>openJoin();login.onclick=()=>goLogin(login,msg);return[join,login];
+}
 let accountJob=0,accountSaid='';
 async function account(){
   const id=++accountJob,B=$('#account');if(!B)return;
@@ -474,11 +478,9 @@ async function account(){
     const f=el('form','name'),i=el('input'),b=el('button','btn',tr('저장'));i.id='nick';i.value=a.name;i.maxLength=20;i.required=true;i.autocomplete='off';const lb=el('label','',tr('닉네임'));lb.htmlFor='nick';f.append(lb,i,b);
     f.onsubmit=async e=>{e.preventDefault();b.disabled=true;const r=await w.rename(i.value.trim()).catch(()=>'fail');b.disabled=false;msg.textContent=accountSaid=tr({ok:'닉네임을 바꿨어요.',taken:'다른 사람이 쓰는 닉네임이에요.',bad:'쓸 수 없는 닉네임이에요.'}[r]||'저장하지 못했어요. 잠시 뒤 다시 해 주세요.');account()};
     if(a.mail)L.push(el('p','',a.mail));L.push(f);
-    if(a.guest)L.push(el('p','dim',tr('로그인하지 않고 닉네임만 정한 상태예요.')));
   }
-  if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;const r=await w.login().catch(()=>false);if(r!==true){b.disabled=false;msg.textContent=r==='no'?'':tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('로그인하지 않아도 닉네임만 정하면 글을 쓸 수 있어요. 로그인하면 다른 기기에서도 내 글과 저장한 글을 볼 수 있어요.')));L.push(b);
-    const k=el('a','agentin',tr('공인중개사·집주인 로그인·가입'));k.href='agent.html';L.push(k)}
-  else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await Promise.race([syncSeeks(),new Promise(r=>setTimeout(r,4000))]);await w.logout().catch(()=>{});account()};L.push(b);
+  if(!a.on||a.guest)L.push(...authRow(msg)); // 로그인이 끊김
+  else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await Promise.race([syncSeeks(),new Promise(r=>setTimeout(r,4000))]);await w.logout().catch(()=>{});if(sameRole())mePage()};L.push(b);
     if(!broker){const k=el('a','agentin',tr('공인중개사·집주인으로 가입하기'));k.href='agent.html';L.push(k)}}
   if(a.on&&!a.guest){const b=el('button','leave',tr('회원탈퇴'));b.type='button';b.onclick=async()=>{
     if(!confirm(tr('탈퇴할까요?')+'\n\n'+tr('내 프로필, 메시지, 최근 검색이 지워지고 되돌릴 수 없어요.')+(broker?' 올린 매물과 가입 서류도 지워져요.':'')+'\n\n'+tr("커뮤니티 글과 댓글, 글에 붙인 사진은 이름만 '탈퇴한 사용자'로 바뀌어 남아요. 탈퇴한 뒤에는 지울 수 없으니 지우고 싶은 글은 먼저 지워 주세요.")))return;
@@ -493,18 +495,24 @@ async function account(){
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
-window.accountChanged=()=>{if(!sameRole())return;door();guestBox();seekOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)account()};
+window.accountChanged=()=>{if(!sameRole())return;door();guestBox();seekOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)!$('#account')===signedIn()?mePage():account()};
 addEventListener('storage',e=>{if((!e.key||e.key.startsWith('sb-')||e.key==='gj-agent')&&sameRole())guestBox();if(!e.key||e.key==='gj-mine')window.postBox?.()});
 function mePage(){
+  if(!signedIn()){ // 로그인하지 않았으면 가입, 로그인과 내 정보 세 가지만
+    const M=$('#me'),box=el('div','wrap'),two=el('div','auth'),L=el('div','lines'),msg=el('p','fine'),f=document.activeElement?.id;msg.setAttribute('role','status');
+    two.append(...authRow(msg),msg);L.append(uniOne('uni'),genderOne('gender'),natOne());box.append(two,L);M.replaceChildren(box);if(f)document.getElementById(f)?.focus();return;
+  }
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
   const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);
   const at=M.scrollTop,f=document.activeElement?.id;
   const list=(h,n)=>{const a=el('a','line');a.href='#'+h;a.append(el('b','',tr(n)),el('span','','›'));return a};
+  const deal=(h,n)=>{const a=list('',n);a.href=h;return a};
   const rooms=list('homes','찜한 매물');rooms.lastChild.textContent=(window.favCount?.()||'')+' ›';
   box.append(acc,
-    sec(tr('매물'),'',rooms,list('homealert','매물 알림 설정')),
+    // 공인중개사와 집주인은 방을 찾지 않으므로 찜과 알림 대신 매물 관리
+    broker?sec('매물','',deal('agent.html','내가 올린 매물 수정'),deal('agent.html#new','매물 등록')):sec(tr('매물'),'',rooms,list('homealert','매물 알림 설정')),
     sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워')),
-    ...(broker?[sec('내 매물','',(a=>{a.href='agent.html';return a})(list('me','매물 올리기·관리')))]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
+    ...(broker?[]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne())]),
     el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.':tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')),
     el('p','fine',tr('최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장돼요.')));

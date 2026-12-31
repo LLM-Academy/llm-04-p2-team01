@@ -13,10 +13,9 @@ if (top === self) {
   // 구글 로그인은 안쪽 틀에서 열리지 않아 전체 창에서 엶
   // back: 로그인한 뒤 돌아갈 사이트 화면
   const google = async (back) => {
-    if (!await parent.agree()) return 'no'; // 개인정보 수집·이용에 동의해야 로그인함(사이트의 privacy.js)
     sessionStorage.townBack = back;
     sessionStorage.setItem('gj-community.back', location.hash);
-    const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('./', location.href).href, skipBrowserRedirect: true } });
+    const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('./', location.href).href, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } } });
     if (error) { failed(error); return false; }
     parent.keep?.();
     top.location.href = data.url;
@@ -25,6 +24,7 @@ if (top === self) {
   document.addEventListener('click', (e) => {
     if (!e.target.closest?.('#google') || !db) return;
     e.stopImmediatePropagation();
+    parent.joinAs(''); // 가입이 아니라 로그인(사이트의 welcome.js)
     google(parent.location.hash.slice(1) || 'community');
   }, true);
   // 공인중개사나 집주인으로 가입한 계정인지 이 브라우저에 적어 둠(index.html의 isBroker). 알 수 없으면 그대로 둠
@@ -37,21 +37,28 @@ if (top === self) {
     try { if (data.length) localStorage['gj-agent'] = user.id; else localStorage.removeItem('gj-agent'); } catch {}
   };
   // 동의한 때를 남김. 예전에 가입해서 동의한 적이 없으면 한 번 묻고, 거절하면 로그아웃
-  let asked = false;
+  let asked = false, seen = Promise.resolve(true);
   const seeAgree = async (user) => {
-    if (!user || user.is_anonymous || asked) return;
+    if (!user || user.is_anonymous || asked) return seen;
     asked = true;
-    if (!await parent.keepAgree(db, user.id)) { asked = false; await window.logout().catch(() => {}); parent.accountChanged?.(); }
+    if (await parent.keepAgree(db, user)) return true;
+    asked = false;
+    await window.logout().catch(() => {});
+    parent.accountChanged?.();
+    return false;
   };
+  // 동의를 확인하거나 받는 일이 끝났는지. 거절했으면 false
+  window.settled = () => seen;
   // 사이트의 '프로필' 화면이 로그인 상태를 보고 바꾸는 길
   window.account = async () => {
     if (!db) return { error: true };
     const { data } = await db.auth.getSession(), user = data.session?.user;
     await seeAgent(user);
-    seeAgree(user).catch(() => { asked = false; });
+    seen = seeAgree(user).catch(() => { asked = false; return true; });
     if (status === 'error') return { error: true };
     return { on: !!user, guest: !!user?.is_anonymous, mail: user?.email || '', name: state.name, hidden: state.posts.filter((p) => p.hidden).length, note: t('publicNote') };
   };
+  // 동의와 역할은 부르기 전에 사이트가 받음(welcome.js)
   window.login = async (back = 'me') => db ? google(back) : false;
   // 로그인만 할 때는 글 목록까지 기다리지 않게, data.js를 읽었는지만 알려 줌
   window.authReady = () => { try { return !!db; } catch { return false; } };

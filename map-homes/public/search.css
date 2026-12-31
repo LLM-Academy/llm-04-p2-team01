@@ -124,10 +124,9 @@ body[data-pane=list] aside:has(#sheet:not([hidden])) #roll{margin-right:460px}
 #me .line+.line{border-top:1px solid var(--line)}
 #me :is(a,button).line:hover{background:var(--up)}
 .btn{min-height:42px;padding:8px 18px;border:1px solid #8b98a5;border-radius:21px;background:#fff;font-weight:700;cursor:pointer}
-#me .google{display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,420px);min-height:50px;margin:10px 0 12px;padding:8px 18px;border:0;border-radius:28px;background:var(--text);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-@media (max-width:339px){#me .google{padding-inline:10px;gap:6px;font-size:15px;white-space:nowrap}}
-#me .google svg{width:26px;height:26px;padding:4px;border-radius:50%;background:#fff}
-#me .google:hover{background:#272c30}
+#me .auth{margin-bottom:28px}
+#me :is(.auth,#account) .cta{max-width:420px;min-height:50px}
+#me .cta+.cta{margin-top:10px}
 .btn:hover{background:var(--up)}
 .name{display:flex;align-items:center;gap:8px;margin:8px 0}
 .name input{flex:1;min-width:0;height:42px;padding:0 14px;border:1px solid #8b98a5;border-radius:12px;background:#fff}
