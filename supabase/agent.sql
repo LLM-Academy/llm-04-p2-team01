@@ -1,17 +1,32 @@
 -- 공인중개사가 매물을 올리는 기능. social.sql 다음에 SQL Editor에서 한 번 실행합니다.
 -- 새 화면보다 먼저 실행합니다. 실행하기 전에도 사이트는 예시 매물만으로 그대로 돌아갑니다.
 --
--- 중개사 승인: 신청이 들어오면 Supabase 관리 화면의 Table Editor > agents에서 등록번호를 확인하고 approved를 true로 바꿉니다.
+-- 중개사 승인: 가입 신청이 들어오면 Supabase 관리 화면의 Table Editor > agents에서 내용을 확인하고 approved를 true로 바꿉니다.
+-- 사업자등록증: Storage > agent-docs에서 agents의 biz_doc에 적힌 파일을 엽니다. 본인과 운영자만 볼 수 있습니다.
 -- 매물 숨기기: Table Editor > listings에서 held를 true로 바꾸면 사이트에서 빠집니다. 중개사는 이 칸을 고칠 수 없습니다.
 begin;
 
-/* ---------- 중개사무소 ---------- */
+/* ---------- 중개사 가입 ---------- */
+
+-- 사업자등록번호 10자리의 마지막 숫자가 앞 숫자들과 맞는지 봅니다. 진짜 있는 번호인지는 운영자가 확인합니다.
+create function public.biz_ok(no text) returns boolean
+language sql immutable set search_path = '' as $$
+  select no ~ '^[0-9]{10}$' and (10 - (
+    (select sum(substr(no, i, 1)::int * substr('137137135', i, 1)::int) from generate_series(1, 9) i)
+    + substr(no, 9, 1)::int * 5 / 10) % 10) % 10 = right(no, 1)::int
+$$;
+
+-- 사업자등록증을 두는 비공개 저장소. 커뮤니티 사진(photos)과 달리 주소를 알아도 열 수 없습니다.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('agent-docs', 'agent-docs', false, 5242880, array['image/jpeg', 'application/pdf']);
 
 create table public.agents (
   id uuid primary key default auth.uid() references auth.users on delete cascade,
   office text not null check (char_length(office) between 2 and 40 and office !~ '[[:cntrl:]]'),
   boss text not null check (char_length(boss) between 2 and 40 and boss !~ '[[:cntrl:]]'),
   reg_no text not null check (reg_no ~ '^[0-9가-힣-]{5,30}$'),
+  biz_no text not null check (public.biz_ok(biz_no)), -- 사업자등록번호. 숫자만. 화면에 공개하지 않음
+  biz_doc text not null check (biz_doc ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|pdf)$' and split_part(biz_doc, '/', 1) = id::text), -- 사업자등록증 파일
   addr text not null check (char_length(addr) between 5 and 100 and addr !~ '[[:cntrl:]]'),
   tel text not null check (tel ~ '^0[0-9]{1,3}-?[0-9]{3,4}-?[0-9]{4}$'),
   approved boolean not null default false,
@@ -20,22 +35,38 @@ create table public.agents (
 create unique index agents_reg_no on public.agents (reg_no) where approved; -- 승인된 중개사무소의 등록번호는 겹치지 않음
 alter table public.agents enable row level security;
 revoke all on public.agents from anon, authenticated;
-grant select, insert (office, boss, reg_no, addr, tel), update (office, boss, reg_no, addr, tel) on public.agents to authenticated;
+grant select, insert (office, boss, reg_no, biz_no, biz_doc, addr, tel), update (office, boss, reg_no, biz_no, biz_doc, addr, tel) on public.agents to authenticated;
 create policy "내 중개사무소 읽기" on public.agents for select to authenticated using (id = (select auth.uid()));
 create policy "중개사 신청하기" on public.agents for insert to authenticated
   with check (id = (select auth.uid()) and (select public.is_member()) and coalesce((select auth.jwt()) -> 'app_metadata' -> 'providers' ? 'google', false));
 create policy "내 중개사무소 고치기" on public.agents for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
--- 승인받은 뒤 이름, 대표자, 등록번호, 주소를 바꾸면 다시 확인받습니다. 전화번호는 그대로 바꿀 수 있습니다.
+create policy "내 사업자등록증 올리기" on storage.objects for insert to authenticated
+  with check (bucket_id = 'agent-docs' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_member()));
+create policy "내 사업자등록증 보기" on storage.objects for select to authenticated
+  using (bucket_id = 'agent-docs' and (storage.foldername(name))[1] = (select auth.uid())::text);
+-- 가입에 쓰고 있는 파일은 지울 수 없습니다. 새 파일로 바꾼 뒤에는 예전 파일을 지울 수 있습니다.
+create policy "안 쓰는 사업자등록증 지우기" on storage.objects for delete to authenticated
+  using (bucket_id = 'agent-docs' and (storage.foldername(name))[1] = (select auth.uid())::text
+    and not exists (select from public.agents a where a.id = (select auth.uid()) and a.biz_doc = name));
+
+-- 사업자등록증을 실제로 올렸는지 보고, 승인받은 뒤 전화번호가 아닌 것을 바꾸면 다시 확인받게 합니다.
 create function public.recheck_agent() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if current_user = 'authenticated' and (new.office, new.boss, new.reg_no, new.addr) is distinct from (old.office, old.boss, old.reg_no, old.addr) then
+  if current_user <> 'authenticated' then
+    return new;
+  end if;
+  if (tg_op = 'INSERT' or new.biz_doc is distinct from old.biz_doc)
+    and not exists (select from storage.objects o where o.bucket_id = 'agent-docs' and o.name = new.biz_doc) then
+    raise exception 'no biz_doc' using errcode = '23514';
+  end if;
+  if tg_op = 'UPDATE' and (new.office, new.boss, new.reg_no, new.biz_no, new.biz_doc, new.addr) is distinct from (old.office, old.boss, old.reg_no, old.biz_no, old.biz_doc, old.addr) then
     new.approved := false;
   end if;
   return new;
 end $$;
-create trigger recheck_agent before update on public.agents for each row execute function public.recheck_agent();
+create trigger recheck_agent before insert or update on public.agents for each row execute function public.recheck_agent();
 
 /* ---------- 매물 ---------- */
 
@@ -121,7 +152,8 @@ language sql stable security definer set search_path = '' as $$
   where a.approved and l.status = 'open' and not l.held
 $$;
 
-revoke execute on function public.recheck_agent(), public.check_listing(), public.listed() from public, anon, authenticated;
+revoke execute on function public.biz_ok(text), public.recheck_agent(), public.check_listing(), public.listed() from public, anon, authenticated;
+grant execute on function public.biz_ok(text) to authenticated;
 grant execute on function public.listed() to anon, authenticated;
 
 commit;

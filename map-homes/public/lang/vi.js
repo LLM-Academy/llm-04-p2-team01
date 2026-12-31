@@ -715,8 +715,7 @@ window.TEXT={
  "전화하기 {0}": "Gọi {0}",
  "건축물대장에 위반건축물로 적힌 건물이에요.": "Tòa nhà này bị ghi là công trình vi phạm trong sổ đăng ký công trình.",
  "이 사이트는 매물을 보여 주기만 하고 중개나 계약에 참여하지 않아요. 매물 내용과 거래의 책임은 위 공인중개사에게 있어요. 계약하기 전에 방을 직접 보고 등기부등본을 확인하세요. 걷는 시간과 가게 거리는 직선거리로 어림한 값이에요.": "Trang này chỉ hiển thị phòng, không tham gia môi giới hay hợp đồng. Môi giới có giấy phép ở trên chịu trách nhiệm về thông tin phòng và giao dịch. Trước khi ký, hãy xem phòng trực tiếp và kiểm tra sổ đăng ký bất động sản (등기부등본). Thời gian đi bộ và khoảng cách đến cửa hàng được ước tính theo đường thẳng.",
- "공인중개사": "Môi giới bất động sản",
- "매물 올리기·관리": "Đăng và quản lý phòng (chỉ có tiếng Hàn)",
+ "공인중개사 로그인·가입": "Đăng nhập / đăng ký cho môi giới (chỉ có tiếng Hàn)",
  "단독·다가구주택": "Nhà riêng / nhà nhiều hộ",
  "연립·다세대주택": "Nhà liền kề / chung cư thấp tầng"
 };

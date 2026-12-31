@@ -349,7 +349,11 @@ const browser=()=>{const n=navigator.language||'ko';return n.startsWith('ko')?'k
 // 화면 번역(LANGS)이 있는 말만 씀. 번역이 아직 없는 나라는 고를 수 없고, 전에 골라 둔 것도 지움. lang/언어.js를 넣으면 저절로 열림
 const usable=l=>!l||l==='ko'||!window.LANGS||LANGS.some(x=>x[0]===l);
 try{if(!usable(SPEAK[localStorage.nation]))localStorage.removeItem('nation')}catch{}
-let lang='ko';try{const L=localStorage['gj-lang'];lang=L==='ko'||(window.LANGS||[]).some(x=>x[0]===L)?L:localStorage.nation?langOf(localStorage.nation):browser();
+// 로그인한 사람(닉네임만 정한 사람은 빼고). 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
+const whoIs=()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return u&&!u.is_anonymous?u:null}catch{return null}},signedIn=()=>!!whoIs();
+// 공인중개사 계정이면 한국어로만 보여 주고 대학교, 성별, 나라를 묻지 않음. 다른 기능은 같음. gj-agent는 agent.js와 fit.js가 적음
+const isBroker=()=>{try{const u=whoIs();return !!u?.id&&localStorage['gj-agent']===u.id}catch{return false}},broker=window.broker=isBroker();
+let lang='ko';try{const L=localStorage['gj-lang'];lang=broker?'ko':L==='ko'||(window.LANGS||[]).some(x=>x[0]===L)?L:localStorage.nation?langOf(localStorage.nation):browser();
   // 처음 온 사람은 로그인 화면(welcome.js)부터. 그 전에 홈이 비치지 않게 함
   if(!localStorage['gj-start']&&!location.hash){
     // 다른 스크립트가 잘못돼도 빈 화면으로 남지 않게 풂
@@ -674,7 +678,7 @@ function chains(L){
   const names=[...new Set(L.map(p=>p.category_name.match(BRAND)?.[1]).filter(Boolean))];
   return p=>!own(FOOD,p)&&(BRAND.test(p.category_name)||names.some(n=>p.place_name.startsWith(n))||/ \S*점$/.test(p.place_name)&&!/(본점|직영점|음식점|전문점)$/.test(p.place_name)||/짬뽕/.test(p.place_name));
 }
-let nation=null;try{nation=NATIONS.find(n=>n.id===localStorage.nation)||null}catch{}
+let nation=null;try{if(!broker)nation=NATIONS.find(n=>n.id===localStorage.nation)||null}catch{}
 const shops=()=>[...(nation||NATIONS.at(-1)).shops,...COMMON];
 function start(){
   const S=$('#start');
@@ -694,8 +698,7 @@ const PAGES=[
 $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}"><span class="main">${i}</span><span>${name}</span></a>`}).join('');
 // 커뮤니티나 알림에서 메뉴를 다시 누르면 그 첫 화면으로
 [2,3].forEach(i=>$('#dock').children[i].onclick=()=>{if(document.body.dataset.page===PAGES[i][0])$('#town').contentWindow.showTown?.(PAGES[i][0],'',true)});
-// 로그인하지 않았으면(닉네임만 정한 사람 포함) 프로필 자리에 '로그인'이라고 적음. 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
-const signedIn=()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return !!u&&!u.is_anonymous}catch{return false}};
+// 로그인하지 않았으면(닉네임만 정한 사람 포함) 프로필 자리에 '로그인'이라고 적음
 function door(){
   PAGES[4][1]=tr(signedIn()?'프로필':'로그인');$('#dock').children[4].lastChild.textContent=PAGES[4][1];
   if(document.body.dataset.page==='me')$('#title').textContent=PAGES[4][1];
@@ -754,13 +757,16 @@ function route(){
 function choose(u){picked=u;stale=true;cheap()}
 // 나라를 바꿔 화면 언어가 달라지면 새 언어로 다시 엶. 고른 대학과 조건은 그대로 둠
 function reopen(){keep(location.hash,asked,true);location.reload()}
+// 중개사 계정으로 들어오거나 나갔으면 그에 맞는 화면으로 다시 엶. 검색은 비움
+let turning=false;
+function sameRole(){if(isBroker()===broker)return true;if(!turning){turning=true;try{sessionStorage.removeItem('keep')}catch{}location.reload()}return false}
 // 고른 것을 적어 둠. 언어를 바꾸거나 구글 로그인을 다녀와도 보던 화면(at)과 조건으로 돌아옴
 // again: 언어를 바꾸느라 우리가 다시 여는 것. 사람이 새로 고친 것과 구별함
 function keep(at=location.hash,seen=asked,again=false){
   try{sessionStorage.keep=JSON.stringify({again,result,seek:window.seekState?.(),at,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,asked:seen,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
 }
 // 뒤로 가기로 화면이 그대로 살아 돌아오면 적어 둔 것은 필요 없음
-addEventListener('pageshow',e=>{if(e.persisted)try{sessionStorage.removeItem('keep')}catch{}});
+addEventListener('pageshow',e=>{if(e.persisted){try{sessionStorage.removeItem('keep')}catch{}sameRole()}});
 let kept=null; // search.js가 이어 씀
 try{
   let k=JSON.parse(sessionStorage.keep||'null');sessionStorage.removeItem('keep');

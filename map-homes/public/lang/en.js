@@ -715,8 +715,7 @@ window.TEXT={
  "전화하기 {0}": "Call {0}",
  "건축물대장에 위반건축물로 적힌 건물이에요.": "The building register lists this building as having a code violation.",
  "이 사이트는 매물을 보여 주기만 하고 중개나 계약에 참여하지 않아요. 매물 내용과 거래의 책임은 위 공인중개사에게 있어요. 계약하기 전에 방을 직접 보고 등기부등본을 확인하세요. 걷는 시간과 가게 거리는 직선거리로 어림한 값이에요.": "This site only shows listings and takes no part in brokerage or contracts. The licensed agent above is responsible for the listing details and the deal. Before you sign, see the room in person and check the property register (등기부등본). Walking times and shop distances are estimated from straight-line distance.",
- "공인중개사": "Real estate agents",
- "매물 올리기·관리": "Post and manage listings (Korean only)",
+ "공인중개사 로그인·가입": "Real estate agent log in / sign up (Korean only)",
  "단독·다가구주택": "Detached / multi-household house",
  "연립·다세대주택": "Row house / multiplex"
 };

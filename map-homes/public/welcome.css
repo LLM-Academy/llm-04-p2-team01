@@ -68,3 +68,6 @@
 #mine:empty{display:none}
 #mine.guest{margin-top:14px;padding:12px 16px 6px;border-radius:14px;background:var(--up)}
 #mine.guest button{min-height:44px;padding:0;border:0;background:none;color:var(--link);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* 공인중개사 로그인으로 가는 길(로그인 화면과 프로필) */
+.agentin{display:block;width:fit-content;margin:6px auto 0;padding:10px 12px;color:var(--link);font-size:14px;font-weight:700;text-underline-offset:3px}
+#me .agentin{margin:0 0 6px -12px}

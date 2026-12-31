@@ -26,10 +26,21 @@ if (top === self) {
     e.stopImmediatePropagation();
     google(parent.location.hash.slice(1) || 'community');
   }, true);
+  // 공인중개사로 가입한 계정인지 이 브라우저에 적어 둠(index.html의 isBroker). 알 수 없으면 그대로 둠
+  let agentOf = '';
+  const seeAgent = async (user) => {
+    if (!user || user.is_anonymous || agentOf === user.id) return;
+    const { data, error } = await db.from('agents').select('id').eq('id', user.id);
+    if (error) return;
+    agentOf = user.id;
+    try { if (data.length) localStorage['gj-agent'] = user.id; else localStorage.removeItem('gj-agent'); } catch {}
+  };
   // 사이트의 '프로필' 화면이 로그인 상태를 보고 바꾸는 길
   window.account = async () => {
-    if (!db || status === 'error') return { error: true };
+    if (!db) return { error: true };
     const { data } = await db.auth.getSession(), user = data.session?.user;
+    await seeAgent(user);
+    if (status === 'error') return { error: true };
     return { on: !!user, guest: !!user?.is_anonymous, mail: user?.email || '', name: state.name, hidden: state.posts.filter((p) => p.hidden).length, note: t('publicNote') };
   };
   window.login = async (back = 'me') => db ? google(back) : false;
@@ -123,6 +134,7 @@ if (top === self) {
   // 프로필 꾸미기에서 고를 대학교와, 이 브라우저의 내 정보(처음 꾸밀 때 미리 채움)
   window.siteInfo = () => {
     let uni, nation;
+    if (parent.broker) return { unis: [] }; // 공인중개사는 대학교를 정하지 않음
     try { uni = JSON.parse(localStorage['gj-me']).uni; } catch {}
     try { nation = /^[A-Z]{2}$/.test(localStorage.nation) ? localStorage.nation : undefined; } catch {}
     return { unis: parent.UNIVERSITIES || [], uni, nation };

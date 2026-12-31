@@ -51,7 +51,9 @@ function langMenu(){
 function login(){
   const msg=status(),box=el('div','in'),or=el('div','or',tr('또는'));
   const g=google(msg),look=button('cta line2',tr('로그인 없이 둘러보기'),()=>go(my.uni?'guide':'uni'));
-  box.append(el('h2','',tr('광주에서 살 방, 내 말로 찾으세요')),el('p','dim',tr('유학생을 위한 동네 추천, 지도, 커뮤니티')),g,or,look,msg);
+  // 공인중개사는 로그인과 가입을 agent.html에서 따로 함
+  const deal=el('a','agentin',tr('공인중개사 로그인·가입'));deal.href='agent.html';
+  box.append(el('h2','',tr('광주에서 살 방, 내 말로 찾으세요')),el('p','dim',tr('유학생을 위한 동네 추천, 지도, 커뮤니티')),g,or,look,deal,msg);
   W.replaceChildren(langMenu(),box);
   return{g,look,msg};
 }
@@ -113,9 +115,11 @@ async function finish(tried){
   const now=step?null:draw();
   if(now){now.g.disabled=now.look.disabled=true;now.msg.textContent=tr('로그인하는 중이에요…')}
   // 글 목록이 늦거나 못 와도 로그인만 되면 넘어감. 로그인하지 않은 것이 확실하거나 20초가 지나면 실패
-  let a;inTown().then(w=>w?.account()).then(v=>{a=v},()=>{});
+  let a;const seen=inTown().then(w=>w?.account()).then(v=>{a=v},()=>{});
   for(let i=0;i<200&&!signedIn()&&!(a&&!a.error);i++)await new Promise(r=>setTimeout(r,100));
-  window.accountChanged?.();
+  // 공인중개사 계정이면 대학교를 묻지 않게, 어떤 계정인지 조금 기다렸다가 넘어감
+  if(signedIn())await Promise.race([seen,new Promise(r=>setTimeout(r,4000))]);
+  window.accountChanged?.();if(!sameRole())return;
   if(signedIn())entered();
   else if(tried!==null)askLogin(tried,tr('로그인하지 못했어요. 다시 해 주세요.'));
   else if(now&&!step){now.g.disabled=now.look.disabled=false;now.msg.textContent=tr('로그인하지 못했어요. 다시 해 주세요.')}
@@ -143,6 +147,7 @@ window.askLogin=(text,said='')=>{
   if(!A.open)A.showModal();
 };
 
+if(broker&&step!=='done'){step='done';try{localStorage[KEY]=step}catch{}}
 let tried=null; // 로그인 창에서 구글로 갔다가 돌아왔으면 그때 적던 말
 try{tried=sessionStorage.getItem('gj-typed');sessionStorage.removeItem('gj-typed');if(tried)want.value=tried}catch{}
 const home=document.body.dataset.page==='start';

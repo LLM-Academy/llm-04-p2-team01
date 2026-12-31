@@ -2,11 +2,11 @@
 // AI를 쓸 수 없으면 챗봇의 낱말 읽기(parse)로 대신함
 // ---- 내 정보: 한 번만 넣으면 검색할 때마다 저절로 들어감. 이 브라우저에만 저장(로그인 계정에는 아직 저장할 곳이 없음) ----
 // 가입할 때 묻는 것은 대학교, 성별, 나라 세 가지뿐(나라는 index.html의 nation). 돈과 통학 시간은 검색할 때마다 조건으로 받음
-let my={};try{const o=JSON.parse(localStorage['gj-me'])||{};for(const k of ['uni','gender'])if(o[k])my[k]=o[k]}catch{}
-// my: uni 대학교, gender 성별(f, m, x는 밝히지 않음). 여성이 아니면 여성 전용 매물을 뺌(room.js의 barred)
+let my={};try{const o=JSON.parse(localStorage['gj-me'])||{};for(const k of ['uni','gender'])if(o[k]&&!broker)my[k]=o[k]}catch{}
+// my: uni 대학교, gender 성별(f, m, x는 밝히지 않음). 여성이 아니면 여성 전용 매물을 뺌(room.js의 barred). 공인중개사는 둘 다 없이 모든 매물을 봄
 const MINE={
   uni:v=>choose(U.find(u=>u.name===v)||null),
-  gender:v=>{window.sex=v;veil();try{$('#town')?.contentWindow.redraw?.()}catch{}}
+  gender:v=>{window.sex=broker?'f':v;veil();try{$('#town')?.contentWindow.redraw?.()}catch{}}
 };
 function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);if(k==='uni'&&!v)window.sought=false;refresh();myBox()}
 // 모든 조건을 비우고 내 정보만 넣음
@@ -91,7 +91,7 @@ async function understand(text,quick){ // quick: AI를 부르지 않고 낱말�
 let query='',missed=[],byAI=true,told='',turn=0,session='',note=''; // told: 결과를 번역해 줄 언어, session: 지금 이어서 적어 두는 최근 검색(q), note: 더한 조건에 대해 알릴 말
 const want=$('#want');
 // 대학교는 내 정보에서만 정함. 아직 없으면 결과 대신 내 정보로 보냄(검색창에도 그렇게 적혀 있음, hintBox)
-const noUni=()=>!my.uni,toMe=()=>{location.hash='me'};
+const noUni=()=>!my.uni&&!broker,toMe=()=>{location.hash='me'};
 // AI 검색과 질문은 로그인한 사람만. 가게와 병원 위치, 검색창이 권하는 말(TIPS)은 우리 자료와 낱말 읽기로 답하므로 누구나
 const needLogin=text=>!signedIn()&&!whereIs(text)&&!TIPS.some(([id,t])=>tr(t)===text&&(id!=='safe'||onResults())); // 치안은 결과 화면에서만 낱말로 읽음(refine)
 // room: 매물을 찾는 말이 분명함(질문인지 다시 보지 않음)
@@ -262,7 +262,7 @@ async function refine(text,room){
   r.wants.forEach(k=>wants.add(k));r.feels.forEach(k=>feels.add(k));
   if(r.fee<Infinity)adds.add('rent');if(r.dep<Infinity)adds.add('dep');if(r.limit<Infinity)adds.add('time');if(r.forms?.size)adds.add('form');
   [...r.set.keys(),...r.wants,...r.feels].forEach(k=>adds.add(k));
-  if(!picked&&['time','walk','flat'].some(k=>r.set.has(k))||!picked&&r.limit<Infinity)note=tr('통학 시간은 대학교를 먼저 골라야 확인할 수 있어요.');
+  if(!picked&&['time','walk','flat'].some(k=>r.set.has(k))||!picked&&r.limit<Infinity)note=broker?'통학 시간은 대학교 이름도 함께 적어야 확인할 수 있어요. 예: 전남대까지 30분 이내':tr('통학 시간은 대학교를 먼저 골라야 확인할 수 있어요.');
   missed=useTale(found,r);byAI=r.ai||!signedIn();if(r.lang&&r.lang!=='other')told=answerIn(r.lang);
   if(!any&&!what.did.length&&!what.off.length&&!r.wants.length&&!r.feels.size&&!r.lack.length)note=tr('확인할 수 있는 조건을 찾지 못했어요. 다르게 적어 주세요.');
   reading=false;$('#picks').className='';stale=true;refresh();top0();recent();
@@ -396,7 +396,7 @@ function guestBox(){
 // [숫자 조건, 처음 값, 더할 조건, 문장]. 고른 대학과 성별에 맞는 매물이 3개가 안 되면 숫자를 조금씩 늘려 적음
 const EG=[
   ['fee',40,()=>['bed',true],v=>tr`월세 ${won(v)} 이하, 침대 있는 방`],
-  ['limit',30,()=>['move',today()],v=>tr`학교까지 ${v}분 이내, 바로 입주할 수 있는 방`],
+  broker?['fee',35,()=>['move',today()],v=>`월세 ${won(v)} 이하, 바로 입주할 수 있는 방`]:['limit',30,()=>['move',today()],v=>tr`학교까지 ${v}분 이내, 바로 입주할 수 있는 방`],
   ['dep',300,()=>['kitchen',true],v=>tr`보증금 ${won(v)} 이하, 분리형 주방`]
 ],WIDER={fee:[0,5,10,15,20,30],limit:[0,15],dep:[0,200,700]};
 function examples(){
@@ -431,6 +431,7 @@ async function account(){
   if(!B.children.length)B.append(el('p','dim',tr('로그인 상태를 확인하는 중이에요…')));
   const w=await inTown().catch(()=>{}),a=await w?.account?.().catch(()=>{});
   if(id!==accountJob||!B.isConnected||B.contains(document.activeElement)&&document.activeElement.matches('input'))return;
+  if(!sameRole())return;
   if(!a||a.error)return B.replaceChildren(el('p','dim',tr('로그인 상태를 확인하지 못했어요. 아래 정보는 그대로 쓸 수 있어요.')));
   const msg=el('p','fine',accountSaid);msg.setAttribute('role','status');
   const L=[];
@@ -440,13 +441,14 @@ async function account(){
     if(a.mail)L.push(el('p','',a.mail));L.push(f);
     if(a.guest)L.push(el('p','dim',tr('로그인하지 않고 닉네임만 정한 상태예요.')));
   }
-  if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;if(!await w.login().catch(()=>false)){b.disabled=false;msg.textContent=tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('로그인하지 않아도 닉네임만 정하면 글을 쓸 수 있어요. 로그인하면 다른 기기에서도 내 글과 저장한 글을 볼 수 있어요.')));L.push(b)}
+  if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;if(!await w.login().catch(()=>false)){b.disabled=false;msg.textContent=tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('로그인하지 않아도 닉네임만 정하면 글을 쓸 수 있어요. 로그인하면 다른 기기에서도 내 글과 저장한 글을 볼 수 있어요.')));L.push(b);
+    const k=el('a','agentin',tr('공인중개사 로그인·가입'));k.href='agent.html';L.push(k)}
   else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await w.logout().catch(()=>{});account()};L.push(b)}
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
-window.accountChanged=()=>{door();guestBox();window.ownerChanged?.();if(!$('#me').hidden)account()};
-addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))guestBox();if(!e.key||e.key==='gj-mine')window.postBox?.()});
+window.accountChanged=()=>{if(!sameRole())return;door();guestBox();window.ownerChanged?.();if(!$('#me').hidden)account()};
+addEventListener('storage',e=>{if((!e.key||e.key.startsWith('sb-')||e.key==='gj-agent')&&sameRole())guestBox();if(!e.key||e.key==='gj-mine')window.postBox?.()});
 function mePage(){
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
   const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);
@@ -454,10 +456,9 @@ function mePage(){
   const list=(h,n)=>{const a=el('a','line');a.href='#'+h;a.append(el('b','',tr(n)),el('span','','›'));return a};
   box.append(acc,
     sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워')),
-    sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
-    sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne()),
-    sec(tr('공인중개사'),'',(a=>{a.href='agent.html';return a})(list('me','매물 올리기·관리'))),
-    el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')));
+    ...(broker?[sec('공인중개사','',(a=>{a.href='agent.html';return a})(list('me','매물 올리기·관리')))]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
+    sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne())]),
+    el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.':tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')));
   if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.')));
   M.replaceChildren(box);M.scrollTop=at;if(f)document.getElementById(f)?.focus();
   account();
