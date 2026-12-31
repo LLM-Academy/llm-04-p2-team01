@@ -11,6 +11,7 @@ First choose kind:
 - room: they are looking for a room or listing ("전입신고 되는 방 있어요?", "cheap room near campus").
 - place: they ask where a nearby shop or facility is. Put it in places, using only: ${Object.entries(PLACE).map(([k, v]) => `${k} (${v})`).join(', ')}.
 - facts: the FACTS below answer the question, fully or in part.
+- Questions about a home lease (계약, 계약 서류, 보증금), from a tenant, landlord or agent, are facts even when short or vague ("계약 서류 뭐 준비해야 돼"): never out.
 - general: about renting, a home and its appliances (boiler, heating, washing machine, door lock), daily life, study life, shopping, food, weather or customs in Korea, but not covered by FACTS ("겨울에 보일러 어떻게 켜요?", "do I take off my shoes?"). When unsure between general and out, choose general.
 - out: anything else (homework, coding, politics, investment, other countries, chat). Also anything asking for help to break the law.
 Then write points, only for facts and general: 2 to 4 short sentences, one idea each, the direct answer first. For the others points is [].
@@ -38,6 +39,9 @@ function clean(o, q) {
   if ((r.kind === 'facts' || r.kind === 'general') && !r.points.length) throw new Stop(502, 'empty');
   return r;
 }
+// 집 계약 서류를 물었는데 AI가 다른 주제(out)라고 하면 확인해 둔 내용(FACTS의 sign, move)을 그대로 답함. 한국어로 물었을 때만
+const LEASE = (q) => /계약/.test(q) && /서류|준비|필요|확인|주의|조심/.test(q) && !/근로|알바|아르바이트|취업|휴대폰|핸드폰|통신|보험|자동차/.test(q);
+const PAPERS = { kind: 'facts', places: [], topics: ['sign', 'move'], points: ['계약하기 전에 등기사항증명서(등기부등본)를 확인하고, 잔금을 내기 전에 한 번 더 확인합니다. 인터넷등기소나 등기소에서 뗄 수 있습니다.', '등기부에 적힌 집주인인지 신분증으로 확인합니다. 대리인이 나오면 위임장과 인감증명서를 확인합니다.', '외국인등록을 한 사람은 이사한 뒤 15일 이내에 외국인등록증과 임대차계약서를 가지고 새 주소를 신고해야 합니다.'] };
 // 물은 말과 답의 언어. 한글이 있으면 한국어, 베트남어 글자나 부호 없이 적은 흔한 말이 있으면 베트남어, 한자면 중국어, 나머지는 AI가 봄
 const HAN = /[가-힣]/g, count = (s) => (s.match(HAN) || []).length;
 const tongue = (q) => count(q) ? 'Korean (합니다체)' : /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q) || /\b(?:khong|the nao|lam sao|lam gi|o dau|bao nhieu|khi nao|tai sao|duoc|phai|tien coc|hop dong|xin phep)\b/i.test(q) ? 'Vietnamese (with diacritics)' : /[\u3400-\u9fff]/.test(q) ? 'Chinese (the same script as the message)' : 'the language of the message (not Korean)';
@@ -53,6 +57,7 @@ module.exports = serve(async (req) => {
   const from = Date.now(); let o = await ask(14000);
   if ((wrong(o, text) || glued(o, text)) && Date.now() - from < 8000) o = await ask(14000 - (Date.now() - from)).catch(() => o); // 다른 말로 답했거나 글이 깨졌으면 한 번만 다시
   if (!o || typeof o !== 'object' || wrong(o, text)) throw new Stop(502, 'shape');
-  return clean(o, text);
+  const r = clean(o, text);
+  return r.kind === 'out' && LEASE(text) ? PAPERS : r;
 });
-module.exports.clean = clean; module.exports.TOPIC = TOPIC;
+module.exports.clean = clean; module.exports.LEASE = LEASE; module.exports.TOPIC = TOPIC;

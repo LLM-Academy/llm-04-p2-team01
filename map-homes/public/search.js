@@ -493,9 +493,9 @@ async function account(){
     turning=true; // 로그아웃되는 순간 화면이 먼저 새로고침되지 않게(index.html의 sameRole)
     try{await w.leave()}catch(e){console.error(e);turning=false;b.disabled=false;msg.textContent=tr('탈퇴를 끝내지 못했습니다. 회원탈퇴를 다시 눌러 주세요.');return}
     await Promise.race([window.forgetHomes?.(),new Promise(r=>setTimeout(r,8000))]);
-    // 이 브라우저에 적어 둔 것도 언어만 두고 지운 뒤 첫 화면으로
+    // 이 브라우저에 적어 둔 것도 언어만 두고 지운 뒤 첫 화면으로(중개사와 집주인은 중개사 로그인 화면으로)
     try{const l=localStorage['gj-lang'];localStorage.clear();sessionStorage.clear();if(l)localStorage['gj-lang']=l}catch{}
-    location.replace('./');
+    location.replace(broker?'agent.html':'./');
   };L.push(b)}
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg);$('#privacy').textContent=a.note;
