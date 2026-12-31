@@ -324,20 +324,20 @@ async function guess(text,miss){
 // '갈아타지 않는 곳'은 parse 뒤에 따로 읽음
 function direct(t,r){const m=t.match(/(?:안|않고)?\s*(?:갈아타지\s*않\S*|환승\s*(?:없\S*|안\s*\S*)|안\s*갈아\S*)|(?:no|without) (?:a )?transfers?|direct bus|khong (?:phai )?(?:chuyen|doi) (?:xe|tuyen)/);if(m){r.set.set('flat',true);r.hits.push([m[0].trim(),'set','flat'])}}
 // ---- 화면마다 챗봇 자리 ----
-// float: 지도 위에 뜨는 창(닫으면 동그란 버튼), side: 커뮤니티 오른쪽 칸, bar: 휴대폰 커뮤니티의 한 줄, none: 없음
+// float: 오른쪽 아래에 뜨는 창(닫으면 로고 단추). 지도와 커뮤니티가 같이 씀. none: 없음
 const BOT={
   map:['지도 챗봇','예: 침대 있고 40만원 이하',['월세+관리비 45만원 이하','학교까지 걸어서 10분','가까운 병원 어디예요?']],
   town:['게시글 검색','예: 보증금을 못 돌려받으면?',[],'커뮤니티에 올라온 글을 찾아 드립니다. 궁금한 것을 적어 주세요.']
 };
 function seat(){
-  const at=here(),spot=at==='map'?'float':at==='community'?small.matches?'bar':'side':'none',w=at==='community'?'town':'map',was=chat.dataset.at;
+  const at=here(),spot=at==='map'||at==='community'?'float':'none',w=at==='community'?'town':'map',was=chat.dataset.at,moved=w!==who;
   document.body.dataset.chat=chat.dataset.at=spot;
   if(w!==who||!was){save();who=w;talk=TALKS[w];for(const k in TALKS)TALKS[k].hidden=k!==w;line.value='';talked=[];put=null;look(false);chat.classList.toggle('on',!!talk.children.length);carry()}
   $('#plus').hidden=w!=='town';if(w==='town'&&recallId)recall();
   const[name,hint,L,hello]=BOT[w];
   chat.setAttribute('aria-label',tr(name));$('#who b').textContent=$('#log .top b').textContent=tr(name);line.placeholder=tr(hint);
   $('#hello').replaceChildren(hello?el('p','',tr(hello)):el('b','',tr('이렇게 적어 보세요')),...(L.length?[samples(L,w==='map'?tapped:listen)]:[]));
-  if(spot!==was)openLog(spot==='side');
+  if(spot!==was||moved)openLog(false);
 }
 small.addEventListener('change',()=>seat());
 // 게시글 검색 칸 크기. 끌거나 화살표 키로 바꾸고, 두 번 누르면 처음 크기로. 이 브라우저에 적어 둠

@@ -1,11 +1,6 @@
 /* 아워집 커뮤니티 모양. design.css 다음에 읽음. 색은 원래 커뮤니티 것을 그대로 씀. ourzip.js와 함께 씀 */
 body { font-family: 'Be Vietnam Pro', 'Pretendard Variable', 'Noto Sans KR', sans-serif; }
 
-/* 인사말과 글쓰기 칸 */
-.hello { padding: 24px 16px 12px; }
-.hello h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 800; }
-.hello p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
-
 /* 탭 줄: 준비 중인 + 단추는 빼고, 고른 탭의 밑줄은 탭 폭 전체(추천과 팔로잉이면 반반) */
 .tab-add { display: none; }
 .tab { position: relative; }
@@ -38,4 +33,20 @@ html[lang=zh-Hans] body,html[lang=zh-Hans] body *{word-break:normal}
 body .feed, body:is([data-view="notifications"], [data-view="user"], [data-view="talk"]) .feed { width: 100%; max-width: 672px; margin-inline: auto; border-inline: 0; }
 /* 휴대폰 폭에서는 스크롤 막대가 자리를 차지해 이 탭만 좁아지지 않게 숨김(ourzip.js, warm.js가 적음) */
 html[data-narrow] { scrollbar-width: none; }
+/* 넓은 화면: 구분선도 내용과 같은 640에서 끊고, 스크롤 막대 때문에 가운데가 밀리지 않게 양쪽을 똑같이 비움 */
+html:not([data-narrow]) { scrollbar-gutter: stable both-edges; }
+html:not([data-narrow]) .feed { clip-path: inset(-100vmax 16px); }
+/* 글의 ··· 메뉴는 그림자가 잘리지 않게 조금 안쪽에 */
+html:not([data-narrow]) .feed .pop { right: 32px; }
 .gate { padding-inline: 16px; }
+
+/* 추천 해시태그: 주제마다 정해진 색. 고르면 그 색으로 채움 */
+.topics { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.topics button { --c: 43 98 217; flex: none; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: rgb(var(--c) / .1); color: rgb(var(--c)); font-size: 14px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.topics button:hover { background: rgb(var(--c) / .18); }
+.topics button[aria-pressed="true"] { background: rgb(var(--c)); color: #fff; }
+.topics [data-topic="market"] { --c: 18 120 90; }
+.topics [data-topic="visa"] { --c: 123 63 168; }
+.topics [data-topic="job"] { --c: 200 55 36; }
+.topics [data-topic="life"] { --c: 10 120 134; }
+.off-topic { display: none !important; }

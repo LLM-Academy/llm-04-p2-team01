@@ -1,16 +1,21 @@
 /* 아워집 화면 모양. design.css 다음에 읽음. 색은 원래 사이트 것을 그대로 씀 */
 /* 로고: 홈과 첫 로그인 화면. 모든 언어에서 OurZip */
 #logo{display:none}
-body[data-page=start] #logo{display:block;margin-bottom:clamp(24px,6vh,56px)}
+/* 홈에서는 왼쪽 위, 다른 탭의 탭 이름과 같은 자리 */
+body[data-page=start] #find>#logo{display:block;position:absolute;top:10px;left:16px;width:auto;margin:0}
+body[data-page=start] #logo::before{width:140px;height:40px}
 #logo::before,#welcome.login .in::before{content:"";display:block;width:160px;height:46px;background:url(logo.svg) 0 50%/contain no-repeat}
 #welcome.login .in::before{margin-bottom:28px}
-/* 커뮤니티 위쪽 챗봇 단추는 로봇 대신 로고 */
-body[data-page=community] #who i{border-radius:0;background:url(mark.svg) 50%/auto 40px no-repeat}
 #who i svg{display:none}
-body:not([data-page=community]) #who i{background:#fff url(mark.svg) 50%/auto 25px no-repeat}
+body[data-chat] #who i{background:#fff url(mark.svg) 50%/auto 25px no-repeat}
 /* 홈은 제목과 검색 칸까지만. 최근 검색은 숨김 */
 #find .lead h2{margin-bottom:16px}
+/* 24px 800은 일반 모니터에서 "활"의 획이 뭉쳐서 조금 키우고 한 단계 얇게 */
+body[data-page=start] #find .lead h2{font-size:28px;font-weight:700}
 body[data-page=start] #find #recent{display:none}
+/* 홈 내용은 화면 세로 가운데. 눈에 맞게 살짝 위로 올리고, 화면이 낮으면 위에서부터 보임 */
+body[data-page=start] #find{position:relative;display:flex;flex-direction:column;justify-content:safe center;padding-block:64px max(24px,8vh)}
+body[data-page=start] #find>*{flex:none}
 /* 설명 상자: 디자인 기준의 노란 안내 상자(글자 13, 안쪽 여백 12, 모서리 12) */
 .tip:not(#welcome *){width:100%;margin:0;padding:12px;border-radius:12px;background:#fff1cc;color:var(--text);font-size:13px;line-height:18px}
 /* 탭 이름: 홈(로고가 있음)을 뺀 네 탭의 왼쪽 위 같은 자리에 같은 모양으로. 글은 index.html의 dock()이 #title에 적음 */
@@ -77,9 +82,6 @@ html[lang=zh-Hans] body,html[lang=zh-Hans] body *{word-break:normal}
 
 /* 탭 폭 통일: 어느 탭이든 내용은 좌우 여백 16, 최대 640에서 가운데. 지도는 화면을 꽉 채우고 그 위에 뜬 것만 여백을 맞춤 */
 :is(#me,#watch) .wrap{box-sizing:border-box;width:min(100%,672px);padding-inline:16px}
-body[data-page=community] #who i{background-position:0 50%}
-body[data-chat=bar] #chat{padding-inline:16px}
-body[data-chat=bar] #log{left:16px;right:16px}
 @media (max-width:760px){
 #filter{left:16px;max-width:calc(100% - 32px)}
 #shops,#shops.tiles{right:16px}
@@ -88,3 +90,30 @@ body[data-pane=map] aside #sheet{left:0;width:auto}
 body[data-chat=float] #chat{right:16px;width:calc(100vw - 32px)}
 body[data-chat=float] #chat:has(#log[hidden]){width:auto}
 }
+
+/* 커뮤니티의 게시글 검색: 로고 단추를 누르면 오른쪽 아래 바닥에 붙은 창이 올라옴(×로 닫음). 게시글은 늘 다른 탭과 같은 자리(가운데 640) */
+@media (min-width:761px){
+body[data-page=community]{grid-template:"dock town" minmax(0,1fr)/84px minmax(0,1fr)}
+}
+@media (max-width:760px){
+body[data-page=community]{grid-template:"town" minmax(0,1fr) "dock" auto/minmax(0,1fr)}
+}
+body[data-page=community] #chat:not(:has(#log[hidden])){bottom:0;border:1px solid #cfd9de;border-bottom:0;border-radius:16px 16px 0 0;animation:rise .2s ease-out}
+body[data-page=community][data-chat=float] #log{height:min(460px,calc(100dvh - 220px))}
+body[data-page=community] #log .top{background:var(--up)}
+@media (max-width:760px){
+body[data-page=community] #chat:not(:has(#log[hidden])){bottom:calc(57px + env(safe-area-inset-bottom))}
+}
+#log .top #shut{align-content:center}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+body[data-page=community] #chat{animation:none!important}
+}
+
+/* 홈 색: 위는 흰색, 아래로 갈수록 옅은 파랑. 강조색은 커뮤니티의 파랑(#2b62d9) 하나만 */
+body[data-page=start] #find{background:linear-gradient(180deg,#fff 20%,#ebf3ff 60%,#d3e3ff 100%)}
+body[data-page=start] #seek button{background:#2b62d9}
+body[data-page=start] #want{border-color:#2b62d9}
+body[data-page=start] #mine.guest{background:#fff}
+/* 로고의 O(집 그림)만 강조색. 색을 바꾸면 logo-color.svg 안의 색도 같이 바꿈 */
+body[data-page=start] #logo::before{background-image:url(logo-color.svg)}
