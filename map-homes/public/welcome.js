@@ -1,12 +1,12 @@
 // 회원 가입: 역할 고르기 → 동의서(privacy.js) → 구글 계정 연결 → 정보 입력(유학생은 여기, 공인중개사와 집주인은 agent.html). 로그인은 묻지 않고 바로 구글로 감
-// 처음 시작: 첫 화면(회원 가입, 로그인, 둘러보기) → 정보 입력 → 홈 안내 세 장. 그리고 로그인하지 않고 AI 검색을 할 때 뜨는 창
-// 어디까지 했는지는 이 브라우저에만 적음(gj-start): 없음=첫 화면, uni=정보 입력, guide=안내, done=끝
+// 처음 시작: 첫 화면(회원 가입, 로그인, 둘러보기) → 홈 안내 세 장. 정보 입력은 회원 가입을 마친 바로 뒤에만 나옴. 그리고 로그인하지 않고 AI 검색을 할 때 뜨는 창
+// 어디까지 했는지는 이 브라우저에만 적음(gj-start): 없음=첫 화면, guide=안내, done=끝
 {
 const KEY='gj-start';
 let step='';try{step=localStorage[KEY]||''}catch{}
-if(step==='who')step=''; // 예전에 로그인한 뒤 역할을 묻던 단계
+if(step==='who'||step==='uni')step=''; // 예전에 적어 둔 역할 고르기와 정보 입력 단계. 다시 들어왔을 때 첫 화면이 되지 않게 함
 let joining=null; // 역할을 고르는 화면이 열려 있으면 {done: 고른 역할을 받을 곳(이미 구글로 로그인했을 때만)}
-const go=s=>{step=s;try{localStorage[KEY]=s}catch{}draw()};
+const go=s=>{step=s;try{localStorage[KEY]=s==='uni'?'':s}catch{}draw()};
 const button=(cls,text,fn)=>{const b=el('button',cls,text);b.type='button';b.onclick=fn;return b};
 const line=(d)=>`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const W=el('dialog');W.id='welcome';document.body.append(W);
@@ -52,7 +52,7 @@ function langMenu(){
 }
 function login(){
   const msg=status(),box=el('div','in'),or=el('div','or',tr('또는'));
-  const look=button('later look',tr('로그인 없이 둘러보기'),()=>go(my.uni?'guide':'uni')),two=authRow(msg);
+  const look=button('later look',tr('로그인 없이 둘러보기'),()=>go('guide')),two=authRow(msg);
   box.append(el('h2','',tr('광주에서 살 방, 내 말로 찾으세요')),el('p','dim',tr('유학생을 위한 동네 추천, 지도, 커뮤니티')),...two,look,msg);
   W.replaceChildren(langMenu(),box);
   return{busy:(on,text='')=>{[...two,look].forEach(b=>{b.disabled=on});msg.textContent=text}};
@@ -84,7 +84,7 @@ window.arrive=()=>{
   joinAs('');skip=step==='done'||!onHome();go('uni');return true;
 };
 // ---- 3. 정보 입력: 대학교, 성별, 나라. 프로필에서 바꿀 수 있음 ----
-const onHome=()=>document.body.dataset.page==='start',onto=()=>{skip=!onHome();go(!my.uni?'uni':skip?'done':'guide')};
+const onHome=()=>document.body.dataset.page==='start',onto=()=>{skip=!onHome();go(skip?'done':'guide')};
 let skip=false; // 안내를 이미 봤거나 홈이 아니면 보여 주지 않음
 function uni(){
   const f=el('form','in info'),L=el('div','lines'),foot=el('div','foot'),next=el('button','cta',tr('다음')),now={uni:my.uni||'',gender:my.gender||'',nation:nation?.id||''},after=()=>go(skip?'done':'guide');
