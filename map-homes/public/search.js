@@ -10,7 +10,7 @@ const MINE={
 };
 function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);if(k==='uni'&&!v)window.sought=false;refresh();myBox()}
 // 모든 조건을 비우고 내 정보만 넣음
-function baseline(){extra.clear();wants.clear();feels.clear();adds.clear();tale=null;forms.clear();order='fit';slide('fee',Infinity);slide('dep',Infinity);limit=Infinity;limits();for(const k in MINE)MINE[k](my[k]);kinds()}
+function baseline(){window.putPosts?.(null);extra.clear();wants.clear();feels.clear();adds.clear();tale=null;forms.clear();order='fit';slide('fee',Infinity);slide('dep',Infinity);limit=Infinity;limits();for(const k in MINE)MINE[k](my[k]);kinds()}
 // ---- 적은 말 읽기 ----
 // 후기로 찾는 것(room.js의 VOICES)을 말했는지. [알아듣는 말, 이러면 아님]
 const FEEL={
@@ -59,9 +59,9 @@ async function askAI(path,body,ms){
   const r=await go();return r.status===401?go(true):r;
 }
 // 돌려주는 값: parse와 같은 모양 + ai(AI가 읽었는지), wants(있으면 좋은 것), unknown(자료가 없는 말), skip, lang
-async function understand(text){
+async function understand(text,quick){ // quick: AI를 부르지 않고 낱말로만 읽음
   let g=read.get(text),out=false; // out: 로그인이 끊김
-  if(!g&&signedIn())try{const r=await askAI('api/find',{q:text,today:today()},18000);out=r.status===401;if(r.ok)read.set(text,g=await r.json())}catch{}
+  if(!g&&!quick&&signedIn())try{const r=await askAI('api/find',{q:text,today:today()},18000);out=r.status===401;if(r.ok)read.set(text,g=await r.json())}catch{}
   const t=plain(text),p=parse(text);
   if(!g){direct(t,p);const safe=wantSafe(t),R=moods(Object.assign(p,{ai:false,out,wants:[],unknown:MISS.filter(m=>m[1].test(t)&&!(safe&&m[0]==='안전한 곳')).map(m=>tr(m[0])),skip:[]}),t);return safe?safer(R,t):R}
   const r={set:new Map(),del:new Set(g.no),hits:[],ai:true,wants:g.want,unknown:[...g.unknown],skip:g.skip,lang:g.lang,ask:g.ask};
@@ -95,7 +95,7 @@ const noUni=()=>!my.uni,toMe=()=>{location.hash='me'};
 // AI 검색과 질문은 로그인한 사람만. 가게와 병원 위치, 검색창이 권하는 말(TIPS)은 우리 자료와 낱말 읽기로 답하므로 누구나
 const needLogin=text=>!signedIn()&&!whereIs(text)&&!TIPS.some(([id,t])=>tr(t)===text&&(id!=='safe'||onResults())); // 치안은 결과 화면에서만 낱말로 읽음(refine)
 // room: 매물을 찾는 말이 분명함(질문인지 다시 보지 않음)
-async function seek(text,room){
+async function seek(text,room,only=false){ // only: 커뮤니티에 쓴 내 글로만 찾음
   if(noUni())return toMe();
   text=text.trim();const eg=examples().find(e=>e.text===text);
   if(text&&!eg&&needLogin(text))return askLogin(text); // 예문과 조건 고르기는 AI를 쓰지 않으므로 로그인하지 않아도 됨
@@ -103,11 +103,14 @@ async function seek(text,room){
   ans=null;const id=++turn;query=text;want.value=note='';window.wide=false;asked=window.sought=true;missed=[];told='';byAI=true;session='';
   open=null;baseline();$('#picks').className='busy';let out=false;
   if(location.hash!=='#list')location.hash='list';
+  // 커뮤니티에 쓴 내 글이 있으면 함께 읽음(my-posts.js). 예문은 기다리지 않게 AI 없이 읽음
+  const mine=window.readPosts?.(!!eg);
+  if(!text&&mine){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;const p=await mine;if(id!==turn)return;reading=false;window.putPosts(p,null,only)}
   if(text){
     // 예문은 조건을 이미 알고 있으므로 AI를 부르지 않고 바로 보여 줌
     let r=eg?.r;
     if(!r){$('#picks').replaceChildren(el('p','reading',tr('AI가 읽는 중이에요…')));reading=true;r=await understand(text);if(id!==turn)return;if(r.ask&&!room){reading=false;return inquire(text,false)}}
-    const found=await lookUp(text,r);if(id!==turn)return;reading=false;
+    const[found,p]=await Promise.all([lookUp(text,r),mine]);if(id!==turn)return;reading=false;window.putPosts?.(p,r.del);
     if(r.skip.includes('uni')&&!r.uni)choose(null);
     apply(r);r.wants.forEach(w=>{if(!extra.has(w)&&YES[w])wants.add(w)});
     r.feels?.forEach(k=>feels.add(k));missed=useTale(found,r);byAI=r.ai||!signedIn();out=r.out;told=r.lang==='other'?'':answerIn(r.lang);
@@ -132,7 +135,7 @@ function showAns(a){ans=a;$('#picks').className='';stale=true;refresh();top0()}
 // ---- 검색을 통째로 적어 두고 다시 엶. 결과를 다시 그릴 때마다(rec) 지금 상태로 고쳐 적음 ----
 const meKey=()=>`${my.uni||''}/${my.gender||''}`;
 // u: 문장에서 말한 대학교. 내 정보의 대학교를 썼으면 적지 않음(다시 열 때의 내 정보를 따름)
-const snap=()=>({q:query,missed,byAI,told,wants:[...wants],feels:[...feels],adds:added(),tale,lang,extra:[...extra],forms:[...forms],order,limit:limit<Infinity?limit:0,most:[most.fee,most.dep],u:(picked?.name||'')===(my.uni||'')?undefined:picked?.name||'',mine:meKey(),homes:(picks.L||[]).slice(0,3).map(o=>o.id)});
+const snap=()=>({q:query,missed,byAI,told,wants:[...wants],feels:[...feels],adds:added(),tale,lang,extra:[...extra],forms:[...forms],order,limit:limit<Infinity?limit:0,most:[most.fee,most.dep],u:(picked?.name||'')===(my.uni||'')?undefined:picked?.name||'',mine:meKey(),post:window.postsNow?.(),homes:(picks.L||[]).slice(0,3).map(o=>o.id)});
 function saveSeek(){
   // 챗봇이 잠깐 걸어 둔 동네(put)로 보는 동안은 적지 않음
   if(!session||session!==query||noUni()||put&&extra.get('place')===put)return;
@@ -163,7 +166,7 @@ function dropSeek(){
   dropped=session;turn++;query=session=told=note='';missed=[];reading=window.wide=window.sought=false;baseline();stale=true;
 }
 function bringSeek(){const s=!window.sought&&dropped&&past().find(s=>s.q===dropped);dropped='';if(s?.homes)openSeek(s)}
-function unpack(k){missed=k.missed;byAI=k.byAI;wants.clear();k.wants.forEach(w=>YES[w]&&wants.add(w));feels.clear();(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));adds.clear();(k.adds||[]).forEach(([id])=>(ADD[id]||YES[id]||VAL[id])&&adds.add(id));tale=k.tale||null}
+function unpack(k){window.putPosts?.(k.post);missed=k.missed;byAI=k.byAI;wants.clear();k.wants.forEach(w=>YES[w]&&wants.add(w));feels.clear();(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));adds.clear();(k.adds||[]).forEach(([id])=>(ADD[id]||YES[id]||VAL[id])&&adds.add(id));tale=k.tale||null}
 want.onclick=()=>noUni()&&toMe();
 $('#seek').onsubmit=e=>{e.preventDefault();if(e.submitter&&$('#seek').classList.contains('fill'))return take(tip());want.blur();onResults()?refine(want.value):seek(want.value)};
 want.onkeydown=e=>{if(tabKey(e))return;if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#seek').requestSubmit()}};
@@ -223,6 +226,7 @@ function rec(){
   R.classList.toggle('busy',onlyAns());R.classList.toggle('alone',onlyAns());
   if(onlyAns()){R.lang='';R.replaceChildren(ansBox(ans));N.replaceChildren();return hintBox()}
   const out=ans?[ansBox(ans)]:[],n=rents().length;
+  const post=!ans&&!onMap()&&window.postNote?.();if(post)out.push(post);
   if(query&&!byAI)out.push(el('p','note',tr('지금은 AI 검색을 쓸 수 없어서 아는 낱말로만 찾았어요.')));
   lacks(missed,n=>tr`${n}: 자료가 없어서 반영하지 못했어요.`).forEach(s=>out.push(el('p','note',s)));
   if(note)out.push(el('p','note',note));
@@ -253,6 +257,7 @@ async function refine(text,room){
   if(r.skip.includes('time')&&r.limit===undefined){r.limit=Infinity;r.del.add('time');r.del.add('walk')}
   if(r.skip.includes('uni')&&!r.uni)choose(null);
   r.del.forEach(k=>{adds.delete(k);wants.delete(k);if(SECURE.includes(k))extra.delete('safe')});
+  window.putPosts?.(window.postsNow?.(),r.del);
   const what=apply(r);
   r.wants.forEach(k=>wants.add(k));r.feels.forEach(k=>feels.add(k));
   if(r.fee<Infinity)adds.add('rent');if(r.dep<Infinity)adds.add('dep');if(r.limit<Infinity)adds.add('time');if(r.forms?.size)adds.add('form');
@@ -379,7 +384,7 @@ const uniOne=id=>pickOne(id,tr('대학교'),[['',tr('고르기')],...U.map(u=>[u
 const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않을래요']];
 const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(([v,n])=>[v,tr(n)])],my.gender,v=>setMine('gender',v||undefined));
 function natOne(){const b=el('button','line'),v=el('span',nation?'set':'',nation?nation.own:tr('고르기'));b.type='button';b.append(el('b','','나라 · Country'),v);if(nation?.lang)v.lang=nation.lang;b.setAttribute('aria-haspopup','dialog');b.onclick=()=>$('#start').showModal();return b}
-function myBox(){guestBox();drawEg();hintBox();if(!$('#me').hidden)mePage()}
+function myBox(){guestBox();window.postBox?.();drawEg();hintBox();if(!$('#me').hidden)mePage()}
 // 로그인하지 않았으면(닉네임만 정한 사람 포함) AI 검색은 로그인해야 한다고 알림
 function guestBox(){
   const M=$('#mine'),on=signedIn();if(on===!M.children.length)return;
@@ -441,7 +446,7 @@ async function account(){
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
 window.accountChanged=()=>{door();guestBox();window.ownerChanged?.();if(!$('#me').hidden)account()};
-addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))guestBox()});
+addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))guestBox();if(!e.key||e.key==='gj-mine')window.postBox?.()});
 function mePage(){
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
   const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);
@@ -451,14 +456,14 @@ function mePage(){
     sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워')),
     sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne()),
-    el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말만 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')));
+    el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')));
   if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.')));
   M.replaceChildren(box);M.scrollTop=at;if(f)document.getElementById(f)?.focus();
   account();
 }
 // ---- 시작 ----
 const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
-window.seekState=()=>({session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans});
+window.seekState=()=>({session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans,post:window.postsNow?.()});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent()}else if(document.body.dataset.page==='map')want.value=''});
 MINE.gender(my.gender);
 if(kept?.seek){const k=kept.seek;query=k.query;unpack(k);told=answerIn(k.told);window.sought=k.sought;ans=k.ans||null;session=k.session||'';want.value=''}

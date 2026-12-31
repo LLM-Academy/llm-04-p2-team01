@@ -688,7 +688,15 @@ window.TEXT={
  "은행 이용 (생활법령)": "Using banks (Easy Law)",
  "휴대폰 가입 (생활법령)": "Getting a phone plan (Easy Law)",
  "집수리 책임 (생활법령)": "Who pays for repairs (Easy Law)",
- "내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말만 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.": "My info is saved only in this browser. Only what you type is sent to Google Gemini, to translate it, read your conditions and answer your questions. If you are logged in, wishes our data does not cover are also sent to the community's AI to look for posts.",
+ "내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.": "My info is saved only in this browser. What you type in search and your community posts are sent to Google Gemini, to translate them, read your conditions and answer your questions. If you are logged in, wishes our data does not cover are also sent to the community's AI to look for posts.",
  "여권만 있어도 계약할 수 있어요. 다만 집주인마다 다르니 먼저 물어보세요. 외국인등록 전에는 보증금이 적은 집이 안전해요.": "You can sign a lease with only a passport. It depends on the landlord, so ask first. Before you get your residence card (ARC), a home with a small deposit is safer.",
- "보증금 없음": "No deposit"
+ "보증금 없음": "No deposit",
+ "커뮤니티에 쓴 내 글 반영": "Use my community posts",
+ "글 고르기 ({0}개)": "Choose posts ({0})",
+ "고른 글로만 찾기": "Search with these posts only",
+ "내 글 반영: {0}": "From my posts: {0}",
+ "내 글에서 방을 고를 내용을 찾지 못했어요.": "Nothing in my posts helped pick a home.",
+ "밤늦게 다님": "Out late at night",
+ "보안등·가로등 {0}개": "{0} street lights",
+ "CCTV {0}곳": "{0} CCTV spots"
 };

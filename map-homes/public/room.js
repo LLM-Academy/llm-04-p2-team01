@@ -100,11 +100,14 @@ const heard=(o,k)=>{const L=voices(o,k),own=L.find(v=>v.home===o.id);return own?
 // 커뮤니티 글에서 찾은 근거 {posts:[{id, place, fit, why, sample}]}. story.js가 채움
 let tale=null;
 const felt=o=>[...feels].reduce((s,k)=>s+heard(o,k),0)+(tale?taleAt(o):0); // tale: 로그인한 사람이 커뮤니티 글에서 찾은 것(story.js)
-// 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈
+// 커뮤니티에 쓴 내 글에 어울리는 정도(0~1). 반영한 글이 없으면 0 (my-posts.js)
+const lift=o=>window.postFit?.(o)||0;
+// 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈. 내 글을 반영했으면 40을 더해 나눔
 // 통학은 5분이면 만점, 60분이면 0점. 돈은 한도(없으면 80만원)보다 쌀수록 높음.
 function score(o){
   const P=[],t=tripTo(o),cost=o.rent+o.fee,cap=extra.get('total')||(most.fee<Infinity?most.fee+10:80),in01=v=>Math.max(0,Math.min(1,v));
   if(wants.size+feels.size)P.push([50,([...wants].filter(id=>yes(id,o)).length+[...feels].filter(k=>heard(o,k)>0).length)/(wants.size+feels.size)]);
+  if(window.postsNow?.())P.push([40,lift(o)]);
   if(t)P.push([30,in01(1-(t[0]-5)/55)]);
   P.push([20,in01((1-cost/cap)*2)]);
   return P.reduce((s,[w,v])=>s+w*v,0)/P.reduce((s,[w])=>s+w,0)*100;
@@ -126,17 +129,20 @@ const cost=o=>o.rent+o.fee,nowIn=o=>o.from<=today(),LIVE=['bed','desk','closet',
 const kit=o=>yes('full',o)?LIVE.length:count(LIVE,o);
 // 가격이 먼저, 거리는 보조인 점수(낮을수록 좋음): 월세+관리비 1만원 = 1점, 통학 4분 = 1점. 그래서 10분 가까운 것은 2만 5천원 싼 것과 같음
 const blend=o=>cost(o)+(picked?(tripTo(o)?.[0]??999)/4:0);
+// 바로 살기에서는 커뮤니티에 쓴 내 글에 다 어울리면 LIFT점(만원)만큼 싼 것으로 봄. 값은 우리가 정함
+const LIFT=10,suit=o=>blend(o)-LIFT*lift(o);
 const AIMS=()=>[
-  ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep,o=>tr`월세+관리비 ${won(cost(o))}`],
-  picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b),o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
+  ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep||lift(b)-lift(a),o=>tr`월세+관리비 ${won(cost(o))}`],
+  picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b)||lift(b)-lift(a),o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
     :['보증금 우선',(a,b)=>a.dep-b.dep||cost(a)-cost(b),o=>tr`보증금 ${won(o.dep)}`],
   order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
-    :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||kit(b)-kit(a)||blend(a)-blend(b)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+(yes('full',o)?tr(YES.full[0]):tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`)]
+    :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||kit(b)-kit(a)||suit(a)-suit(b)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+(yes('full',o)?tr(YES.full[0]):tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`)]
 ];
+// 내 글은 바로 살기에서만 고르는 데 씀. 가격과 거리는 이름 그대로 가장 싸고 가까운 집이어야 하므로. 내 글로만 찾으면(onlyPosts) 세 기준 모두 내 글에 어울리는 집 안에서 고름
 // 바란 분위기의 후기가 있으면 그런 집 안에서 기준마다 고름(felt). 뽑은 세 집을 앞에 두고 나머지는 원래 순서대로. aim: 매물 → 뽑은 기준. 맞는 집이 3개가 안 되면 대안으로 채움(instead)
 function trio(L){
   if(L.length<FEW&&window.HOMES?.length)return instead(L);
-  const aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>felt(b)-felt(a)||A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
+  const only=window.onlyPosts?.(),aim=new Map();for(const A of AIMS()){const o=L.filter(o=>!aim.has(o)).sort((a,b)=>felt(b)-felt(a)||(only?lift(b)-lift(a):0)||A[1](a,b)||a.id-b.id)[0];if(o)aim.set(o,A)}
   return{aim,L:[...aim.keys(),...L.filter(o=>!aim.has(o))]};
 }
 // ---- 맞는 매물이 3개가 안 될 때: 모자라는 만큼 조건을 조금 바꾼 대안으로 채워 늘 3개를 보여 줌(README '대안 매물') ----

@@ -688,7 +688,15 @@ window.TEXT={
  "은행 이용 (생활법령)": "Sử dụng ngân hàng (Easy Law)",
  "휴대폰 가입 (생활법령)": "Đăng ký điện thoại (Easy Law)",
  "집수리 책임 (생활법령)": "Ai chịu phí sửa nhà (Easy Law)",
- "내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말만 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.": "Thông tin của bạn chỉ được lưu trong trình duyệt này. Chỉ câu bạn viết được gửi đến Google Gemini để đọc và dịch. Nếu bạn đã đăng nhập, những mong muốn chưa có dữ liệu cũng được gửi đến AI của cộng đồng để tìm bài viết.",
+ "내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.": "Thông tin của bạn chỉ được lưu trong trình duyệt này. Câu bạn tìm và bài viết của bạn trong cộng đồng được gửi đến Google Gemini để đọc và dịch. Nếu bạn đã đăng nhập, những mong muốn chưa có dữ liệu cũng được gửi đến AI của cộng đồng để tìm bài viết.",
  "여권만 있어도 계약할 수 있어요. 다만 집주인마다 다르니 먼저 물어보세요. 외국인등록 전에는 보증금이 적은 집이 안전해요.": "Chỉ có hộ chiếu vẫn ký hợp đồng thuê được. Nhưng tùy chủ nhà nên hãy hỏi trước. Khi chưa đăng ký người nước ngoài, chọn phòng có tiền cọc thấp sẽ an toàn hơn.",
- "보증금 없음": "Không cần cọc"
+ "보증금 없음": "Không cần cọc",
+ "커뮤니티에 쓴 내 글 반영": "Dùng bài viết của tôi trong cộng đồng",
+ "글 고르기 ({0}개)": "Chọn bài viết ({0})",
+ "고른 글로만 찾기": "Chỉ tìm bằng các bài đã chọn",
+ "내 글 반영: {0}": "Theo bài viết của tôi: {0}",
+ "내 글에서 방을 고를 내용을 찾지 못했어요.": "Bài viết của tôi chưa có thông tin để chọn phòng.",
+ "밤늦게 다님": "Đi lại vào đêm khuya",
+ "보안등·가로등 {0}개": "{0} đèn đường",
+ "CCTV {0}곳": "{0} điểm CCTV"
 };
