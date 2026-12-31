@@ -515,7 +515,7 @@ window.TEXT={
  "{0} 검색 기록 지우기": "Xóa tìm kiếm: {0}",
  "추가 조건: {0}": "Thêm: {0}",
  "새 검색": "Tìm mới",
- "광주 생활, 뭐든 물어보세요": "Hỏi bất cứ điều gì về cuộc sống ở Gwangju",
+ "광주 생활, 뭐든 물어보세요": "Ở Gwangju có gì thắc mắc, cứ hỏi nhé!",
  "지난 세션": "Phiên cũ",
  "새 세션": "Phiên mới",
  "찾는 방": "Phòng muốn tìm",

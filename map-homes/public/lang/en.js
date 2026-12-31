@@ -515,7 +515,7 @@ window.TEXT={
  "{0} 검색 기록 지우기": "Delete search: {0}",
  "추가 조건: {0}": "Added: {0}",
  "새 검색": "New search",
- "광주 생활, 뭐든 물어보세요": "Ask anything about life in Gwangju",
+ "광주 생활, 뭐든 물어보세요": "Got a question about Gwangju? Just ask!",
  "지난 세션": "Sessions",
  "새 세션": "New session",
  "찾는 방": "Room you want",
