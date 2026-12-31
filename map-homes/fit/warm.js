@@ -1,5 +1,9 @@
 // 커뮤니티 첫 화면에 인사말을 더하고 글쓰기 칸 문구를 바꿈. 모양은 warm.css. 글쓰기 칸 위에 놓여 다른 화면(글, 알림, 프로필)에서는 같이 숨음
 'use strict';
+if (top !== self) { // 사이트가 휴대폰 폭인지(이 화면의 폭이 아니라 바깥 창의 폭)
+  const phone = parent.matchMedia('(max-width: 760px)'), mark = () => document.documentElement.toggleAttribute('data-narrow', phone.matches);
+  phone.addEventListener('change', mark); mark();
+}
 if (top !== self) document.addEventListener('DOMContentLoaded', () => {
   if (typeof TEXT === 'undefined' || !document.getElementById('composer')) return;
   const say = {

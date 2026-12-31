@@ -95,3 +95,11 @@ body[data-view="notifications"] #viewTitle { display: none; }
 /* 중국어: 글자마다 글꼴이 섞이지 않게 중국어 글꼴을 먼저 쓰고, 띄어쓰기가 없으므로 어디서든 줄을 바꿈 */
 html[lang=zh-Hans] body,html[lang=zh-Hans] body :is(.mark,.cnt,.plan,.here,.card,.shop .name){font-family:'Be Vietnam Pro','Noto Sans SC Variable','PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC','Pretendard Variable',sans-serif}
 html[lang=zh-Hans] body,html[lang=zh-Hans] body *{word-break:normal}
+
+/* 탭 폭 통일(사이트의 public CSS와 같은 값): 좌우 여백 16, 최대 640에서 가운데 */
+body .feed, body:is([data-view="notifications"], [data-view="user"], [data-view="talk"]) .feed { width: 100%; max-width: 672px; margin-inline: auto; border-inline: 0; }
+/* 휴대폰 폭에서는 스크롤 막대가 자리를 차지해 이 탭만 좁아지지 않게 숨김(ourzip.js, warm.js가 적음) */
+html[data-narrow] { scrollbar-width: none; }
+.composer, #posts > .post, .comments, .gate { margin-inline: 16px; }
+.new-posts { width: calc(100% - 32px); margin-inline: 16px; }
+.hello { padding-inline: 16px; }
