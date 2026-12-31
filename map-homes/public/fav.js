@@ -1,15 +1,13 @@
 // 매물 찜: 카드와 상세의 하트, 프로필 > 찜한 매물. 바뀐 소식은 알림 > 전체에도 나옴. 사이트를 열 때 찜한 매물의 가격이 바뀌었거나 목록에서 내려갔는지 봄(가격 비교는 match.js의 favDiff)
-// 이 브라우저에 저장함(gj-fav). {id, at, rent, dep, fee, name, gone, note: {was, at, demo}, read}. 금액은 마지막으로 본 값
+// 두는 곳(favs, keepFavs)은 my-homes.js. {id, at, rent, dep, fee, name, gone, note: {was, at, demo}, read}. 금액은 마지막으로 본 값
 const FAV_MAX=30;
-let favs=[];try{const L=JSON.parse(localStorage['gj-fav']);if(Array.isArray(L))favs=L.filter(f=>Number.isInteger(f?.id))}catch{}
-const keepFavs=()=>{try{localStorage['gj-fav']=JSON.stringify(favs);return true}catch{return false}};
 const favOf=id=>favs.find(f=>f.id===id),priceOf=o=>({rent:o.rent,dep:o.dep,fee:o.fee}),unreadFavs=()=>favs.filter(f=>f.read===false).length;
 window.favCount=()=>favs.length;
 function checkFavs(){
   const H=window.HOMES||[];if(!H.length)return; // 자료를 못 읽었을 때 모두 나간 것으로 보지 않게
   for(const f of favs){
     const o=H.find(o=>o.id===f.id);
-    if(!o){if(!f.gone)Object.assign(f,{gone:true,note:{at:Date.now()},read:false});continue}
+    if(!o){if(!f.gone&&!unsure(f.id)&&!(f.at>performance.timeOrigin))Object.assign(f,{gone:true,note:{at:Date.now()},read:false});continue}
     if(f.gone)Object.assign(f,{gone:false,note:null,read:true}); // 다시 올라옴
     if(favDiff(f,o))Object.assign(f,{note:{was:priceOf(f),at:Date.now()},read:false},priceOf(o));
   }
@@ -26,17 +24,17 @@ async function loadCrowd(){
   }catch{}
 }
 const crowdText=id=>{const[s=0,a=0]=crowd[id]||[];return[s&&tr`나 말고 ${s}명이 찜했어요`,a&&tr`${a}명이 이 방 알림을 받고 있어요`].filter(Boolean).join(' · ')};
-// 이름 대신 이 브라우저에서 만든 무작위 번호로 셈
+// 로그인하지 않았으면 이름 대신 이 브라우저에서 만든 무작위 번호로 셈. 로그인했으면 계정에 저장한 것으로 셈(push.sql의 home_counts)
 function tellSave(id,on){
   if(!window.PUSH_PUBLIC)return;let who;
   try{who=localStorage['gj-who']||=crypto.randomUUID()}catch{return}
   fetch('api/saves',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({who,home:id,on}),keepalive:true}).catch(()=>{});
 }
-// 회원탈퇴할 때 이 기기의 휴대폰 알림과 찜을 서버에서도 지움(search.js가 부름). 계정과 이어져 있지 않아 여기서 지우지 않으면 남음
+// 회원탈퇴할 때 이 기기의 휴대폰 알림과, 로그인하지 않고 한 찜을 서버에서도 지움(search.js가 부름). 계정에 저장한 찜은 계정과 함께 지워짐
 async function forgetHomes(){
   if(!window.PUSH_PUBLIC)return;
   let who;try{who=localStorage['gj-who']}catch{}
-  await Promise.allSettled([pushOn&&stopPush(),...(who?favs:[]).map(f=>fetch('api/saves',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({who,home:f.id,on:false}),keepalive:true}))]);
+  await Promise.allSettled([pushOn?stopPush():pushStop,...(who&&!homeOwner?favs:[]).map(f=>fetch('api/saves',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({who,home:f.id,on:false}),keepalive:true}))]);
 }
 // ---- 하트 ----
 let favSaid='';
@@ -46,7 +44,7 @@ function toggleFav(o){
   else if(favs.length>=FAV_MAX)favSaid=tr`찜은 ${FAV_MAX}개까지 할 수 있어요.`;
   else favs=[{id:o.id,at:Date.now(),...priceOf(o),name:titleOf(o),gone:false,note:null,read:true},...favs];
   if(favs!==was&&!keepFavs()){favs=was;favSaid=tr('이 브라우저에 저장하지 못했어요.')}
-  if(favs!==was){tellSave(o.id,!!favOf(o.id));syncPush()}
+  if(favs!==was){if(!homeOwner)tellSave(o.id,!!favOf(o.id));syncPush()}
   paintFavs();badge();redrawTown();
 }
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.2 12.8a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>';
@@ -67,6 +65,7 @@ function fillBox(d){
   if(on&&canPush&&!pushOn)d.append(chip(tr('휴대폰 알림 켜기'),()=>startPush()),el('p','',tr(PRIVATE)));
   if(f)b.focus();
 }
+const keptText=()=>homeOwner&&(homeFail?tr('지금은 계정에 저장하지 못해서 이 브라우저에만 있어요.'):tr('내 계정에 저장돼서 같은 계정으로 로그인한 다른 기기에서도 볼 수 있어요.'));
 // ---- 프로필 > 찜한 매물 ----
 function favPage(box){
   if(!favs.length)box.append(el('p','none',tr('아직 찜한 매물이 없어요. 마음에 드는 방의 하트를 눌러 두면 가격이 바뀌거나 방이 내려갈 때 알려 드려요.')),chip(tr('방 찾으러 가기'),()=>{location.hash=''}));
@@ -74,7 +73,7 @@ function favPage(box){
     const s=el('section'),n=f=>f.note?.at||0;s.append(el('h2','',tr`찜한 매물 ${favs.length}개`),...[...favs].sort((a,b)=>n(b)-n(a)||b.at-a.at).map(favCard));box.append(s);
     if(canPush||needHome)box.append(pushRow());if(DEMO)box.append(favDemo());
   }
-  box.append(el('p','fine',tr(window.PUSH_PUBLIC?'찜한 매물은 이 브라우저에 저장돼요. 찜한 사람 수를 세려고 방 번호와 무작위 번호를 서버에도 저장하고, 찜을 빼면 지워요.':'찜한 매물은 이 브라우저에만 저장돼요.')));
+  box.append(el('p','fine',keptText()||tr(window.PUSH_PUBLIC?'찜한 매물은 이 브라우저에 저장돼요. 찜한 사람 수를 세려고 방 번호와 무작위 번호를 서버에도 저장하고, 찜을 빼면 지워요.':'찜한 매물은 이 브라우저에만 저장돼요.')+' '+tr('Google로 로그인하면 다른 기기에서도 볼 수 있어요.')));
   if(unreadFavs()){favs.forEach(f=>{if(f.read===false){f.read=true;litFavs.add(f.id)}});keepFavs();badge();redrawTown()}
 }
 const litFavs=new Set();

@@ -12,5 +12,5 @@ module.exports = async (req, res) => {
   res.setHeader('content-type', 'text/javascript; charset=utf-8');
   // 1분 동안은 Vercel이 적어 둔 것을 바로 줌. 그 뒤 10분까지는 옛것을 주면서 새로 읽음
   res.setHeader('Vercel-CDN-Cache-Control', ok ? 'max-age=60, stale-while-revalidate=600' : 'max-age=10');
-  res.status(200).end(`window.LISTED=${JSON.stringify(list)};\n`);
+  res.status(200).end(`window.LISTED=${JSON.stringify(list)};window.LISTED_OK=${ok};\n`); // LISTED_OK: 읽었는지. 못 읽었을 때 찜한 매물이 내려간 것으로 보지 않게(my-homes.js, _homes.js)
 };
