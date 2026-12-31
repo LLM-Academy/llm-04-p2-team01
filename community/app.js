@@ -11,6 +11,7 @@ const ICONS = {
   plus: '<path d="M12 4v16M4 12h16"/>',
   back: '<path d="M20 12H4M11 5l-7 7 7 7"/>',
   x: '<path d="M5 5l14 14M19 5 5 19"/>',
+  play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 18 6-5 4 3 3-3 4 4"/>',
   poll: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><path d="M11 7h10M11 17h10"/>',
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 2.5 3 4 3s3-1 4-3M9 9h.01M15 9h.01"/>',
@@ -63,6 +64,8 @@ let menuId = null;
 let reportId = null; // 신고할 글 번호, 또는 { user: 신고할 사람 }, { comment: 신고할 댓글 }, { message: 신고할 메시지 }
 let editing = null;
 let photoUrl = null;
+let clip = null; // 붙인 동영상 { url: 보여 줄 주소, blob, type, end: 확장자 }. 고치는 글에 이미 있던 것은 url만 있습니다. 첫 장면은 photoUrl에 둡니다.
+let upload = null; // 동영상을 올리는 중이면 멈추는 장치
 let poll = null; // 쓰고 있는 투표
 let photoJob = 0; // 줄이는 중인 사진. 취소하면 번호가 바뀌어 결과를 버립니다.
 let photoBusy = false;
@@ -98,22 +101,28 @@ function ago(at) {
 
 const failed = (error) => {
   console.error(error);
-  toast(t({ poll_locked: 'pollLocked', cannot_follow: 'cannotFollow', dm_closed: 'talkClosed', dm_off: 'talkOff', dm_limit: 'talkLimit', dm_fast: 'talkFast' }[error?.message] || (navigator.onLine ? 'failed' : 'offline')));
+  toast(t({ poll_locked: 'pollLocked', cannot_follow: 'cannotFollow', dm_closed: 'talkClosed', dm_off: 'talkOff', dm_limit: 'talkLimit', dm_fast: 'talkFast',
+    video_login: 'videoLogin', video_daily: 'videoDaily', video_full: 'videoFull', video_stopped: 'videoStopped' }[error?.message] || (navigator.onLine ? 'failed' : 'offline')));
 };
 
 let loadJob = 0;
 let lastLoaded = '';
-// quiet: 주기적으로 확인할 때. 새 글은 바로 끼워 넣지 않고 'N 게시물 보기'로 알립니다.
+let latest = ''; // 마지막으로 불러온 최근 글들
+let tried = ''; // 이것 때문에 다시 불러와 본 최근 글들. 실패했으면 1분마다 하는 확인에 맡깁니다.
+let loadingFrom = 0; // 불러오기를 시작한 시각. 끝나면 0입니다.
+// quiet: 주기적으로 확인할 때. 새 글은 바로 끼워 넣지 않고 '새 글이 N건 올라왔습니다'로 알립니다.
 async function refresh(quiet) {
   if (!db || (quiet && saving)) return;
   const job = loadJob += 1;
   const stamp = changes;
+  loadingFrom = Date.now();
   if (cardId() && card?.id !== cardId()) card = { id: cardId() };
   let next;
   try {
     next = await server.load(me, card?.id, isMember());
   } catch (error) {
     if (job !== loadJob) return;
+    loadingFrom = 0;
     if (status === 'ready') {
       console.error(error);
       if (card && card.data === undefined) { card.failed = true; render(); }
@@ -125,15 +134,21 @@ async function refresh(quiet) {
     return render();
   }
   if (job !== loadJob) return;
+  loadingFrom = 0;
   if (saving) {
     stale = true;
     return;
   }
   if (stamp !== changes) return refresh(quiet);
   stale = false;
+  latest = next.latest;
+  tried = '';
   const known = new Set(state.posts.map((p) => p.id));
   const first = status !== 'ready';
-  const isNew = (p) => !first && !p.mine && !p.extra && !known.has(p.id) && !(openUser && p.author === card?.id);
+  // 글을 지우면 300개 밖에 있던 옛 글이 올라옵니다. 보던 것보다 오래된 글은 새 글로 세지 않습니다.
+  const recent = state.posts.filter((p) => !p.extra).map((p) => p.at);
+  const oldest = recent.length ? Math.min(...recent) : 0;
+  const isNew = (p) => !first && !p.mine && !p.extra && p.at > oldest && !known.has(p.id) && !(openUser && p.author === card?.id);
   status = 'ready';
   if (next.inbox) inboxReady = isMember();
   else next.inbox = state.inbox; // 목록만 불러오지 못했으면 전 것을 둡니다.
@@ -149,6 +164,26 @@ async function refresh(quiet) {
   const focused = document.activeElement?.closest('#posts [data-act]');
   render();
   if (focused) refocus(focused.closest('.post').dataset.id, focused.dataset.act, focused.dataset.n);
+}
+
+// 최근 글의 번호만 가볍게 물어보고, 바뀌었을 때만 전부 다시 불러옵니다.
+let checking = false;
+async function checkLatest() {
+  // 이미 불러오는 중이면 그 결과를 기다립니다. 20초가 넘으면 멈춘 것으로 봅니다.
+  const busy = () => document.hidden || saving || status !== 'ready' || Date.now() - loadingFrom < 20000;
+  if (checking || busy()) return;
+  checking = true;
+  const job = loadJob;
+  try {
+    const now = await server.latest();
+    if (job === loadJob && !busy() && now !== latest && now !== tried) {
+      tried = now;
+      refresh(true);
+    }
+  } catch (error) {
+    console.error(error); // 연결이 끊겼으면 다음 번에 다시 물어봅니다.
+  }
+  checking = false;
 }
 
 // 저장이 끝나면 서버 내용을 다시 가져옵니다. 실패하면 false를 돌려줍니다.
@@ -302,7 +337,7 @@ function postHtml(p) {
       ${textHtml(p)}
       ${p.review ? `<div class="review"><dl>${reviewRows({ ...p.review, ...tr }).map(([k, v]) => `<dt>${t(k)}</dt><dd${p.lang && !tr && (k === 'good' || k === 'bad') ? ` lang="${esc(p.lang)}"` : ''}>${k === 'good' || k === 'bad' ? linkHtml(v) : esc(v)}</dd>`).join('')}</dl></div>` : ''}
       ${p.poll ? pollHtml(p) : ''}
-      ${p.photoUrl ? `<img class="photo" src="${esc(p.photoUrl)}" alt="${t('photoAlt')}">` : ''}
+      ${p.videoUrl ? `<div class="clip"><video class="photo" playsinline preload="none" poster="${esc(p.photoUrl)}" src="${esc(p.videoUrl)}" aria-label="${t('videoAlt')}"></video><button type="button" data-play aria-label="${t('playVideo')}">${icon('play')}</button></div>` : p.photoUrl ? `<img class="photo" src="${esc(p.photoUrl)}" alt="${t('photoAlt')}">` : ''}
       ${paper ? `<div class="paper"><h2>${esc(paper[0])}</h2><ul>${paper.slice(1).map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}
       <div class="actions">
         ${act('reply', 'reply', t('comments'), p.comments.length)}
@@ -428,7 +463,34 @@ const messageHtml = (m, i, list) => `${i && dayOf(list[i - 1].at) === dayOf(m.at
   <small>${m.mine ? `<span class="unseen">${t('meSaid')}</span>` : ''}${clock(m.at)} <button type="button" data-act="${m.mine ? 'remove' : 'report'}" aria-label="${t(m.mine ? 'removeMessage' : 'reportMessage')}">${t(m.mine ? 'remove' : 'report')}</button></small></li>`;
 
 let drawnName = '';
-let drawnCard = ''; // 지금 그려진 유저 프로필. 같으면 다시 그리지 않아 누르던 단추가 바뀌지 않습니다.
+// 지금 그려진 유저 프로필과 글 목록. 같으면 다시 그리지 않아 누르던 단추가 바뀌지 않습니다.
+let drawnCard = '';
+let drawnPosts = '';
+// 다시 그려도 보던 동영상은 이어서 나오게 그 칸을 그대로 옮겨 넣습니다.
+function drawPosts(html) {
+  // 전체 화면으로 보는 중에 칸을 바꾸면 전체 화면이 풀리므로, 끝난 뒤에 그립니다.
+  if (all('video', $('posts')).some((v) => v === document.fullscreenElement || v.webkitDisplayingFullscreen)) return;
+  drawnPosts = html;
+  const focused = document.activeElement;
+  const watched = all('video', $('posts')).filter((v) => !v.paused || v.currentTime);
+  $('posts').innerHTML = html;
+  for (const v of watched) all('video', $('posts')).find((x) => x.getAttribute('src') === v.getAttribute('src'))?.parentElement.replaceWith(v.parentElement);
+  if (watched.includes(focused) && focused.isConnected) focused.focus({ preventScroll: true });
+}
+// 누르기 전에는 가운데에 재생 단추만 둡니다. 브라우저의 조작 단추는 받기 전의 동영상을 가운데를 눌러 재생할 수 없습니다.
+function playClip(button) {
+  const player = button.parentElement.querySelector('video');
+  button.remove();
+  player.controls = true;
+  player.focus({ preventScroll: true });
+  player.play().catch((error) => console.error(error)); // 재생할 수 없으면 error에서 알립니다.
+}
+for (const type of ['fullscreenchange', 'webkitendfullscreen']) document.addEventListener(type, () => setTimeout(render), true);
+document.addEventListener('play', (e) => { for (const v of all('video')) if (v !== e.target) v.pause(); }, true);
+// 지도 같은 다른 메뉴로 가면 이 화면은 숨기만 하므로 직접 멈춥니다.
+document.addEventListener('timeupdate', (e) => { if (window.frameElement?.getClientRects().length === 0) e.target.pause(); }, true);
+document.addEventListener('error', (e) => { if (e.target.matches?.('#posts video')) toast(t('videoFailed')); }, true);
+
 let drawn = ''; // 지금 그려진 대화. 같으면 다시 그리지 않아 고른 글자와 스크롤이 그대로 남습니다.
 const MOST_MESSAGES = 1000; // 서버가 한 번에 주는 수
 function drawTalk() {
@@ -535,7 +597,8 @@ function render() {
   $('posts').hidden = talking;
   $('talk').hidden = !talking;
   if (talking) drawTalk();
-  $('posts').innerHTML = shownNotices.map(inbox ? inboxHtml : noticeHtml).join('') || people || (theirs && !theirs.data ? '' : list.map(postHtml).join('')) || `<p class="empty${empty === 'error' ? ' bad' : ''}">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : empty === 'talkLogin' ? `<button type="button" class="btn-dark retry" data-user-act="login">${t('login')}</button>` : empty === 'nickTitle' ? `<button type="button" class="btn-line retry" data-user-act="name">${t('nickTitleShort')}</button>` : ''}`;
+  const postsNow = shownNotices.map(inbox ? inboxHtml : noticeHtml).join('') || people || (theirs && !theirs.data ? '' : list.map(postHtml).join('')) || `<p class="empty${empty === 'error' ? ' bad' : ''}">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : empty === 'talkLogin' ? `<button type="button" class="btn-dark retry" data-user-act="login">${t('login')}</button>` : empty === 'nickTitle' ? `<button type="button" class="btn-line retry" data-user-act="name">${t('nickTitleShort')}</button>` : ''}`;
+  if (postsNow !== drawnPosts) drawPosts(postsNow);
 
   $('comments').hidden = !post;
   if (post) {
@@ -664,6 +727,7 @@ async function signIn() {
 
 function changeAccount(id) {
   if (id === me) return;
+  upload?.abort();
   me = id;
   changes += 1;
   Object.assign(state, NOBODY);
@@ -721,12 +785,28 @@ function syncComposer() {
   $('send').disabled = photoBusy || isEmpty();
 }
 
-function setPhoto(url) {
+// video: 동영상이면 url은 첫 장면입니다.
+function setPhoto(url, video = null) {
   photoJob += 1;
   photoBusy = false;
   photoUrl = url;
+  if (clip?.blob && clip !== video) URL.revokeObjectURL(clip.url);
+  clip = video;
   $('preview').hidden = !url;
-  if (url) $('preview').querySelector('img').src = url;
+  const [image, player] = $('preview').querySelectorAll('img, video');
+  image.hidden = !!clip;
+  player.hidden = !clip;
+  if (clip) {
+    player.poster = url;
+    player.preload = clip.blob ? 'metadata' : 'none';
+    player.src = clip.url;
+  } else {
+    player.removeAttribute('src');
+    player.load(); // 재생하던 동영상을 놓아줍니다.
+    if (url) image.src = url;
+  }
+  $('removePhoto').dataset.tLabel = clip ? 'removeVideo' : 'removePhoto'; // 언어를 바꿔도 이름이 맞게 합니다.
+  $('removePhoto').setAttribute('aria-label', t($('removePhoto').dataset.tLabel));
   $('photo').value = '';
   if (url) form.classList.add('active');
   syncComposer();
@@ -850,7 +930,7 @@ function startEdit(p) {
   draft.value = p.text;
   form.classList.add('active');
   $('send').textContent = t('saveEdit');
-  setPhoto(p.photoUrl || null);
+  setPhoto(p.photoUrl || null, p.videoUrl ? { url: p.videoUrl } : null);
   scrollTo(0, 0);
   draft.focus();
 }
@@ -869,18 +949,149 @@ async function shrinkPhoto(file, most = 1080) {
   return canvas.toDataURL('image/jpeg', 0.8);
 }
 
+/* 동영상 붙이기. 크기, 형식, 하루 개수는 서버도 확인합니다(supabase/video.sql). */
+const MOST_BYTES = 30 * 1024 * 1024;
+const MOST_SECONDS = 60;
+const VIDEO_TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
+const isVideo = (file) => file.type.startsWith('video/') || Object.hasOwn(VIDEO_TYPES, file.name.split('.').pop().toLowerCase());
+
+// MP4와 MOV에서 휴대폰이 촬영 위치를 적는 칸(udta, meta, uuid)을 비웁니다. 자리는 그대로 두어 영상에는 영향이 없습니다.
+// 형식은 파일 이름이 아니라 내용으로 정합니다.
+async function dropPlace(file, type) {
+  const blanks = [];
+  let opened = false; // 영상 정보(moov)를 읽었는지
+  const walk = async (from, to, inside) => {
+    while (from + 8 <= to) {
+      const head = new DataView(await file.slice(from, Math.min(from + 16, to)).arrayBuffer());
+      const name = String.fromCharCode(...new Uint8Array(head.buffer, 4, 4));
+      let size = head.getUint32(0);
+      let start = 8;
+      if (size === 1 && head.byteLength === 16) {
+        size = head.getUint32(8) * 2 ** 32 + head.getUint32(12);
+        start = 16;
+      } else if (!size) size = inside ? 8 : to - from; // 안쪽의 0은 빈자리, 맨 바깥의 0은 끝까지입니다.
+      if (size < start || from + size > to) {
+        if (opened && !inside) return; // 끝에 다른 것이 붙었거나 조금 잘린 파일도 재생됩니다.
+        throw new Error('videoOnly');
+      }
+      if (['udta', 'meta', 'uuid'].includes(name)) blanks.push([from + 4, new TextEncoder().encode('free')], [from + start, new Uint8Array(size - start)]);
+      else if (['moov', 'trak', 'mdia'].includes(name)) await walk(from + start, from + size, true);
+      if (name === 'moov') opened = true;
+      from += size;
+    }
+  };
+  const isWebm = [...new Uint8Array(await file.slice(0, 4).arrayBuffer())].join() === '26,69,223,163';
+  if (!isWebm) await walk(0, file.size);
+  const realType = isWebm ? 'video/webm' : type === 'video/webm' ? 'video/mp4' : type;
+  const parts = [];
+  let done = 0;
+  for (const [at, bytes] of blanks) {
+    parts.push(file.slice(done, at), bytes);
+    done = at + bytes.length;
+  }
+  return new Blob([...parts, file.slice(done)], { type: realType });
+}
+
+// 고른 동영상을 확인하고 { photo: 첫 장면, video: clip }을 돌려줍니다. 올릴 수 없으면 안내 문구의 이름을 던집니다.
+async function readVideo(file) {
+  const end = file.name.split('.').pop().toLowerCase();
+  const type = Object.values(VIDEO_TYPES).includes(file.type) ? file.type : !file.type || file.type === 'video/x-m4v' ? VIDEO_TYPES[end] : null;
+  if (!type) throw new Error('videoOnly');
+  if (file.size > MOST_BYTES) throw new Error('videoBig');
+  const blob = await dropPlace(file, type);
+  const url = URL.createObjectURL(blob);
+  const player = document.createElement('video');
+  const until = (event) => new Promise((resolve, reject) => {
+    const stop = setTimeout(() => reject(new Error('videoOnly')), 20000);
+    player.addEventListener(event, () => { clearTimeout(stop); resolve(); }, { once: true });
+    player.addEventListener('error', () => { clearTimeout(stop); reject(new Error('videoOnly')); }, { once: true });
+  });
+  try {
+    Object.assign(player, { muted: true, playsInline: true, preload: 'auto' });
+    const [opened, ready] = [until('loadedmetadata'), until('loadeddata')];
+    ready.catch(() => {});
+    player.src = url;
+    await opened;
+    if (player.duration === Infinity) { // 브라우저로 녹화한 WebM은 끝까지 가 봐야 길이를 압니다.
+      const moved = until('seeked');
+      player.currentTime = 1e7;
+      await moved;
+      if (player.duration === Infinity) throw new Error('videoOnly');
+    }
+    if (player.duration > MOST_SECONDS + 0.5) throw new Error('videoLong');
+    if (!player.videoWidth) throw new Error('videoOnly');
+    // 아이폰은 재생을 시작해야 장면을 불러옵니다. 저전력 모드라 막히면 바로 장면을 찾고, 아무 답이 없으면 ready의 제한 시간에 멈춥니다.
+    await Promise.race([player.play().then(() => ready, () => {}), ready]);
+    if (player.error) throw new Error('videoOnly');
+    player.pause();
+    const moved = until('seeked');
+    player.currentTime = Math.min(0.1, player.duration / 2);
+    await moved;
+    const scale = Math.min(1, 1080 / Math.max(player.videoWidth, player.videoHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(player.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(player.videoHeight * scale));
+    canvas.getContext('2d').drawImage(player, 0, 0, canvas.width, canvas.height);
+    return { photo: canvas.toDataURL('image/jpeg', 0.8), video: { url, blob, type: blob.type, end: Object.keys(VIDEO_TYPES).find((k) => VIDEO_TYPES[k] === blob.type) } };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  } finally {
+    player.removeAttribute('src');
+    player.load();
+  }
+}
+
+// 올리는 동안 얼마나 올렸는지 보여 주고, 취소할 수 있게 합니다.
+async function sendVideo(account, video) {
+  upload = new AbortController();
+  const show = (n) => {
+    $('uploadBar').value = n;
+    $('uploadText').textContent = t('uploadingN', n);
+  };
+  show(0);
+  $('uploading').hidden = false;
+  try {
+    return await server.addVideo(account, video, show, upload.signal);
+  } catch (error) {
+    if (account === me) failed(error);
+    return null;
+  } finally {
+    upload = null;
+    $('uploading').hidden = true;
+  }
+}
+$('stopUpload').addEventListener('click', () => upload?.abort());
+addEventListener('beforeunload', (e) => {
+  if (!upload) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
 $('pickPhoto').addEventListener('click', () => $('photo').click());
 $('photo').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
+  const video = isVideo(file);
+  if (video && !isMember()) {
+    e.target.value = '';
+    toast(t('videoLogin'));
+    return showDialog('login');
+  }
   const job = photoJob += 1;
   photoBusy = true;
   form.classList.add('active');
   syncComposer();
-  const url = await shrinkPhoto(file).catch(() => null);
-  if (job !== photoJob) return;
-  setPhoto(url || photoUrl);
-  if (!url) toast(t('imageOnly'));
+  if (video) toast(t('videoReading'));
+  let problem = 'imageOnly';
+  const made = await (video ? readVideo(file) : shrinkPhoto(file).then((photo) => ({ photo, video: null }))).catch((error) => {
+    if (video) problem = ['videoBig', 'videoLong'].includes(error.message) ? error.message : 'videoOnly';
+    return null;
+  });
+  if (job !== photoJob) return made?.video && URL.revokeObjectURL(made.video.url);
+  if (made) return setPhoto(made.photo, made.video);
+  setPhoto(photoUrl, clip);
+  toast(t(problem));
 });
 $('removePhoto').addEventListener('click', () => setPhoto(null));
 
@@ -920,11 +1131,26 @@ form.addEventListener('submit', async (e) => {
   const account = me;
   form.inert = true;
   $('send').textContent = t('sending');
+  let newVideo = null;
+  if (clip?.blob) {
+    newVideo = await sendVideo(account, clip);
+    if (newVideo && account !== me) {
+      server.removeVideo(newVideo);
+      newVideo = null;
+    }
+    if (!newVideo) {
+      form.inert = false;
+      $('send').textContent = t(editing ? 'saveEdit' : 'publish');
+      return;
+    }
+  }
+  if (newVideo || old?.video) content.video = newVideo || (clip ? old.video : null);
   const saved = await send(async () => {
     const newPhoto = photoUrl && !samePhoto ? await (await fetch(photoUrl)).blob() : null;
     for (const o of newPoll ? newPoll.options : []) if (o.photo) o.photo = await (await fetch(o.photo)).blob();
-    const done = await server.savePost(account, content, id, newPhoto, newPoll);
+    const done = await server.savePost(account, content, id, newPhoto, newPoll, newVideo);
     if (done && old?.photo && !samePhoto) server.removePhoto(old.photo);
+    if (done && old?.video && content.video !== old.video) server.removeVideo(old.video);
     return done || 'gone';
   });
   form.inert = false;
@@ -997,10 +1223,7 @@ const ACTIONS = {
   edit: startEdit,
   async remove(p) {
     if (form.inert || !confirm(t('askRemovePost'))) return;
-    const done = await send(async () => {
-      await server.removePost(p.id);
-      [p.photo, ...(p.poll?.files || [])].filter(Boolean).forEach(server.removePhoto);
-    });
+    const done = await send(() => server.removePost(p.id));
     if (!done) return;
     if (editing === p.id) resetComposer();
     toast(t('postRemoved'));
@@ -1098,6 +1321,8 @@ document.addEventListener('click', (e) => {
     return USER_ACTIONS[act]();
   }
 
+  const play = e.target.closest('#posts .clip')?.querySelector('[data-play]'); // 첫 장면 어디를 눌러도 재생합니다.
+  if (play) return playClip(play);
   const button = e.target.closest('#posts [data-act]');
   const post = e.target.closest('#posts .post');
   if (button) {
@@ -1107,7 +1332,7 @@ document.addEventListener('click', (e) => {
     return ACTIONS[act](findPost(post.dataset.id), act === 'vote' ? Number(button.dataset.n) : undefined);
   }
   if (menuId !== null) { menuId = null; return render(); }
-  if (post && view !== 'post' && !e.target.closest('a, button') && !String(getSelection())) go(`post/${post.dataset.id}`);
+  if (post && view !== 'post' && !e.target.closest('a, button, video') && !String(getSelection())) go(`post/${post.dataset.id}`);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || menuId === null) return;
@@ -1555,7 +1780,7 @@ function searchPosts(text) {
 
 function hitHtml(p) {
   const { text, good, bad } = { text: p.text, ...p.review, ...p.translated?.[state.lang] };
-  const line = p.translated?.[state.lang]?.body || text || good || bad || t('photo');
+  const line = p.translated?.[state.lang]?.body || text || good || bad || t(p.video ? 'video' : 'onlyPhoto');
   return `<button type="button" class="hit" data-post="${p.id}">${byline(p)} <small>${esc(ago(p.at))}</small><span class="hit-text">${esc(line)}</span></button>`;
 }
 
@@ -1634,6 +1859,8 @@ $('chatLog').addEventListener('click', (e) => {
   render();
   const post = document.querySelector(`.post[data-id="${hit.dataset.post}"]`);
   scrollTo(0, post.getBoundingClientRect().top + scrollY - 55);
+  post.classList.remove('found');
+  void post.offsetWidth; // 같은 글을 다시 눌러도 강조가 처음부터 나오게 합니다.
   post.classList.add('found');
   post.tabIndex = -1;
   post.focus({ preventScroll: true });
@@ -1695,5 +1922,6 @@ if (db) {
     });
   });
   setInterval(() => { if (!document.hidden) refresh(true); }, 60000);
+  setInterval(checkLatest, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true); });
 }

@@ -79,6 +79,7 @@
             </div>
             <div class="preview" id="preview" hidden>
               <img data-t-alt="photoPreview">
+              <video controls playsinline preload="none" data-t-label="videoPreview" hidden></video>
               <button type="button" id="removePhoto" data-t-label="removePhoto" data-icon="x"></button>
             </div>
             <div class="poll-maker" id="pollBox" role="group" data-t-label="poll" hidden>
@@ -94,7 +95,7 @@
             </div>
             <div class="emojis" id="emojiBox" hidden></div>
             <div class="composer-bar">
-              <input type="file" id="photo" accept="image/*" hidden>
+              <input type="file" id="photo" accept="image/*,video/mp4,video/quicktime,video/webm" hidden>
               <button type="button" class="tool" id="pickPhoto" data-t-label="photo" data-icon="image"></button>
               <button type="button" class="tool" id="pickPoll" aria-expanded="false" data-t-label="poll" data-icon="poll"></button>
               <button type="button" class="tool" id="pickEmoji" aria-expanded="false" data-t-label="emoji" data-icon="smile"></button>
@@ -102,6 +103,11 @@
             </div>
           </div>
         </form>
+        <div class="uploading" id="uploading" hidden>
+          <progress id="uploadBar" max="100" data-t-label="uploading"></progress>
+          <span id="uploadText"></span>
+          <button type="button" class="btn-line" id="stopUpload" data-t="stopUpload"></button>
+        </div>
 
       </div>
       <button type="button" class="new-posts" id="newPosts"></button>
