@@ -24,3 +24,28 @@ if (top !== self) {
   new MutationObserver(mark).observe(site, { attributes: true, attributeFilter: ['data-page'] });
   mark();
 }
+// 알림 탭: 로그인하기 전에는 회색 글 한 줄 대신 안내와 단추를 보여 줌. 단추가 하는 일은 사이트의 welcome.js(내 계정 화면과 같음)
+if (top !== self) document.addEventListener('DOMContentLoaded', () => {
+  if (typeof TEXT === 'undefined' || typeof render !== 'function') return;
+  const say = {
+    ko: ['로그인하고 알림을 받아 보세요', '댓글, 메시지, 찜한 방 소식을 여기에 모아 드려요.', '회원 가입하기', '로그인하기'],
+    vi: ['Đăng nhập để nhận thông báo', 'Bình luận, tin nhắn và tin về phòng đã lưu đều ở đây.', 'Đăng ký', 'Đăng nhập ngay'],
+    en: ['Log in to get notifications', 'Replies, messages and news about your saved rooms, all in one place.', 'Sign up', 'Log in'],
+  };
+  for (const [lang, [gateTitle, gateMore, gateJoin, gateLogin]] of Object.entries(say)) if (TEXT[lang]) Object.assign(TEXT[lang], { gateTitle, gateMore, gateJoin, gateLogin });
+  const draw = render;
+  render = () => {
+    draw();
+    const empty = document.querySelector('#posts > .empty');
+    if (view !== 'notifications' || !empty || ![t('needLogin'), t('talkLogin')].includes(empty.textContent)) return;
+    const gate = document.createElement('section');
+    gate.className = 'gate';
+    gate.innerHTML = `<i>${icon('bell')}</i><h2>${t('gateTitle')}</h2><p>${t('gateMore')}</p>
+      <div><button type="button" class="gate-join">${t('gateJoin')}</button><button type="button" class="gate-login">${t('gateLogin')}</button></div><p role="status"></p>`;
+    document.querySelector('#posts > [data-user-act="login"]')?.remove();
+    empty.replaceWith(gate);
+    gate.querySelector('.gate-join').onclick = () => parent.openJoin();
+    gate.querySelector('.gate-login').onclick = (e) => parent.goLogin(e.currentTarget, gate.lastElementChild);
+  };
+  render();
+});

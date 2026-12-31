@@ -66,5 +66,19 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 /* 위쪽 탭은 흰색, 인사말은 옅은 파랑 */
 .tabs, .view-title { background: #fff; }
 .hello { background: var(--peach); }
-/* 알림 탭은 먹색. data-tab은 warm.js가 적음 */
+/* 알림 탭은 청록. data-tab은 warm.js가 적음 */
 [data-tab="alerts"] { --bg: #f5f6f7; --blue: #0a7886; --link: #0a7886; --peach: #dff3f5; --fresh: #c3e6ea; --deep: #075965; }
+
+/* 알림 탭의 로그인 안내(warm.js) */
+.gate { margin: 16px 12px; padding: 44px 20px 20px; border-radius: 20px; background: #fff; text-align: center; }
+.gate i { display: grid; place-items: center; width: 88px; height: 88px; margin: 0 auto 20px; border-radius: 50%; background: var(--peach); color: var(--blue); }
+.gate i svg { width: 42px; height: 42px; }
+.gate h2 { margin: 0; font-size: 22px; line-height: 30px; font-weight: 800; word-break: keep-all; text-wrap: balance; }
+.gate p { margin: 8px 0 0; font-size: 15px; line-height: 23px; color: var(--muted); word-break: keep-all; text-wrap: balance; }
+.gate div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 32px; }
+.gate button { min-height: 50px; padding: 8px; border: 1px solid #8b98a5; border-radius: 28px; background: #fff; font-size: 16px; font-weight: 700; }
+.gate button:hover { background: var(--hover); }
+.gate .gate-join { border-color: var(--blue); background: var(--blue); color: #fff; }
+.gate .gate-join:hover { background: var(--deep); }
+.gate button:disabled { opacity: .5; }
+.gate [role="status"]:empty { display: none; }
