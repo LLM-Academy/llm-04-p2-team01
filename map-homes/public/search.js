@@ -517,7 +517,7 @@ function mePage(){
   const rooms=list('homes','찜한 매물');rooms.lastChild.textContent=(window.favCount?.()||'')+' ›';
   box.append(acc,
     // 공인중개사와 집주인은 방을 찾지 않으므로 찜과 알림 대신 매물 관리
-    broker?sec('매물','',deal('agent.html','내가 올린 매물 수정'),deal('agent.html#new','매물 등록')):sec(tr('매물'),'',rooms,list('homealert','매물 알림 설정')),
+    broker?sec('매물','',deal('agent.html','내가 올린 매물 수정'),deal('agent.html#new','매물 등록'),...window.TRY?[]:[list('homealert','알림 설정')]):sec(tr('매물'),'',rooms,list('homealert','알림 설정')),
     ...window.TRY?[]:[sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','내 활동'),list('follows','팔로잉·팔로워'))],
     ...(broker?[]:[sec(tr('내 정보'),'',uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),'',langOne('lang',setLang))]),

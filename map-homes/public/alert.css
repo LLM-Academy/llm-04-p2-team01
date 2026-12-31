@@ -3,7 +3,7 @@
 .watch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--tint)}
 .watch p{margin:0;font-size:14px}
 .watch small{flex-basis:100%;color:var(--dim);font-size:12.5px}
-.watch button,#watch .wrap>button,.push button,.demobox button{min-height:38px;padding:6px 16px;border:0;border-radius:8px;background:var(--text);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.watch button,#watch .wrap>button,#watch section>button,.push button,.demobox button{min-height:38px;padding:6px 16px;border:0;border-radius:8px;background:var(--text);color:#fff;font-size:14px;font-weight:700;cursor:pointer}
 /* 프로필에서 여는 찜한 매물, 매물 알림 설정 */
 #watch .toMe{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0 6px;color:var(--text);font-weight:700;text-decoration:none}
 #watch .wrap{width:min(100%,600px);margin:0 auto;padding:24px 20px 40px}
@@ -12,6 +12,29 @@
 #watch .none{margin:0 0 14px;color:var(--dim)}
 #watch .fine{color:var(--dim);font-size:13px}
 .push p{margin:0 0 10px}
+/* 휴대폰 알림을 종류마다 켜고 끄는 줄 */
+.kinds{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.kind{display:flex;align-items:center;gap:16px;min-height:52px;padding:12px 16px;cursor:pointer}
+.kind+.kind{border-top:1px solid var(--line)}
+.kind>span{flex:1;min-width:0}
+.kind :is(b,small){display:block}
+.kind small{color:var(--dim);font-size:13px;line-height:1.5}
+.kind input{appearance:none;position:relative;flex:none;width:44px;height:26px;margin:0;border-radius:999px;background:var(--field);cursor:pointer;transition:background .15s}
+.kind input::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.kind input:checked{background:var(--text)}
+.kind input:checked::before{transform:translateX(18px)}
+.kind input:disabled{opacity:.5;cursor:default}
+.kind input:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.push .said{margin:8px 0 0;font-size:14px}
+.push .said:empty,.askpush .said:empty{display:none}
+@media (prefers-reduced-motion:reduce){.kind input,.kind input::before{transition:none}}
+/* 문의를 보낸 뒤 메시지 알림 권하기 */
+.askpush{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px;padding:12px;border-radius:12px;background:var(--tint)}
+.askpush p{flex-basis:100%;margin:0;font-size:14px;font-weight:700}
+.askpush button{box-sizing:border-box;min-height:36px;padding:4px 16px;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer}
+.askpush .btn{border:0;background:var(--text);color:#fff}
+.askpush .later{border:1px solid var(--field);background:#fff;color:var(--text)}
+.askpush small{flex-basis:100%;color:var(--dim);font-size:12.5px;line-height:1.5}
 .news{display:grid;gap:4px;width:100%;margin-top:10px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;cursor:pointer}
 .news:hover{background:var(--up)}
 .news.lit{border-color:var(--link);background:var(--tint)}

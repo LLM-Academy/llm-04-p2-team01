@@ -81,7 +81,9 @@ if (top === self) {
     $('nickname').close(); // 닉네임을 정하라고 열어 둔 창이 대화를 가리지 않게
     return { to: data };
   };
-  window.goTalk = (id) => { location.hash = `talk/${id}`; };
+  // 사이트에서 대화를 바로 엶. 뒤로 가면 알림 > 메시지 목록. straight: 틀을 다 읽은 뒤 사이트가 화면을 한 번 더 맞춰도 대화를 닫지 않게 함
+  let straight = false;
+  window.goTalk = (id) => { noticeTab = 'messages'; straight = true; location.hash = `talk/${id}`; };
   window.unhide = () => server.showHidden(me).then(() => refresh());
   window.logout = async () => {
     const { error } = await db.auth.signOut({ scope: 'local' });
@@ -111,6 +113,8 @@ if (top === self) {
     if (typeof route !== 'function' || (page !== 'community' && !INNER[page])) return; // app.js를 아직 읽는 중이면 다 읽은 뒤 사이트가 다시 부름
     const from = was, now = location.hash.slice(1);
     was = page;
+    if (page === 'alerts' && !again && straight && now.startsWith('talk/')) { straight = false; return listBelow(); }
+    straight = false;
     if (which && which !== 'card') shelf = which;
     if (page === from && page === 'community' && !again) return listBelow();
     if (page === 'community' && !again && !INNER[from] && !Object.values(INNER).includes(now)) return;
@@ -308,7 +312,35 @@ if (top === self) {
       }
       if (words.note) { const p = document.createElement('p'); p.className = 'note'; p.setAttribute('role', 'status'); p.textContent = words.note; box.prepend(p); }
     };
+    // 알림 > 메시지에 예시 매물에 문의한 대화(inquiry.js의 askedTalks)를 시간순으로 끼워 넣음. 누르면 사이트의 문의 창이 열림
+    const askRow = (n) => {
+      const row = document.createElement('div'), add = (to, tag, text, cls = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; to.append(e); return e; };
+      row.className = 'notice home-notice';
+      row.innerHTML = `<span class="home-face">${HOUSE}</span><div></div>`;
+      const box = row.lastChild, go = document.createElement('a');
+      add(box, 'b', n.name); box.append(' '); add(box, 'span', n.demo, 'home-demo'); if (n.at) { box.append(' '); add(box, 'small', ago(n.at)); }
+      go.className = 'go'; go.href = '#notifications'; go.dataset.ask = n.id;
+      add(go, 'span', n.home, 'ask-home'); add(go, 'span', `${n.mine ? `${t('meSaid')} ` : ''}${n.text}`, 'ask-last');
+      box.append(go);
+      return row;
+    };
+    const askNews = () => {
+      if (view !== 'notifications' || noticeTab !== 'messages') return;
+      const L = parent.askedTalks?.() || [], box = $('posts');
+      if (!L.length) return;
+      drawnPosts = '';
+      const rows = [...box.querySelectorAll('[data-talk]')];
+      if (!rows.length && status === 'ready' && isMember() && inboxReady) box.querySelector('.empty')?.remove(); // '주고받은 메시지가 없습니다'
+      let i = 0;
+      const rest = box.firstChild; // 로그인 안내는 대화 아래에 둠
+      for (const n of L) {
+        while (i < rows.length && state.inbox[i].last.at >= n.at) i++;
+        box.insertBefore(askRow(n), rows[i] || (rows.length ? null : rest));
+      }
+    };
     document.addEventListener('click', (e) => {
+      const ask = e.target.closest?.('[data-ask]');
+      if (ask) { e.preventDefault(); e.stopImmediatePropagation(); parent.openAsk(+ask.dataset.ask); return; }
       const go = e.target.closest?.('[data-home-notice]');
       if (go) { e.preventDefault(); e.stopImmediatePropagation(); parent.openNotice(go.dataset.homeNotice); return; }
       if (!e.target.closest?.('#readAll')) return;
@@ -316,6 +348,20 @@ if (top === self) {
       parent.readHomes?.();
       if (!others) e.stopImmediatePropagation(); // 커뮤니티 알림은 읽을 것이 없음
     }, true);
+    // 알림 > 메시지 위에서 메시지 휴대폰 알림을 권함. 허락 창은 이 틀 안에서 열리지 않는 브라우저가 있어 사이트의 알림 설정으로 보냄(alert.js의 townAsk)
+    const pushAsk = document.createElement('div');
+    pushAsk.className = 'push-ask';
+    pushAsk.hidden = true;
+    pushAsk.innerHTML = '<p></p><button type="button" class="btn-dark"></button><button type="button" class="btn-line"></button>';
+    pushAsk.children[1].onclick = () => { parent.location.hash = 'homealert'; };
+    pushAsk.children[2].onclick = () => parent.laterMsg?.();
+    $('posts').before(pushAsk);
+    const askPush = () => {
+      const words = view === 'notifications' && noticeTab === 'messages' && isMember() ? parent.townAsk?.() : null;
+      pushAsk.hidden = !words;
+      if (words) [words.text, words.go, words.later].forEach((s, i) => { pushAsk.children[i].textContent = s; });
+      if (view === 'talk' && !parent.document.hidden && !document.hidden) parent.readPush?.(openTalk);
+    };
     // 다시 그릴 때마다 사이트의 메뉴와 '프로필'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
     // 탈퇴한 사람의 글과 댓글(supabase/leave.sql). 서버는 예시 글처럼 쓴 사람을 비우고 이 이름을 적어 둠. 프로필, 팔로우, 메시지로 가는 길이 없음
@@ -334,6 +380,8 @@ if (top === self) {
       // 알림에서 쓴 사람이 없는 댓글의 이름은 누를 수 없게 함(app.js는 댓글 번호로 프로필 주소를 만듦)
       for (const a of document.querySelectorAll('.notice a.who')) if (!/^#user\/(me|[0-9a-f-]{36})$/.test(a.getAttribute('href'))) a.replaceWith(...a.childNodes);
       homeNews();
+      askNews();
+      askPush();
       keepMine();
       // 매물 관리의 '받은 문의 보기'로 왔으면 메시지 탭을 엶
       try { if (view === 'notifications' && sessionStorage.getItem('gj-inbox')) { sessionStorage.removeItem('gj-inbox'); setTimeout(() => document.querySelector('[data-notice="messages"]').click()); } } catch {}
