@@ -3,6 +3,7 @@
   "installCommand": "",
   "buildCommand": "node build.js",
   "outputDirectory": "public",
+  "crons": [{ "path": "/api/notify", "schedule": "0 0 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

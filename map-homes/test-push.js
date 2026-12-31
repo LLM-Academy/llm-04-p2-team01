@@ -1,0 +1,77 @@
+// 휴대폰 알림 시험: node test-push.js. 진짜 Supabase나 알림 서버에는 아무것도 보내지 않음(fetch를 가짜로 바꿈)
+const assert = require('assert'), C = require('crypto'), fs = require('fs');
+const b64 = (b) => Buffer.from(b).toString('base64url'), un = (s) => Buffer.from(s, 'base64url');
+const server = C.createECDH('prime256v1'); server.generateKeys();
+Object.assign(process.env, { PUSH_KEY: b64(Buffer.from(server.getPrivateKey('hex').padStart(64, '0'), 'hex')), SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'test', CRON_SECRET: 'pass', SITE_URL: 'https://site.test' });
+const P = require('./api/_push.js'), push = require('./api/push.js'), notify = require('./api/notify.js');
+
+// 1. RFC 8291 부록 A의 예제와 같은 값이 나오는지
+{
+  const as = C.createECDH('prime256v1'); as.setPrivateKey(un('yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw'));
+  assert.equal(b64(P.seal('When I grow up, I want to be a watermelon', 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', 'BTBZMqHH6r4Tts7J_aSIgg', un('DGv6ra1nlYgDCS1FRnbzlw'), as)),
+    'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN');
+}
+for (const bad of ['http://fcm.googleapis.com/x', 'https://evil.com/x', 'https://fcm.googleapis.com.evil.com/x', 'https://fcm.googleapis.com:8443/x', 'https://a@fcm.googleapis.com/x', 'https://127.0.0.1/x', '', null]) assert(!P.okEndpoint(bad), `${bad}`);
+for (const good of ['https://fcm.googleapis.com/fcm/send/a', 'https://web.push.apple.com/a', 'https://updates.push.services.mozilla.com/a', 'https://wns2-pn1p.notify.windows.com/a']) assert(P.okEndpoint(good), good);
+
+// 2. 가짜 휴대폰, 표, 사이트
+const phone = (name) => { const e = C.createECDH('prime256v1'); e.generateKeys(); const auth = C.randomBytes(16); return { e, auth, sub: { endpoint: `https://fcm.googleapis.com/${name}`, keys: { p256dh: b64(e.getPublicKey()), auth: b64(auth) } } }; };
+const phones = {}, rows = new Map(), got = [], status = {};
+const hm = (k, ...L) => C.createHmac('sha256', k).update(Buffer.concat(L)).digest();
+function open(ph, b) { // 휴대폰 쪽 풀기
+  const salt = b.subarray(0, 16), them = b.subarray(21, 86), one = Buffer.from([1]), ikm = hm(hm(ph.auth, ph.e.computeSecret(them)), Buffer.from('WebPush: info\0'), ph.e.getPublicKey(), them, one), prk = hm(salt, ikm);
+  const d = C.createDecipheriv('aes-128-gcm', hm(prk, Buffer.from('Content-Encoding: aes128gcm\0'), one).subarray(0, 16), hm(prk, Buffer.from('Content-Encoding: nonce\0'), one).subarray(0, 12));
+  d.setAuthTag(b.subarray(-16));
+  return JSON.parse(Buffer.concat([d.update(b.subarray(86, -16)), d.final()]).subarray(0, -1));
+}
+const reply = (s, b = '') => new Response(s === 204 ? null : b, { status: s });
+globalThis.fetch = async (url, o = {}) => {
+  const u = new URL(url);
+  if (u.host === 'site.test') { const f = `${__dirname}/public${u.pathname}`; return fs.existsSync(f) ? reply(200, fs.readFileSync(f, 'utf8')) : u.pathname.endsWith('commute.js') ? reply(200, 'window.COMMUTE={}') : reply(404); }
+  if (u.host === 'db.test') {
+    assert.equal(o.headers.apikey, 'test');
+    const id = u.searchParams.get('endpoint')?.replace(/^(eq|gt)\./, ''), b = o.body && JSON.parse(o.body);
+    if (o.method === 'POST') rows.set(b.endpoint, b); else if (o.method === 'DELETE') rows.delete(id); else if (o.method === 'PATCH') Object.assign(rows.get(id), b);
+    return o.method === 'GET' ? reply(200, JSON.stringify([...rows.values()])) : reply(204);
+  }
+  const name = u.pathname.slice(1), [, t, k] = /^vapid t=(.+), k=(.+)$/.exec(o.headers.authorization), [h, c, s] = t.split('.'), claim = JSON.parse(un(c)), pub = un(k);
+  assert.equal(k, P.publicKey()); assert.equal(claim.aud, u.origin); assert(claim.exp > Date.now() / 1000 && claim.exp < Date.now() / 1000 + 86400);
+  assert(C.verify('sha256', Buffer.from(`${h}.${c}`), { key: C.createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: b64(pub.subarray(1, 33)), y: b64(pub.subarray(33)) } }), dsaEncoding: 'ieee-p1363' }, un(s)), '서명');
+  if (status[name]) return reply(status[name]);
+  got.push([name, open(phones[name], Buffer.from(o.body))]); return reply(201);
+};
+const call = async (fn, req) => { let r = {}; const res = { setHeader() {}, status(s) { r.status = s; return this; }, json(b) { r.body = b; return this; } }; await fn({ method: 'POST', query: {}, ...req }, res); return r; };
+const post = (body, origin = 'https://site.test') => call(push, { headers: { origin, host: 'site.test' }, body }), run = (q = {}, pass = 'pass') => call(notify, { method: 'GET', query: q, headers: { authorization: `Bearer ${pass}` } });
+const cond = (o) => ({ u: '전남대학교', fee: null, dep: null, limit: null, forms: [], extra: [], ...o });
+
+(async () => {
+  const at = require('./api/_homes.js')('https://site.test'), H = await at('ko'), all = H.ids, bed = cond({ fee: 40, extra: [['bed', true]] });
+  const fits = [...H.fits('x', [bed]).keys()], women = [...H.fits('f', [cond({ extra: [['women', true]] })]).keys()];
+  assert(fits.length > 5 && women.length > 0); assert.equal(H.fits('x', [cond({ extra: [['women', true]] })]).size, 0);
+  console.log('월세 40 이하, 침대:', fits.length, '여성 전용:', women.length);
+  const on = async (name, extra) => { phones[name] = phone(name); const r = await post({ sub: phones[name].sub, lang: 'ko', sex: 'x', known: all, list: [bed], ...extra }); assert.equal(r.status, 200, name); };
+  // 켜기와 잘못된 요청
+  await on('new', { known: all.filter((i) => i !== fits[0]) }); await on('vi', { lang: 'vi', known: all.filter((i) => !fits.slice(0, 2).includes(i)) }); await on('same'); await on('gone', { known: [] }); await on('down', { known: [] });
+  await on('man', { list: [cond({})], known: all.filter((i) => i !== women[0]) });
+  const ok = { sub: phones.new.sub, lang: 'ko', known: all, list: [bed] };
+  assert.equal((await post(ok, 'https://evil.com')).status, 403);
+  for (const bad of [{ list: [] }, { list: Array(6).fill(bed) }, { list: [{ ...bed, fee: 'x' }] }, { list: [{ ...bed, extra: [['bed', { a: 1 }]] }] }, { known: ['1'] }, { sub: { ...ok.sub, endpoint: 'https://evil.com/a' } }, { sub: {} }]) assert.equal((await post({ ...ok, ...bad })).status, 400, JSON.stringify(bad));
+  // 보내기
+  assert.equal((await run({}, 'wrong')).status, 401); assert.equal(got.length, 0);
+  status.gone = 410; status.down = 500;
+  assert.deepEqual((await run()).body, { ok: 2, gone: 1, fail: 1, none: 2 });
+  const by = Object.fromEntries(got); console.log(by);
+  assert.deepEqual(Object.keys(by).sort(), ['new', 'vi']); assert.equal(by.new.home, fits[0]); assert.match(by.vi.title, /2 phòng/);
+  assert(!rows.has(phones.gone.sub.endpoint)); assert.equal(rows.get(phones.down.sub.endpoint).known.length, 0);
+  // 다시 불러도 같은 방을 또 알리지 않고, 실패한 휴대폰은 다시 보냄
+  got.length = 0; delete status.down; await run(); assert.deepEqual(got.map((g) => g[0]), ['down']);
+  got.length = 0; await run(); assert.equal(got.length, 0);
+  // 시연: 조건이 맞는 휴대폰에만, 여러 번 가능
+  await run({ test: String(fits[3]) }); await run({ test: String(fits[3]) }); assert.equal(got.filter((g) => g[0] === 'new' && g[1].home === fits[3]).length, 2);
+  assert.equal((await run({ test: '99999' })).status, 400);
+  // 끄기
+  assert.equal((await post({ off: phones.new.sub.endpoint })).status, 200); assert(!rows.has(phones.new.sub.endpoint));
+  // 키를 넣기 전
+  delete process.env.PUSH_KEY; assert.equal(P.publicKey(), ''); assert.equal((await post(ok)).status, 503); assert.equal((await run()).status, 503);
+  console.log('모두 통과');
+})().catch((e) => { console.error(e); process.exit(1); });

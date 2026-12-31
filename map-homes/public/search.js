@@ -8,7 +8,7 @@ const MINE={
   uni:v=>choose(U.find(u=>u.name===v)||null),
   gender:v=>{window.sex=v;veil();try{$('#town')?.contentWindow.redraw?.()}catch{}}
 };
-function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);if(k==='uni'&&!v)window.sought=false;refresh();myBox()}
+function setMine(k,v){my[k]=v;try{localStorage['gj-me']=JSON.stringify(my)}catch{}MINE[k](v);if(k==='uni'&&!v)window.sought=false;refresh();myBox();window.syncPush?.()}
 // 모든 조건을 비우고 내 정보만 넣음
 function baseline(){window.putPosts?.(null);extra.clear();wants.clear();feels.clear();adds.clear();tale=null;forms.clear();order='fit';slide('fee',Infinity);slide('dep',Infinity);limit=Infinity;limits();for(const k in MINE)MINE[k](my[k]);kinds()}
 // ---- 적은 말 읽기 ----
