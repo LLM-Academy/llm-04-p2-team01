@@ -14,13 +14,15 @@ const townsOf=p=>{const L=Object.keys(DEALS).filter(t=>t===p||t.split(' ').inclu
 const pull=T=>T.flatMap(t=>DEALS[t]||[]);
 // 보증금이 비슷한 계약: 절반에서 두 배까지. 보증금이 다르면 월세도 달라 견줄 수 없음
 const nearDep=d=>x=>d<100?x[2]<=100:x[2]>=d/2&&x[2]<=d*2;
-// 견줄 계약을 고름. 같은 동네, 같은 종류부터 보고 10건이 안 되면 종류, 구 순서로 넓힘. 보증금과 크기는 늘 맞춤
-function alike({towns,gu,kind,lo,hi,dep}){
+const NOW=new Date().getFullYear(),around=v=>v?[v-5,Math.min(NOW,v+5)]:undefined,inYear=(y,v)=>v>=y[0]&&v<=y[1],yearWord=y=>y[1]>=NOW?`${y[0]}년 이후`:`${y[0]}~${y[1]}년`;
+// 견줄 계약을 고름. 같은 동네, 같은 종류, 비슷한 때 지은 집부터 보고 10건이 안 되면 지은 해, 종류, 구 순서로 넓힘. 보증금과 크기는 늘 맞춤
+// y: 지은 해의 [처음, 끝]. 새 건물은 월세가 높아 오래된 집과 섞으면 비싸 보이기 때문에 맞춤. 구로 넓히기 전에 지은 해를 먼저 놓음
+function alike({towns,gu,kind,lo,hi,dep,y}){
   if(kind==='apt')return null;
   const base=x=>x[1]>=lo&&x[1]<=hi&&(dep===undefined||nearDep(dep)(x)),same=x=>!kind||x[0]===kind,wide=gu?Object.keys(DEALS).filter(t=>t.startsWith(gu+' ')):[];
-  for(const[T,any,where]of[[towns,0,''],[towns,1,''],[wide,0,gu],[wide,1,gu]]){
-    if(any&&!kind)continue;const L=pull(T).filter(x=>base(x)&&(any||same(x)));
-    if(L.length>=LEAST)return{L,where,any:!!any};
+  for(const[T,any,where,age]of[[towns,0,'',1],[towns,0,''],[towns,1,'',1],[towns,1,''],[wide,0,gu,1],[wide,0,gu],[wide,1,gu,1],[wide,1,gu]]){
+    if(any&&!kind||age&&!y)continue;const L=pull(T).filter(x=>base(x)&&(any||same(x))&&(!age||inYear(y,x[4])));
+    if(L.length>=LEAST)return{L,where,any:!!any,age:!!age};
   }
   return null;
 }
@@ -28,7 +30,7 @@ function alike({towns,gu,kind,lo,hi,dep}){
 function place(L,rent){const S=sorted(L,3),m=at(S,.5),d=Math.round(rent-m),k=d<0&&rent<=at(S,.25)?'low':d>0&&rent>=at(S,.75)?'high':'mid',up=Math.round(S.filter(v=>v>rent).length/S.length*100);
   return{k,m,d,up,word:{low:'싼 편',mid:'비슷한 수준',high:'비싼 편'}[k]}}
 const gapWord=d=>d?`${man(Math.abs(d))} ${d<0?'낮아요':'높아요'}`:'같아요';
-const uses=(R,name,c)=>`${R.where?R.where+' 전체':name} · ${R.any||!c.kind?'단독·다가구, 빌라, 오피스텔':NAME[c.kind]}${c.lo||c.hi<Infinity?` · ${c.lo?Math.round(c.lo)+(c.hi<Infinity?'~':'㎡ 이상'):''}${c.hi<Infinity?Math.round(c.hi)+'㎡'+(c.lo?'':' 이하'):''}`:''}${c.dep!==undefined?` · 보증금 ${c.dep<100?'100만원 이하':won(c.dep/2,c.dep*2)}`:''} 계약 ${R.L.length}건`;
+const uses=(R,name,c)=>`${R.where?R.where+' 전체':name} · ${R.any||!c.kind?'단독·다가구, 빌라, 오피스텔':NAME[c.kind]}${c.lo||c.hi<Infinity?` · ${c.lo?Math.round(c.lo)+(c.hi<Infinity?'~':'㎡ 이상'):''}${c.hi<Infinity?Math.round(c.hi)+'㎡'+(c.lo?'':' 이하'):''}`:''}${c.dep!==undefined?` · 보증금 ${c.dep<100?'100만원 이하':won(c.dep/2,c.dep*2)}`:''}${c.y?R.age?` · ${yearWord(c.y)}에 지은 집`:' · 지은 해는 못 맞춤':''} · 계약 ${R.L.length}건`;
 // ---- 내 매물 ----
 // 내 계정으로 올린 거래 중인 매물(fit/fit.js의 myListings). 다른 사람의 매물은 데이터베이스가 주지 않음
 let mine=null,bad=false,ask=0;
@@ -39,15 +41,15 @@ async function load(){
   window.valueHome();if(window.asking?.()&&ans.kind==='value')refresh();
 }
 const nameOf=o=>`${o.addr} ${o.kind==='house'?nameIn(FORMS,formOf(o)):NAME[o.kind]}${o.floor?` ${o.floor}층`:' 반지하'}`,moneyOf=o=>`월세 ${won(o.rent)} · 보증금 ${won(o.dep)} · ${o.area}㎡`;
-const caseOf=o=>({towns:[o.town],gu:o.town.split(' ')[0],kind:o.kind,lo:o.area*.7,hi:o.area*1.3,dep:o.dep});
+const caseOf=o=>({towns:[o.town],gu:o.town.split(' ')[0],kind:o.kind,lo:o.area*.7,hi:o.area*1.3,dep:o.dep,y:around(o.year)});
 const short1=o=>{const R=window.DEALS&&alike(caseOf(o));if(!R)return'';const p=place(R.L,+o.rent);return `실거래 가운데 값보다 ${gapWord(p.d)}`};
 // 유학생이 검색에서 거르는 조건으로 본 좋은 점과 아쉬운 점. 숫자는 실거래 묶음과 우리 시설 자료에서만
 function points(o,R){
-  const good=[],weak=[],put=(ok,s)=>(ok?good:weak).push(s);
+  const any=alike({...caseOf(o),y:undefined}),good=[],weak=[],put=(ok,s)=>(ok?good:weak).push(s);
   if(R){
     const same=pull(R.where?Object.keys(DEALS).filter(t=>t.startsWith(R.where+' ')):[o.town]).filter(x=>(R.any||x[0]===o.kind)&&Math.abs(x[3]-o.rent)<=3&&nearDep(o.dep)(x));
     if(same.length>=LEAST){const m=mid(same,1);if(Math.abs(o.area-m)>=3)put(o.area>m,`비슷한 월세의 계약은 가운데 값이 ${m}㎡인데 이 방은 ${o.area}㎡로 ${o.area>m?'넓어요':'좁아요'}.`)}
-    const Y=R.L.filter(x=>x[4]);if(o.year&&Y.length>=LEAST){const m=mid(Y,4);if(Math.abs(o.year-m)>=5)put(o.year>m,`${o.year}년에 지어 비슷한 계약(가운데 값 ${m}년)보다 ${o.year>m?'새':'오래된'} 건물이에요.`)}
+    const Y=(any||R).L.filter(x=>x[4]);if(o.year&&NOW-o.year<=5)good.push(`${o.year}년에 지어 '신축'(5년 이내) 검색에 나와요.`);else if(o.year&&Y.length>=LEAST){const m=mid(Y,4);if(Math.abs(o.year-m)>=5)put(o.year>m,`${o.year}년에 지어 비슷한 계약(가운데 값 ${m}년)보다 ${o.year>m?'새':'오래된'} 건물이에요.`)}
   }
   const S=U.map(u=>[u,Math.ceil(gap(o,u.lat,u.lng)*1.3/67)]).sort((a,b)=>a[1]-b[1])[0];
   if(S[1]<=20)good.push(`${S[0].name}까지 걸어서 약 ${S[1]}분이에요 (외국인 유학생 ${S[0].students.toLocaleString()}명).`);
@@ -69,12 +71,12 @@ function oneHome(B,was,set){
   B.append(el('p','',moneyOf(o)+` · ${o.fee>0?'관리비 '+won(+o.fee):'관리비 없음'}`));
   if(R)B.append(...verdict(R,+o.rent,o.town,c));else B.append(el('p','note1',o.kind==='apt'?'아파트 월세는 실거래 자료에 없어서 견주지 못했어요.':`크기와 보증금이 비슷한 실거래가 ${LEAST}건이 안 되어 월세는 견주지 못했어요.`));
   B.append(...list('경쟁력이 있는 점',good),...list('아쉬운 점',weak));
-  rivalBox(B,rivals({...c,form:[formOf(o)],small:kindOf(o)}),o.town,o);
+  rivalBox(B,rivals({...c,y:undefined,form:[formOf(o)],small:kindOf(o)}),o.town,o);
 }
 // ---- 이 사이트에 나와 있는 비슷한 매물 ----
 // 같은 동네, 같은 방 구조, 비슷한 크기. 3개가 안 되면 구로 넓힘. 내 매물은 뺌
-function rivals({towns,gu,form,small,lo,hi}){
-  const own=new Set((mine||[]).map(o=>1e5+o.id)),fit=o=>!own.has(o.id)&&(!form||form.includes(formOf(o)))&&(small===undefined||(kindOf(o)===small))&&o.area>=lo&&o.area<=hi;
+function rivals({towns,gu,form,small,lo,hi,y}){
+  const own=new Set((mine||[]).map(o=>1e5+o.id)),fit=o=>!own.has(o.id)&&(!form||form.includes(formOf(o)))&&(small===undefined||(kindOf(o)===small))&&o.area>=lo&&o.area<=hi&&(!y||inYear(y,o.year));
   for(const[where,ok]of[['',o=>towns.includes(o.town)],[gu,o=>o.town.startsWith(gu+' ')]]){const L=HOMES.filter(o=>ok(o)&&fit(o));if(L.length>2)return{L,where}}
   return null;
 }
@@ -93,7 +95,7 @@ function rivalBox(B,R,name,me){
     if(plus.length||less.length)B.append(el('p','dim','괄호는 비슷한 매물이 갖춘 비율이에요.'));
   }
   // 조건이 가장 가까운 5개를 싼 순서로
-  const near=me?.rent?o=>Math.abs(o.rent-me.rent)/5+(me.dep===undefined?0:Math.abs(o.dep-me.dep)/200)+(me.area?Math.abs(o.area-me.area)/5:0):o=>Math.abs(cost(o)-mid2),u=el('ul');
+  const near=me?.rent?o=>Math.abs(o.rent-me.rent)/5+(me.dep===undefined?0:Math.abs(o.dep-me.dep)/200)+(me.area?Math.abs(o.area-me.area)/5:0)+(me.year?Math.abs(o.year-me.year)/5:0):o=>Math.abs(cost(o)-mid2),u=el('ul');
   u.append(...[...R.L].sort((a,b)=>near(a)-near(b)||a.id-b.id).slice(0,5).sort((a,b)=>cost(a)-cost(b)).map(o=>{const l=el('li'),n=['full','elev','parking','pet'].filter(k=>yes(k,o)).map(k=>YES[k][0]);l.append(el('b','',`${o.town} ${nameIn(FORMS,formOf(o))}${o.real?'':' (예시)'}`),el('span','',`월세 ${won(+o.rent)} · ${o.fee>0?'관리비 '+won(+o.fee):'관리비 없음'} · 보증금 ${won(o.dep)}`),el('small','',[`${o.area}㎡`,o.floor?`${o.floor}층`:'반지하',o.year&&`${o.year}년`,...n].filter(Boolean).join(' · ')));return l}));
   B.append(u);if(fake)B.append(el('p','dim',`${fake===R.L.length?'모두':`이 가운데 ${fake}개는`} 지어낸 예시 매물이라 실제 시세가 아니에요.`));
 }
@@ -121,18 +123,19 @@ function read(text){
   const towns=townsOf(where),kind=/오피스텔/.test(t)?'officetel':/아파트/.test(t)?'apt':/빌라|연립|다세대/.test(t)?'villa':/단독|다가구|주택/.test(t)?'house':'';
   const[lo,hi]=area?[area*.7,area*1.3]:f?.includes('3')&&!f.includes('2')?[60,Infinity]:f?.includes('2')?[40,60]:[0,40];
   const n=v=>v>=0&&v<Infinity?v:undefined,name=towns.length===1?towns[0]:where;
-  return{towns,name,gu:towns[0]?.split(' ')[0],kind,lo,hi,dep:n(r.dep),rent:n(r.fee)||undefined,size:!!area,forms:!!f,f};
+  const b=t.match(/((?:19|20)\d\d)\s*년?\s*(?:식|에\s*(?:지은|지어진|준공)|\s*(?:지은|준공|건물|신축))/),y=b?around(+b[1]):r.set.has('age')?[NOW-r.set.get('age'),NOW]:undefined;
+  return{y,towns,name,gu:towns[0]?.split(' ')[0],kind,lo,hi,dep:n(r.dep),rent:n(r.fee)||undefined,size:!!area,forms:!!f,f};
 }
 function asked1(B,c){
   if(!c.towns.length)return B.append(el('p','','이 동네는 최근 1년 월세 실거래가 자료에 없어요.'));
   if(c.kind==='apt')B.append(el('p','','아파트 월세는 실거래 자료에 없어서 견주지 못해요.'));
   else if(c.rent){
-    const R=alike(c);if(R){B.append(...verdict(R,c.rent,c.name,c));if(c.dep===undefined)B.append(el('p','dim','보증금도 적으면 보증금이 비슷한 계약끼리 견줘요.'))}
+    const R=alike(c);if(R){B.append(...verdict(R,c.rent,c.name,c));const more=[c.dep===undefined&&'보증금',!c.y&&'지은 해'].filter(Boolean);if(more.length)B.append(el('p','dim',`${more.join('과 ')}도 적으면 비슷한 계약끼리 견줘요.`))}
     else B.append(el('p','',`크기와 보증금이 비슷한 실거래가 ${LEAST}건이 안 되어 견주지 못했어요.`));
   }else{
-    const L=pull(c.towns).filter(x=>x[1]>=c.lo&&x[1]<=c.hi&&(c.dep===undefined||nearDep(c.dep)(x))),K=(c.kind?[c.kind]:['house','villa','officetel']).map(k=>[k,L.filter(x=>x[0]===k)]).filter(([,l])=>l.length>=LEAST),u=el('ul');
+    const L=pull(c.towns).filter(x=>x[1]>=c.lo&&x[1]<=c.hi&&(c.dep===undefined||nearDep(c.dep)(x))&&(!c.y||inYear(c.y,x[4]))),K=(c.kind?[c.kind]:['house','villa','officetel']).map(k=>[k,L.filter(x=>x[0]===k)]).filter(([,l])=>l.length>=LEAST),u=el('ul');
     if(!K.length)B.append(el('p','',`이 조건의 실거래가 ${LEAST}건이 안 되어 보여 드리지 못해요.`));
-    else B.append(el('p','',`${c.name} 월세예요. 가운데 값과, 계약의 절반이 드는 범위를 적었어요.`));
+    else B.append(el('p','',`${c.name}${c.y?`, ${yearWord(c.y)}에 지은 집`:''} 월세예요. 가운데 값과, 계약의 절반이 드는 범위를 적었어요.`));
     u.append(...K.map(([k,l])=>{const i=el('li');i.append(el('b','',NAME[k]),el('span','',`월세 ${man(mid(l,3))} (${span(l)})`),el('small','',`보증금 가운데 값 ${man(at(l.map(x=>x[2]).sort((a,b)=>a-b),.5))} · ${l.length}건`));return i}));if(K.length)B.append(u);
     if(K.length)B.append(el('p','dim',c.lo||c.hi<Infinity?`면적 ${c.hi===Infinity?Math.round(c.lo)+'㎡ 이상':(c.lo?Math.round(c.lo)+'~':'')+Math.round(c.hi)+'㎡'+(c.lo?'':' 이하')} 계약만 셌어요.`:''));
   }

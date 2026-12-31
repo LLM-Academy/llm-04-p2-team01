@@ -104,13 +104,14 @@ const felt=o=>[...feels].reduce((s,k)=>s+heard(o,k),0)+(tale?taleAt(o):0); // ta
 // 커뮤니티에 쓴 내 글에 어울리는 정도(0~1). 반영한 글이 없으면 0 (my-posts.js)
 const lift=o=>window.postFit?.(o)||0;
 // 잘 맞는 정도(0~100). 있으면 좋은 것 50, 통학 30, 매달 내는 돈 20으로 나누고, 모르는 항목은 빼고 셈. 내 글을 반영했으면 40을 더해 나눔
+// 지은 해 15는 새 건물일수록 높음(올해 지었으면 만점, 25년이면 0점).
 // 통학은 5분이면 만점, 60분이면 0점. 돈은 한도(없으면 80만원)보다 쌀수록 높음.
 function score(o){
   const P=[],t=tripTo(o),cost=o.rent+o.fee,cap=extra.get('total')||(most.fee<Infinity?most.fee+10:80),in01=v=>Math.max(0,Math.min(1,v));
   if(wants.size+feels.size)P.push([50,([...wants].filter(id=>yes(id,o)).length+[...feels].filter(k=>heard(o,k)>0).length)/(wants.size+feels.size)]);
   if(window.postsNow?.())P.push([40,lift(o)]);
   if(t)P.push([30,in01(1-(t[0]-5)/55)]);
-  P.push([20,in01((1-cost/cap)*2)]);
+  P.push([20,in01((1-cost/cap)*2)]);if(o.year)P.push([15,in01(1-oldBy(o)/25)]);
   return P.reduce((s,[w,v])=>s+w*v,0)/P.reduce((s,[w])=>s+w,0)*100;
 }
 // 매물 카드에 적을 까닭: 있으면 좋은 것 가운데 그 집에 있는 것만. 없는 것은 적지 않음
@@ -131,10 +132,11 @@ const kit=o=>yes('full',o)?LIVE.length:count(LIVE,o);
 // 가격이 먼저, 거리는 보조인 점수(낮을수록 좋음): 월세+관리비 1만원 = 1점, 통학 4분 = 1점. 그래서 10분 가까운 것은 2만 5천원 싼 것과 같음
 const blend=o=>cost(o)+(picked?(tripTo(o)?.[0]??999)/4:0);
 // 바로 살기에서는 커뮤니티에 쓴 내 글에 다 어울리면 LIFT점(만원)만큼 싼 것으로 봄. 값은 우리가 정함
-const LIFT=10,suit=o=>blend(o)-LIFT*lift(o);
+// 새 건물을 찾는 사람이 많아, 바로 살기에서는 두 해 오래된 것을 1만원 비싼 것으로 봄(20년까지, 많아야 10만원). 실거래에서도 5년 이내와 11~15년의 월세가 10~15만원 달라 그보다 적게 잡음(data/deals.js). 값은 우리가 정함
+const LIFT=10,oldBy=o=>o.year?Math.max(0,new Date().getFullYear()-o.year):15,worn=o=>Math.min(20,oldBy(o))/2,suit=o=>blend(o)+worn(o)-LIFT*lift(o);
 const AIMS=()=>[
-  ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep||lift(b)-lift(a),o=>tr`월세+관리비 ${won(cost(o))}`],
-  picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b)||lift(b)-lift(a),o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
+  ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep||lift(b)-lift(a)||b.year-a.year,o=>tr`월세+관리비 ${won(cost(o))}`],
+  picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b)||lift(b)-lift(a)||b.year-a.year,o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
     :['보증금 우선',(a,b)=>a.dep-b.dep||cost(a)-cost(b),o=>tr`보증금 ${won(o.dep)}`],
   order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
     :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||kit(b)-kit(a)||suit(a)-suit(b)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+(yes('full',o)?tr(YES.full[0]):tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`)]
@@ -150,8 +152,8 @@ function trio(L){
 // ---- 맞는 매물이 3개가 안 될 때: 모자라는 만큼 조건을 조금 바꾼 대안으로 채워 늘 3개를 보여 줌(README '대안 매물') ----
 // 지금 조건 하나하나. bad: 안 맞는지, off: 카드에 적을 다른 점, w: 못 맞췄을 때의 무게. 숫자 조건은 val(매물 값), cap(한도), raise(한도 바꾸기)도 있음
 const HARD=['foreign','report','two','women','pet','stay']; // 사정이 있어서 거는 조건이라 웬만하면 지킴
-// 한도를 이만큼까지만 넘김(보증금 300만원, 돈 절반이나 10만원, 통학 30분). 더 넘기면 권할 만한 대안이 아님
-const SLACK={dep:()=>300,money:c=>Math.max(10,c/2),time:()=>30,fee:()=>10},mild=(t,o)=>t.val(o)<=t.cap+SLACK[t.g](t.cap);
+// 한도를 이만큼까지만 넘김(보증금 300만원, 돈 절반이나 10만원, 통학 30분, 지은 해 10년). 더 넘기면 권할 만한 대안이 아님
+const SLACK={dep:()=>300,money:c=>Math.max(10,c/2),time:()=>30,fee:()=>10,age:()=>10},mild=(t,o)=>t.val(o)<=t.cap+SLACK[t.g](t.cap);
 function terms(){
   const L=[],num=(g,cap,val,off,raise,ask)=>L.push({g,cap,val,raise,ask,bad:o=>val(o)>cap,off:o=>off(val(o)-cap),w:o=>1+Math.floor((val(o)-cap)/Math.max(cap,10)*2)});
   const more=(n,set)=>[set,(d,v)=>tr`${lang==='ko'?n:tr(n).toLowerCase()} 한도를 ${won(d)} 올리면(${won(v)}까지)`],late=(set)=>[set,(d,v)=>tr`학교까지 ${d}분 더 걸려도 되면(${v}분까지)`];
@@ -164,9 +166,10 @@ function terms(){
     if(min<Infinity)num('time',min,o=>tripTo(o)?.[0]??999,d=>tr`학교까지 ${d}분 더 걸림`,...late(v=>{limit=Infinity;limits();extra.set('time',v)}));
     if(extra.has('walk'))num('time',extra.get('walk'),onFoot,d=>tr`학교까지 걸어서 ${d}분 더 걸림`,...late(v=>extra.set('walk',v)));
   }
+  if(extra.has('age'))num('age',extra.get('age'),oldBy,d=>tr`지은 지 ${d+extra.get('age')}년`,v=>extra.set('age',v),(d,v)=>tr`지은 지 ${v}년까지 넓히면`);
   if(forms.size)L.push({g:'form',bad:o=>!forms.has(formOf(o)),off:o=>tr`방 구조가 ${nameIn(FORMS,formOf(o))}`,w:()=>1});
   for(const[id,v]of extra){
-    if(['total','fee','time','walk'].includes(id))continue;
+    if(['total','fee','time','walk','age'].includes(id))continue;
     const bad=o=>!(YES[id]?yes(id,o):VAL[id][1](o,v));
     L.push({g:id,bad,w:()=>HARD.includes(id)?3:id==='move'?2:1,off:o=>id==='move'?`${tr('입주')} ${tr`${o.from}부터`}`:id==='stay'?tr`최소 계약 ${months(o.stay)}`:id==='place'?tr('다른 동네'):tr`${nameOfCond(id,v)} 조건에 안 맞음`});
   }
@@ -200,7 +203,7 @@ function instead(exact){
     if(a&&m.size===need)return done(m,tr('돈이나 통학 시간 가운데 하나를 바꾼 매물을 골랐어요.'));
   }
   // 3 다른 숫자 한도 하나, 4 꼭 지킬 것이 아닌 조건 하나만 빼면 되는 경우(많이 남는 것부터)
-  r=first([...money,...time,...nums('fee')]);if(r)return r;
+  r=first([...money,...time,...nums('fee'),...nums('age')]);if(r)return r;
   const drop=T.filter(t=>!t.val&&!HARD.includes(t.g)).map(t=>only(x=>x===t)).filter(P=>P.length>=need).sort((a,b)=>b.length-a.length)[0];
   if(drop)return done(take(drop,A),tr('조건 하나만 다른 매물을 골랐어요.'));
   // 5 그래도 없으면 다른 점이 가장 적은 집부터

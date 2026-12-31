@@ -60,7 +60,14 @@ function parse(text){
   eat(/고층|high floor|tang cao/,()=>{r.set.set('floorMin',5)});
   eat(/(\d+)\s*층(?!간)\s*(이하|까지|아래)?/,m=>{r.set.set(m[2]?'floorMax':'floorMin',+m[1])})||eat(/(\d+)(?:st|nd|rd|th) floor|(?:floor|tang) (\d+)/,m=>{r.set.set('floorMin',+(m[1]||m[2]))});
   eat(/(\d+(?:\.\d+)?)\s*(평|㎡|m2|m²|sqm|제곱\S*)\s*(이하|까지|or less|tro xuong)?/,m=>{r.set.set(m[3]?'areaMax':'areaMin',m[2]==='평'?Math.round(m[1]*3.3058):+m[1])});
-  eat(/신축|새\s*(?:건물|집)|new(?:ly built)? building|(?:nha )?moi xay/,()=>{r.set.set('age',5)})||eat(/(?:지은\s*지|건물|연식|built|xay)[^\d,.]{0,14}(\d+)\s*(?:년|years?|nam)/,m=>{r.set.set('age',+m[1])});
+  // 지은 해. 숫자를 말했으면 그 숫자, 신축이라고만 하면 5년, 오래된 집만 아니면 되면 10년
+  const old=v=>{r.set.set('age',Math.max(0,v))},yr=new Date().getFullYear();
+  // 연도는 올해까지만 봄. "2027년 3월 이후 입주"는 지은 해가 아님
+  const Y=`(${Array.from({length:yr-1969},(_,i)=>1970+i).join('|')})`,made='(?:지은|지어진|준공|완공|신축|건축)';
+  eat(new RegExp(`${Y}\\s*년?\\s*(?:이후|부터)(?:에|로)?\\s*${made}\\S*|${Y}\\s*년?\\s*이후(?!\\S*\\s*(?:입주|이사|들어|살|계약|가능))|(?:built|constructed) (?:after|since|in or after) ${Y}|xay (?:sau|tu)(?: nam)? ${Y}`),m=>old(yr-(m[1]||m[2]||m[3]||m[4])))
+    ||eat(/(?:신축|지은\s*지|건물|연식|준공|완공|built|xay)[^\d,.]{0,14}(\d+)\s*(?:년|years?|nam)(?!\s*계약)(?:\s*(?:이내|이하|안\S*|미만))?/,m=>old(+m[1]))||eat(/(\d+)\s*년\s*(?:이내|이하|미만|안)\S*\s*(?:신축|준공|완공|건물|지은|지어진)\S*/,m=>old(+m[1]))
+    ||eat(/(?:오래된|낡은|옛날)\s*(?:건물|집|방|곳)?\S*\s*(?:말고|빼고|제외\S*|싫\S*|아닌|아니\S*)|(?:건물|집)\S*\s*(?:오래되지|낡지)\s*않\S*|(?:오래되지|낡지)\s*않은\s*(?:건물|집|방|곳)?|not (?:an? )?old (?:building|house)|khong (?:qua )?cu\b/,()=>old(10))
+    ||eat(/신축\S*|새로\s*(?:지은|지어진)|(?:지은|지어진)\s*지\s*얼마\s*안\s*\S+|새\s*(?:건물|집)|new(?:ly built)? (?:building|house|home)|newly built|(?:nha )?moi xay/,()=>old(5));
   eat(/(\d+)\s*(?:개월|달|-?\s*months?|thang)/,m=>{r.set.set('stay',+m[1])})||eat(/(한|두|세|석)\s*달\s*(?:만(?!에)|동안|정도|짜리|간|계약|살)\S*|(?:only|just) (?:a|one) month|one[- ]month (?:lease|contract|stay|rental)|(?:chi|trong) mot thang/,m=>{r.set.set('stay',{두:2,세:3,석:3}[m[1]]||1)})||eat(/(\d+)\s*(?:년|year|nam)\s*(?:계약|lease|contract)/,m=>{r.set.set('stay',m[1]*12)})||eat(/한\s*학기|단기|semester|short[- ]term|hoc ky|ngan han/,()=>{r.set.set('stay',6)});
   const until=(m,d)=>{const n=new Date,y=n.getFullYear()+(m<n.getMonth()+1?1:0),z=x=>String(x).padStart(2,'0');r.set.set('move',`${y}-${z(m)}-${z(d||new Date(y,m,0).getDate())}`)};
   eat(/즉시(?:\s*입주)?|바로\s*(?:입주|들어)\S*|당장|(?:move in|available) (?:right )?now|immediately|right away|(?:vao )?o ngay/,()=>{r.set.set('move',today())})
