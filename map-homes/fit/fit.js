@@ -175,7 +175,8 @@ if (top === self) {
     up.target = '_parent';
     // 주소에 ?가 붙어 있어도 사이트를 새로 불러오지 않게 # 뒤만 바꿈
     up.onclick = (e) => { e.preventDefault(); parent.location.hash = 'me'; };
-    up.innerHTML = `<span>${icon('back')}</span><b data-t="profile">${t('profile')}</b>`;
+    for (const [lang, name] of [['ko', '내 계정'], ['vi', 'Tài khoản'], ['en', 'Account']]) if (TEXT[lang]) TEXT[lang].siteMe = name;
+    up.innerHTML = `<span>${icon('back')}</span><b data-t="siteMe">${t('siteMe')}</b>`;
     $('shelf').before(up);
     // 후기 표의 금액은 사이트의 매물 금액과 같이 K, M으로 씀(값은 만원)
     const km = (n) => (n >= 100 ? n / 100 + 'M' : n ? n * 10 + 'K' : 0) + ' won';
