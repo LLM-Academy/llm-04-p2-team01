@@ -172,7 +172,7 @@ window.valueHome=()=>{
   if(bad)B.append(...again());else if(mine?.length)B.append(el('b','','내 매물'),homesList(mine));
 };
 if(broker){
-  const[h,p]=$('#find .lead').children;h.textContent='내 방 월세, 시세와 견줘 보세요';p.textContent='동네와 월세를 적으면 최근 1년 실거래와 견줘 드립니다. 집 임대에 대해 물어봐도 됩니다.';
+  const[h,p]=$('#find .lead').children;h.textContent='내 방 월세, 시세와 견줘 보세요';p.hidden=false;p.textContent='동네와 월세를 적으면 최근 1년 실거래와 견줘 드립니다. 집 임대에 대해 물어봐도 됩니다.';
   want.setAttribute('aria-label','시세를 볼 동네와 월세');load();
   addEventListener('pageshow',e=>e.persisted&&load());
 }

@@ -1,7 +1,7 @@
 // 휴대폰 알림을 받는 코드. 사이트를 닫아 둬도 브라우저가 깨워 줌. 화면을 저장(캐시)하지는 않음
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-const NEW = { ko: '새 방이 올라왔습니다', en: 'New rooms are available', vi: 'Có phòng mới' }, mine = (self.navigator.language || 'ko').slice(0, 2);
+const NEW = { ko: '새 방이 올라왔습니다', en: 'New rooms are available', vi: 'Có phòng mới', zh: '有新房源' }, mine = (self.navigator.language || 'ko').slice(0, 2);
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data.json(); } catch {}
