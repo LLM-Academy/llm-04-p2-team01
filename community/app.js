@@ -535,7 +535,7 @@ function render() {
   $('posts').hidden = talking;
   $('talk').hidden = !talking;
   if (talking) drawTalk();
-  $('posts').innerHTML = shownNotices.map(inbox ? inboxHtml : noticeHtml).join('') || people || (theirs && !theirs.data ? '' : list.map(postHtml).join('')) || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : empty === 'talkLogin' ? `<button type="button" class="btn-dark retry" data-user-act="login">${t('login')}</button>` : empty === 'nickTitle' ? `<button type="button" class="btn-line retry" data-user-act="name">${t('nickTitleShort')}</button>` : ''}`;
+  $('posts').innerHTML = shownNotices.map(inbox ? inboxHtml : noticeHtml).join('') || people || (theirs && !theirs.data ? '' : list.map(postHtml).join('')) || `<p class="empty${empty === 'error' ? ' bad' : ''}">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : empty === 'talkLogin' ? `<button type="button" class="btn-dark retry" data-user-act="login">${t('login')}</button>` : empty === 'nickTitle' ? `<button type="button" class="btn-line retry" data-user-act="name">${t('nickTitleShort')}</button>` : ''}`;
 
   $('comments').hidden = !post;
   if (post) {
