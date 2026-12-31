@@ -86,3 +86,8 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 /* 탭 이름은 사이트(public/warm.css의 #title)가 보여 줌. '모두 읽음'은 탭 줄 아래 오른쪽으로(warm.js가 옮김) */
 body[data-view="notifications"] #viewTitle { display: none; }
 #readAll:not([hidden]) { position: static; display: block; margin: 12px 12px 0 auto; }
+/* 탭 줄: 준비 중인 + 단추는 빼고, 고른 탭의 밑줄은 탭 폭 전체(추천과 팔로잉이면 반반) */
+.tab-add { display: none; }
+.tab { position: relative; }
+.tab > span { position: static; }
+.tab[aria-pressed="true"] > span::after { inset: auto 0 0; height: 3px; border-radius: 0; }
