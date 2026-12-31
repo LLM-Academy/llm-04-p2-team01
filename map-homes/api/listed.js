@@ -8,6 +8,11 @@ module.exports = async (req, res) => {
     if (r.ok) { list = await r.json(); ok = Array.isArray(list); }
   } catch {}
   if (!ok) list = [];
+  // address.sql을 아직 실행하지 않았거나 되돌아갔어도 정확한 주소가 나가지 않게 한 번 더 가림(hide_addr와 같은 기준)
+  for (const o of list) if (!o.real.approx && (o.by === 'owner' || !o.kind || o.kind === 'house' || o.kind === 'officetel')) {
+    o.y = +(Math.round(o.y / 0.002) * 0.002).toFixed(4); o.x = +(Math.round(o.x / 0.0025) * 0.0025).toFixed(4);
+    o.real.addr = o.town; o.real.approx = true;
+  }
   for (const o of list) o.real.photos = o.real.photos.map((p) => `${URL}/storage/v1/object/public/photos/${p}`);
   res.setHeader('content-type', 'text/javascript; charset=utf-8');
   // 1분 동안은 Vercel이 적어 둔 것을 바로 줌. 그 뒤 10분까지는 옛것을 주면서 새로 읽음

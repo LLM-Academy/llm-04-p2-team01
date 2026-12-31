@@ -4,6 +4,7 @@
 -- 집주인 승인: Table Editor > agents에서 role이 owner인 줄을 보고, Storage > agent-docs에서 reg_doc에 적힌 등기 서류를 엽니다.
 --   서류의 소유자 이름과 주소가 boss, addr과 같은지 보고, tel로 전화해 본인인지 확인한 뒤 approved를 true로 바꿉니다.
 -- 집주인은 확인받은 주소(addr)의 방만 올릴 수 있습니다.
+-- 이 파일을 다시 실행했으면 address.sql도 다시 실행합니다(정확한 주소를 가리는 일이 풀립니다).
 begin;
 
 alter table public.consents drop constraint if exists consents_kind_check;

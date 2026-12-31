@@ -138,7 +138,7 @@ const seeAll=()=>chip(tr`맞는 매물 ${rents().length}개 모두 보기`,()=>l
 function answer(o,t,first){
   // '얼마'만 있으면 처음에 필요한 돈. '관리비 얼마'처럼 다른 줄이 있으면 그 줄만
   let R=ROWS.filter(r=>r[1].test(t));if(R.length>1&&!/처음|초기|총|전부|수수료|복비|upfront|total|agent fee|broker|tong|moi gioi/.test(t))R=R.filter(r=>r[0]!=='처음에 필요한 돈');
-  const L=[...R.map(r=>[tr(r[0]),r[2](o)]),...Object.keys(YES).filter(k=>YES[k][2].test(t)).map(k=>[tr(YES[k][0]),yes(k,o)?tr('네'):tr('아니요')])].filter(r=>r[1]);
+  const L=[...R.map(r=>[tr(r[0]),r[2](o)]),...Object.keys(YES).filter(k=>YES[k][2].test(t)).map(k=>[tr(YES[k][0]),yes(k,o)?tr('네'):tr(blankOf(k,o)?'확인 필요':'아니요')])].filter(r=>r[1]);
   const gone=NODATA.filter(m=>m[1].test(t)),pass=gone.some(m=>isPass(m[0]));gone.filter(m=>!isPass(m[0])).reverse().forEach(m=>L.unshift([tr(m[0]),tr('자료 없음')]));
   if(!L.length&&!pass)return false;
   const d=el('dl');L.forEach(([a,b])=>d.append(el('dt','',a),el('dd','',b)));

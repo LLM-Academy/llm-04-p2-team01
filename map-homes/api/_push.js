@@ -42,5 +42,8 @@ async function db(method, path, body, prefer = 'return=minimal') {
   return method === 'GET' || path.startsWith('rpc/') ? r.json() : null;
 }
 const table = (method, query = '', ...rest) => db(method, `push_alerts${query}`, ...rest);
+// 정해 둔 곳(Vercel의 crons, Supabase의 웹훅)에서 부른 것인지. 머리말에 Authorization: Bearer CRON_SECRET이 있어야 함
+const same = (a, b) => C.timingSafeEqual(...[a, b].map((s) => C.createHash('sha256').update(s).digest()));
+const pass = (req) => { const key = (process.env.CRON_SECRET || '').trim(); return !!key && same(req.headers.authorization || '', `Bearer ${key}`); };
 const ready = () => !!publicKey() && !!process.env.SUPABASE_SECRET_KEY?.trim();
-module.exports = { publicKey, okEndpoint, seal, vapid, send, db, table, ready };
+module.exports = { publicKey, okEndpoint, seal, vapid, send, db, table, ready, pass };

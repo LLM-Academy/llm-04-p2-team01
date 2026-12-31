@@ -502,7 +502,7 @@ function sheet(){
   const box=onMap()&&!small.matches?$('#stage'):$('aside');if(S.parentNode!==box)box.append(S);
   S.innerHTML=sheetHTML(o);S.scrollTop=0;window.favBox?.(S,o);
   S.lastChild.onclick=()=>show(null);
-  S.querySelector('.askhost').onclick=()=>askHost(o);
+  S.querySelector('.askhost').onclick=()=>askOpen(o);
   const R=S.querySelector('[data-post]');if(R)R.onclick=()=>openPost(R.dataset.post);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
@@ -537,7 +537,7 @@ function cheap(){
   document.body.toggleAttribute('data-bare',bare);
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.diff?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
-    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${window.hasReal&&!o.real?`<i class="fake">${tr('예시 매물')}</i> `:''}${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}${o.year?` · ${tr`${o.year}년 지음`}`:''}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
+    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${window.hasReal&&!o.real?`<i class="fake">${tr('예시 매물')}</i> `:''}${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}${o.year?` · ${tr`${o.year}년 지음`}`:''}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay&&o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
     b.onclick=()=>show(o);li.append(b);if(T.best&&!on)window.checkCard?.(li,o,T);window.favMark?.(li,o);return li}));
   if(!L.length&&!all.length&&on)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
@@ -729,7 +729,7 @@ window.showUnread=n=>{
 addEventListener('load',()=>setTimeout(()=>{try{if(!$('#town')&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))town(true)}catch{}},1500));
 // 저장한 글, 좋아요한 글, 내가 쓴 글, 팔로우 목록, 내 프로필(card): 프로필에서 여는 커뮤니티 화면
 const MYLISTS=['saved','liked','mine','follows','card'];
-// 찜한 매물, 매물 알림 설정: 프로필에서 여는 이 사이트의 화면(alert.js의 watchPage)
+// 찜한 매물, 알림 설정: 프로필에서 여는 이 사이트의 화면(alert.js의 watchPage)
 const MYROOMS=['homes','homealert'];
 const seeTown=()=>{const h=location.hash.slice(1),s=MYLISTS.includes(h);$('#town')?.contentWindow.showTown?.(s?'saved':h,s?h:'')};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)
@@ -774,9 +774,9 @@ function route(){
 function choose(u){picked=u;stale=true;cheap()}
 // 나라를 바꿔 화면 언어가 달라지면 새 언어로 다시 엶. 고른 대학과 조건은 그대로 둠
 function reopen(){keep(location.hash,asked,true);location.reload()}
-// 중개사 계정으로 들어오거나 나갔으면 그에 맞는 화면으로 다시 엶. 검색은 비움
+// 중개사 계정으로 들어오거나 나갔으면 그에 맞는 화면으로 다시 엶. 검색은 비움. 중개사나 집주인이 로그아웃하면 학생용 화면이 아니라 중개사 로그인 화면(agent.html)으로 감
 let turning=false;
-function sameRole(){if(isBroker()===broker)return true;if(!turning){turning=true;try{sessionStorage.removeItem('keep')}catch{}location.reload()}return false}
+function sameRole(){if(isBroker()===broker)return true;if(!turning){turning=true;try{sessionStorage.removeItem('keep')}catch{}broker&&!whoIs()?location.replace('agent.html'):location.reload()}return false}
 // 고른 것을 적어 둠. 언어를 바꾸거나 구글 로그인을 다녀와도 보던 화면(at)과 조건으로 돌아옴
 // again: 언어를 바꾸느라 우리가 다시 여는 것. 사람이 새로 고친 것과 구별함
 function keep(at=location.hash,seen=asked,again=false){

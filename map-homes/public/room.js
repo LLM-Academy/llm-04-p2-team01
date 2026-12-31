@@ -48,7 +48,7 @@ const YES={
   pet:['반려동물 가능','건물',/반려\s*동물|애완\s*동물|강아지|고양이|\bpets?\b|\bcats?\b|\bdogs?\b|thu cung/],
   loft:['복층','건물',/복층|\bloft\b|gac (?:lung|xep)/],
   kitchen:['분리형 주방','건물',/(?:분리형\s*|따로\s*(?:있는\s*)?)주방|주방\s*(?:분리|따로)|separate kitchen|bep rieng/],
-  sunny:['남향 (남동·남서 포함)','건물',/남향|햇빛|햇볕|채광|south[- ]?facing|sunny|sunlight|huong nam|nhieu nang/,o=>o.face[0]==='S'],
+  sunny:['남향 (남동·남서 포함)','건물',/남향|햇빛|햇볕|채광|south[- ]?facing|sunny|sunlight|huong nam|nhieu nang/,o=>o.face?.[0]==='S'],
   heat:['개별난방 (가스)','건물',/개별\s*난방|(?:individual|own) (?:gas )?heating|suoi (?:rieng|gas)/,o=>o.heat==='gas'],
   nobase:['반지하 아님','건물',/반\s*지하(?:\s*(?:아닌|아님|말고|빼고|제외))?|(?:not? (?:a )?)?(?:semi-?)?basement|(?:khong phai )?(?:ban ham|tang ham)/,o=>o.floor>0],
   conv:['편의점 걸어서 5분','가까운 편의시설',near5('편의점|convenience stores?|cua hang tien loi'),shopBy('편의점')],
@@ -61,6 +61,8 @@ const YES={
   library:['도서관 걸어서 5분','가까운 편의시설',near5('도서관|\\blibrar(?:y|ies)\\b|thu vien'),shopBy('도서관')],
   study:['스터디카페 걸어서 5분','가까운 편의시설',near5('스터디\\s*(?:카페|룸)|독서실|study (?:cafes?|rooms?)|(?:quan )?ca ?phe hoc(?: bai)?|phong tu hoc'),shopBy('스터디카페')]
 };
+// 올린 사람이 적지 않아 모르는 것. 챗봇이 '아니요'가 아니라 '확인 필요'로 답함
+const blankOf=(id,o)=>['foreign','report'].includes(id)?!!o.real&&!o.has.includes(id):id==='sunny'?!o.face:id==='heat'&&!o.heat;
 const yes=(id,o)=>(YES[id][3]||(id in {net:1,water:1,gas:1,elec:1}?bill(id):has(id)))(o);
 // 값이 있는 조건: [보여 줄 이름, 맞는지]
 const VAL={
@@ -72,12 +74,12 @@ const VAL={
   areaMax:[v=>tr`${v}㎡ 이하`,(o,v)=>o.area<=v],
   floorMin:[v=>tr`${v}층 이상`,(o,v)=>o.floor>=v],
   floorMax:[v=>tr`${v}층 이하`,(o,v)=>o.floor<=v],
-  age:[v=>tr`지은 지 ${v}년 이내`,(o,v)=>new Date().getFullYear()-o.year<=v],
-  stay:[v=>tr`${v}개월 계약 가능`,(o,v)=>o.stay<=v],
+  age:[v=>tr`지은 지 ${v}년 이내`,(o,v)=>!!o.year&&new Date().getFullYear()-o.year<=v],
+  stay:[v=>tr`${v}개월 계약 가능`,(o,v)=>!!o.stay&&o.stay<=v],
   move:[v=>v<=today()?tr('바로 입주 가능'):tr`${v}까지 입주 가능`,(o,v)=>o.from<=v],
   walk:[v=>tr`대학까지 걸어서 ${v}분 이내`,(o,v)=>!picked||onFoot(o)<=v],
   time:[v=>tr`통학 ${v}분 이내`,(o,v)=>!picked||(tripTo(o)?.[0]??999)<=v],
-  house:[v=>nameIn(KINDS,v),(o,v)=>kindOf(o)===v],
+  house:[v=>nameIn(KINDS,v),(o,v)=>!!o.kind&&kindOf(o)===v],
   safe:[()=>tr('보안이 좋은 집'),o=>SECURE.some(k=>yes(k,o))], // 공동현관 잠금이나 CCTV 가운데 하나만 있어도 맞음
   place:[v=>v,(o,v)=>[o.town,o.town.split(' ')[0],o.town.split(' ')[1],o.p[3]].includes(v)]
 };
@@ -138,7 +140,7 @@ const AIMS=()=>[
   ['가격 우선',(a,b)=>cost(a)-cost(b)||b.bills.length-a.bills.length||a.dep-b.dep||lift(b)-lift(a)||b.year-a.year,o=>tr`월세+관리비 ${won(cost(o))}`],
   picked?['거리 우선',(a,b)=>(tripTo(a)?.[0]??999)-(tripTo(b)?.[0]??999)||onFoot(a)-onFoot(b)||cost(a)-cost(b)||lift(b)-lift(a)||b.year-a.year,o=>{const t=tripTo(o);return t?t[3]?tr`학교까지 걸어서 약 ${t[0]}분`:tr`학교까지 약 ${t[0]}분`:''}]
     :['보증금 우선',(a,b)=>a.dep-b.dep||cost(a)-cost(b),o=>tr`보증금 ${won(o.dep)}`],
-  order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>tr`${o.year}년`]
+  order==='area'?['넓이 우선',ORDER.area[1],o=>`${o.area}㎡`]:order==='fresh'?['새 건물 우선',ORDER.fresh[1],o=>o.year?tr`${o.year}년`:`${tr('지은 해')} ${tr('확인 필요')}`]
     :['바로 살기 우선',(a,b)=>nowIn(b)-nowIn(a)||count([...wants],b)-count([...wants],a)||kit(b)-kit(a)||suit(a)-suit(b)||cost(a)-cost(b),o=>(nowIn(o)?tr('바로 입주 가능'):`${tr('입주')} ${tr`${o.from}부터`}`)+' · '+(yes('full',o)?tr(YES.full[0]):tr`가구·가전 ${LIVE.length}가지 중 ${count(LIVE,o)}가지 있음`)]
 ];
 // 내 글은 바로 살기에서만 고르는 데 씀. 가격과 거리는 이름 그대로 가장 싸고 가까운 집이어야 하므로. 내 글로만 찾으면(onlyPosts) 세 기준 모두 내 글에 어울리는 집 안에서 고름
@@ -166,12 +168,12 @@ function terms(){
     if(min<Infinity)num('time',min,o=>tripTo(o)?.[0]??999,d=>tr`학교까지 ${d}분 더 걸림`,...late(v=>{limit=Infinity;limits();extra.set('time',v)}));
     if(extra.has('walk'))num('time',extra.get('walk'),onFoot,d=>tr`학교까지 걸어서 ${d}분 더 걸림`,...late(v=>extra.set('walk',v)));
   }
-  if(extra.has('age'))num('age',extra.get('age'),oldBy,d=>tr`지은 지 ${d+extra.get('age')}년`,v=>extra.set('age',v),(d,v)=>tr`지은 지 ${v}년까지 넓히면`);
+  if(extra.has('age'))num('age',extra.get('age'),o=>o.year?oldBy(o):99,d=>d+extra.get('age')===99?`${tr('지은 해')} ${tr('확인 필요')}`:tr`지은 지 ${d+extra.get('age')}년`,v=>extra.set('age',v),(d,v)=>tr`지은 지 ${v}년까지 넓히면`);
   if(forms.size)L.push({g:'form',bad:o=>!forms.has(formOf(o)),off:o=>tr`방 구조가 ${nameIn(FORMS,formOf(o))}`,w:()=>1});
   for(const[id,v]of extra){
     if(['total','fee','time','walk','age'].includes(id))continue;
     const bad=o=>!(YES[id]?yes(id,o):VAL[id][1](o,v));
-    L.push({g:id,bad,w:()=>HARD.includes(id)?3:id==='move'?2:1,off:o=>id==='move'?`${tr('입주')} ${tr`${o.from}부터`}`:id==='stay'?tr`최소 계약 ${months(o.stay)}`:id==='place'?tr('다른 동네'):tr`${nameOfCond(id,v)} 조건에 안 맞음`});
+    L.push({g:id,bad,w:()=>HARD.includes(id)?3:id==='move'?2:1,off:o=>id==='move'?`${tr('입주')} ${tr`${o.from}부터`}`:id==='stay'?o.stay?tr`최소 계약 ${months(o.stay)}`:`${tr('최소 계약 기간')} ${tr('협의')}`:id==='place'?tr('다른 동네'):tr`${nameOfCond(id,v)} 조건에 안 맞음`});
   }
   return L;
 }
@@ -227,7 +229,7 @@ const BILL={water:'수도',elec:'전기',gas:'가스',net:'인터넷'};
 const safeText=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const KIND2={house:'단독·다가구주택',villa:'연립·다세대주택'}; // 실제 매물은 건축물대장의 종류에 맞춰 더 자세히 적음
 const ROWS=[
-  ['소재지',/소재지|주소|address|dia chi/,o=>o.real?safeText(o.real.addr)+(o.real.approx?` (${tr('지도 위치는 대략입니다')})`:''):''],
+  ['소재지',/소재지|주소|address|dia chi/,o=>o.real?safeText(o.real.addr)+(o.real.approx?` (${tr('지도 위치는 대략이고, 정확한 주소는 방을 보기로 약속할 때 알려 드립니다')})`:''):''],
   ['보증금',/보증금|deposit|tien coc|\bcoc\b/,o=>won(o.dep)],
   ['월세',/월세|\brent\b|tien thue|gia thue/,o=>won(o.rent)],
   ['관리비',/관리비|maintenance|management|phi quan ly/,o=>(o.fee?won(o.fee):tr('없음'))],
@@ -238,15 +240,17 @@ const ROWS=[
   ['처음에 필요한 돈',/처음|초기|총|전부|얼마|수수료|복비|upfront|total|how much|agent fee|broker|tong|bao nhieu|moi gioi/,o=>{const a=Math.ceil(agentFee(o));return tr`약 ${won(o.dep+o.rent+o.fee+a)}`+` (${a?tr`보증금+첫 달+중개수수료 최대 ${won(a)}`:tr('보증금+첫 달, 중개수수료 없음')})`}],
   ['면적',/면적|평수|몇\s*평|넓|크기|size|area|how big|dien tich/,o=>`${o.area}㎡`+(lang==='ko'?` (${(o.area/3.3058).toFixed(1)}평)`:'')],
   ['방 구조',/방\s*(?:몇|개수|구조)|구조|주방|욕실|화장실|bathroom|kitchen|layout|how many rooms|phong tam|\bbep\b|may phong/,o=>[tr`방 ${o.rooms}개`,tr(o.has.includes('kitchen')?'주방이 따로 있음':o.rooms>1?'주방이 거실이나 방과 이어짐':'주방이 방 안에 있음'),tr`욕실 ${o.bath||1}개`].join(', ')],
-  ['건물',/오피스텔|빌라|아파트|건물|집\s*종류|building|officetel|toa nha|loai nha/,o=>o.real&&KIND2[o.kind]?tr(KIND2[o.kind]):nameIn(KINDS,kindOf(o))],
+  ['건물',/오피스텔|빌라|아파트|건물|집\s*종류|building|officetel|toa nha|loai nha/,o=>!o.kind?tr('확인 필요'):o.real&&KIND2[o.kind]?tr(KIND2[o.kind]):nameIn(KINDS,kindOf(o))],
   ['층',/몇\s*층|층수|\bfloor\b|tang may/,floorOf],
   ['지은 해',/언제\s*지|연식|몇\s*년|how old|built|xay nam/,o=>o.real?'':tr`${o.year}년`],
-  ['사용승인일',/사용\s*승인/,o=>o.real?.built],
-  ['총 주차대수',/주차\s*대수/,o=>o.real?tr`${o.real.cars}대`:''],
-  ['방향',/방향|무슨\s*향|facing|direction|huong/,o=>tr(FACE[o.face])+(o.real?` (${tr(o.real.faceBy==='living'?'거실 기준':'안방 기준')})`:'')],
-  ['난방',/난방|heating|suoi/,o=>tr(HEAT[o.heat])],
+  ['사용승인일',/사용\s*승인/,o=>o.real?o.real.built||tr('확인 필요'):''],
+  ['총 주차대수',/주차\s*대수/,o=>o.real?o.real.cars===null?tr('확인 필요'):tr`${o.real.cars}대`:''],
+  ['방향',/방향|무슨\s*향|facing|direction|huong/,o=>!o.face?tr('확인 필요'):tr(FACE[o.face])+(o.real?.faceBy?` (${tr(o.real.faceBy==='living'?'거실 기준':'안방 기준')})`:'')],
+  ['난방',/난방|heating|suoi/,o=>tr(HEAT[o.heat]||'확인 필요')],
   ['입주',/입주|언제\s*들어|move[- ]?in|available|vao o/,o=>o.from<=today()?tr('바로 입주 가능'):tr`${o.from}부터`],
-  ['최소 계약 기간',/계약\s*기간|최소|몇\s*개월|단기|contract|lease|how long|hop dong/,o=>months(o.stay)],
+  ['최소 계약 기간',/계약\s*기간|최소|몇\s*개월|단기|contract|lease|how long|hop dong/,o=>o.stay?months(o.stay):tr('협의')],
+  // 올린 사람이 확인하지 않은 것만. 확인한 것은 아래 '계약 조건'에 나오고, 챗봇은 YES로 답함
+  ...['foreign','report'].map(k=>[YES[k][0],/(?!)/,o=>blankOf(k,o)?tr('확인 필요'):'']),
   ['거래 방식',/중개|직거래|집주인|agent|owner|chu nha/,o=>tr(o.by==='owner'?'집주인과 직접 계약':'공인중개사를 통해 계약')],
   ['대학까지',/대학|학교|통학|거리|멀|가까|campus|university|school|commute|how far|truong|bao xa/,o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`:picked?'':tr('대학교를 고르면 나옵니다')}],
   ['걸어서 5분 안 편의시설',/가게|편의\s*시설|주변|공원|헬스|도서관|스터디\s*카페|shops?|stores?|nearby|\bparks?\b|\bgyms?\b|librar|cua hang|xung quanh|cong vien|thu vien/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행'],...PLAY.map(k=>[k])].map(([k])=>[tr(k),nearby(o,k)]).filter(q=>q[1]).map(([k,n])=>tr`${k} ${n}곳`).join(', '):''],
@@ -268,7 +272,7 @@ const tags=(n,L,o)=>(L=L.filter(k=>yes(k,o))).length?`<h3>${tr(n)}</h3><p class=
 const reviewHTML=o=>{const r=window.REVIEW?.[o.id];if(!r)return'';const e=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),[t,good,bad]=(r[lang]||r.ko).map(e);
   return `<section class="lived"><h3>${tr('이 집에 살았던 사람의 후기')} <span class="fake">${tr('예시')}</span></h3><p class="told">${t}</p><dl><dt>${tr('좋은 점')}</dt><dd>${good}</dd><dt>${tr('아쉬운 점')}</dt><dd>${bad}</dd></dl><p>${e(r.name)} · ${tr`${r.year}년 거주`}</p><button type="button" data-post="${r.post}">${tr('커뮤니티에서 후기 보기')} ›</button></section>`};
 // 실제 매물: 사진, 거래 책임 안내, 공인중개사가 올렸으면 중개사무소 정보. 집주인의 이름과 전화번호는 서버가 주지 않음
-const picsHTML=o=>`<div class="pics" tabindex="0" role="group" aria-label="${tr('방 사진')}">${o.real.photos.map((p,i)=>`<img src="${safeText(p)}" alt="${tr`방 사진 ${i+1}`}" ${i?'loading="lazy"':''}>`).join('')}</div>`;
+const picsHTML=o=>!o.real.photos.length?`<p class="fakes">${tr('올린 사진이 없습니다.')}</p>`:`<div class="pics" tabindex="0" role="group" aria-label="${tr('방 사진')}">${o.real.photos.map((p,i)=>`<img src="${safeText(p)}" alt="${tr`방 사진 ${i+1}`}" ${i?'loading="lazy"':''}>`).join('')}</div>`;
 const officeHTML=({real:r})=>`<section class="office"><h3>${safeText(r.office)}</h3><p>${tr`대표 공인중개사 ${safeText(r.boss)}`}</p><p>${tr`등록번호 ${safeText(r.reg)}`}</p><p>${safeText(r.at)}</p><a class="cta" href="tel:${safeText(r.tel)}">${tr`전화하기 ${safeText(r.tel)}`}</a></section>`;
 const sheetHTML=o=>`${o.real?'':`<span class="fake">${tr('예시 매물')}</span>`}<h2>${titleOf(o)}</h2><strong>${tr`월세 ${won(o.rent)}`}</strong>${o.real?picsHTML(o)+(o.real.illegal?`<p class="fakes">${tr('건축물대장에 위반건축물로 적힌 건물입니다.')}</p>`:'')+(o.by==='agent'?officeHTML(o):''):plan(o)}<div><button type="button" class="cta askhost">${tr(hostText(o))}</button></div>${reviewHTML(o)}
 <dl>${ROWS.filter(r=>r[0]!=='월세').map(([n,,f])=>[n,f(o)]).filter(r=>r[1]).map(([n,v])=>`<dt>${tr(n)}</dt><dd>${v}</dd>`).join('')}</dl>

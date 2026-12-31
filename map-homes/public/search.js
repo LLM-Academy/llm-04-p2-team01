@@ -329,7 +329,7 @@ const GRADE={
   time:[o=>tripTo(o)?.[0]??999,5,(o,v)=>v-tripTo(o)[0]>=5&&tr`학교까지 걸리는 시간이 한도보다 ${v-tripTo(o)[0]}분 짧습니다.`],
   walk:[o=>onFoot(o),5,(o,v)=>v-onFoot(o)>=5&&tr`학교까지 걸어서 가는 시간이 한도보다 ${v-onFoot(o)}분 짧습니다.`],
   areaMin:[o=>-o.area,3,o=>tr`${o.area}㎡라 더 넓습니다.`],floorMin:[o=>-o.floor,2,o=>tr`${o.floor}층이라 더 높습니다.`],age:[o=>-o.year,3,o=>tr`${o.year}년에 지어서 더 새 건물입니다.`],
-  stay:[o=>o.stay,2,(o,v)=>o.stay<v&&tr`${o.stay}개월만 계약할 수도 있습니다.`],move:[o=>nowIn(o)?0:1,1,(o,v)=>v>today()&&nowIn(o)&&tr('기다리지 않고 바로 입주할 수 있습니다.')]
+  stay:[o=>o.stay||99,2,(o,v)=>o.stay&&o.stay<v&&tr`${o.stay}개월만 계약할 수도 있습니다.`],move:[o=>nowIn(o)?0:1,1,(o,v)=>v>today()&&nowIn(o)&&tr('기다리지 않고 바로 입주할 수 있습니다.')]
 };
 // 견줄 조건 모두: 결과에서 더한 조건, 검색 조건, 있으면 좋은 것
 function asked3(){
@@ -493,9 +493,9 @@ async function account(){
     turning=true; // 로그아웃되는 순간 화면이 먼저 새로고침되지 않게(index.html의 sameRole)
     try{await w.leave()}catch(e){console.error(e);turning=false;b.disabled=false;msg.textContent=tr('탈퇴를 끝내지 못했습니다. 회원탈퇴를 다시 눌러 주세요.');return}
     await Promise.race([window.forgetHomes?.(),new Promise(r=>setTimeout(r,8000))]);
-    // 이 브라우저에 적어 둔 것도 언어만 두고 지운 뒤 첫 화면으로
+    // 이 브라우저에 적어 둔 것도 언어만 두고 지운 뒤 첫 화면으로(중개사와 집주인은 중개사 로그인 화면으로)
     try{const l=localStorage['gj-lang'];localStorage.clear();sessionStorage.clear();if(l)localStorage['gj-lang']=l}catch{}
-    location.replace('./');
+    location.replace(broker?'agent.html':'./');
   };L.push(b)}
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg);$('#privacy').textContent=a.note;
@@ -517,7 +517,7 @@ function mePage(){
   const rooms=list('homes','찜한 매물');rooms.lastChild.textContent=(window.favCount?.()||'')+' ›';
   box.append(acc,
     // 공인중개사와 집주인은 방을 찾지 않으므로 찜과 알림 대신 매물 관리
-    broker?sec('매물','',deal('agent.html','내가 올린 매물 수정'),deal('agent.html#new','매물 등록')):sec(tr('매물'),'',rooms,list('homealert','매물 알림 설정')),
+    broker?sec('매물','',deal('agent.html','내가 올린 매물 수정'),deal('agent.html#new','매물 등록'),...window.TRY?[]:[list('homealert','알림 설정')]):sec(tr('매물'),'',rooms,list('homealert','알림 설정')),
     ...window.TRY?[]:[sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','내 활동'),list('follows','팔로잉·팔로워'))],
     ...(broker?[]:[sec(tr('내 정보'),'',uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),'',langOne('lang',setLang))]),

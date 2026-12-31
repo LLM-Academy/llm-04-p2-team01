@@ -8,11 +8,10 @@ body[data-page=start] #logo::before{width:140px;height:40px}
 #welcome.login .in::before{margin-bottom:28px}
 #who i svg{display:none}
 body[data-chat] #who i{background:#fff url(mark.svg) 50%/auto 25px no-repeat}
-/* 홈은 제목과 검색 칸까지만. 최근 검색은 숨김 */
+/* 홈은 제목과 검색 칸, 최근 검색 */
 #find .lead h2{margin-bottom:16px}
 /* 24px 800은 일반 모니터에서 "활"의 획이 뭉쳐서 조금 키우고 한 단계 얇게 */
 body[data-page=start] #find .lead h2{font-size:28px;font-weight:700}
-body[data-page=start] #find #recent{display:none}
 /* 홈 내용은 화면 세로 가운데. 눈에 맞게 살짝 위로 올리고, 화면이 낮으면 위에서부터 보임 */
 body[data-page=start] #find{position:relative;display:flex;flex-direction:column;justify-content:safe center;padding-block:64px max(24px,8vh)}
 body[data-page=start] #find>*{flex:none}

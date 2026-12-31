@@ -1,5 +1,5 @@
 -- 찜한 매물과 매물 알림, 휴대폰 알림. social.sql 다음에 SQL Editor에서 실행합니다. 여러 번 실행해도 저장된 것은 그대로 남습니다.
--- push_alerts: 알림을 켠 휴대폰과 지켜보는 조건. 이름, 메일, 계정은 적지 않습니다. 화면에서는 읽고 쓸 수 없고 서버(map-homes/api)만 비밀키로 씁니다.
+-- push_alerts: 알림을 켠 휴대폰과 지켜보는 조건. 이름, 메일은 적지 않고, 계정은 메시지 알림을 켰을 때만 적습니다(message-push.sql). 화면에서는 읽고 쓸 수 없고 서버(map-homes/api)만 비밀키로 씁니다.
 create table if not exists public.push_alerts (
   endpoint text primary key check (endpoint like 'https://%' and length(endpoint) <= 1000),
   p256dh text not null check (length(p256dh) = 87),
