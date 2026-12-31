@@ -333,7 +333,7 @@ aside{border:0}
 <form id="seek"><textarea id="want" rows="1" autocomplete="off" maxlength="300" enterkeyhint="search" aria-label="찾는 방"></textarea><div id="ghost" aria-hidden="true"></div><button aria-label="찾기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><svg class="ln put" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 18 7 7M7 15V7h8"/></svg></button></form>
 <div id="mine"></div><div class="lead" id="bypost"></div><div class="lead" id="eg"></div><div class="lead" id="recent"></div>
 </section>
-<section class="page" id="me" aria-label="프로필" hidden></section>
+<section class="page" id="me" aria-label="내 계정" hidden></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
 <div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
 <div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div><small>원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있어요. 여러 개 고를 수 있어요.</small></div>
@@ -708,18 +708,13 @@ const PAGES=[
   ['map',tr('지도'),'<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/>'],
   ['community',tr('커뮤니티'),'<path d="M4 5h16v11.5H10L5.5 20v-3.5H4z"/>'],
   ['alerts',tr('알림'),'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/>'],
-  ['me',tr('프로필'),'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>']
+  ['me',tr('내 계정'),'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>']
 ];
 $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}"><span class="main">${i}</span><span>${name}</span></a>`}).join('');
 // 커뮤니티나 알림에서 메뉴를 다시 누르면 그 첫 화면으로
 [2,3].forEach(i=>$('#dock').children[i].onclick=()=>{if(document.body.dataset.page===PAGES[i][0])$('#town').contentWindow.showTown?.(PAGES[i][0],'',true)});
-// 로그인하지 않았으면(닉네임만 정한 사람 포함) 프로필 자리에 '로그인'이라고 적음. 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
+// 로그인했는지 봄. 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
 const signedIn=()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return !!u&&!u.is_anonymous}catch{return false}};
-function door(){
-  PAGES[4][1]=tr(signedIn()?'프로필':'로그인');$('#dock').children[4].lastChild.textContent=PAGES[4][1];
-  if(document.body.dataset.page==='me')$('#title').textContent=PAGES[4][1];
-}
-addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))door()});
 // 메뉴의 '알림'에 안 읽은 알림 수를 적음. 커뮤니티 화면(fit.js)이 알려 줌
 window.showUnread=n=>{
   const a=$('#dock').children[3];let c=a.querySelector('.unread');
@@ -746,7 +741,7 @@ let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것
 // 지금 화면에 맞는 메뉴와 제목을 표시
 function dock(){
   const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
-  $('#title').textContent=p[1];door();if($('#town'))$('#town').title=p[1];
+  $('#title').textContent=p[1];if($('#town'))$('#town').title=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   // 다른 화면에서 검색을 누르면 보던 결과로, 결과에서 누르면 새 검색으로
   $('#dock').firstChild.href=(window.sought||window.asking?.())&&(P!=='start'&&!done)?'#list':'#';$('#back').hidden=!done;
