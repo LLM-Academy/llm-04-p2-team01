@@ -35,8 +35,8 @@ const uses=(R,name,c)=>`${R.where?R.where+' 전체':name} · ${R.any||!c.kind?'�
 // 내 계정으로 올린 거래 중인 매물(fit/fit.js의 myListings). 다른 사람의 매물은 데이터베이스가 주지 않음
 let mine=null,bad=false,ask=0;
 async function load(){
-  const id=++ask,by=myId();if(!broker||!by)return;
-  try{const w=await inAuth();for(let i=0;i<150&&!w.knows(by);i++)await new Promise(r=>setTimeout(r,100)); // 로그인은 됐어도 계정 확인이 늦을 수 있음
+  const id=++ask,by=myId();if(!broker||!by&&!window.TRY)return;
+  try{const w=window.TRY||await inAuth();for(let i=0;i<150&&!w.knows(by);i++)await new Promise(r=>setTimeout(r,100)); // 로그인은 됐어도 계정 확인이 늦을 수 있음
     const L=await w.myListings(by);if(id!==ask||by!==myId())return;mine=L.map(o=>({...o,year:o.built?+String(o.built).slice(0,4):0}));bad=false;await deals()}
   catch(e){if(id!==ask)return;console.error(e);bad=true}
   window.valueHome();if(window.asking?.()&&ans.kind==='value')refresh();

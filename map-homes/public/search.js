@@ -468,7 +468,7 @@ function authRow(msg){
 }
 let accountJob=0,accountSaid='';
 async function account(){
-  const id=++accountJob,B=$('#account');if(!B)return;
+  const id=++accountJob,B=$('#account');if(!B)return;if(window.TRY)return TRY.account(B);
   if(!B.children.length)B.append(el('p','dim',tr('로그인 상태를 확인하는 중이에요…')));
   const w=await inTown().catch(()=>{}),a=await w?.account?.().catch(()=>{});
   if(id!==accountJob||!B.isConnected||B.contains(document.activeElement)&&document.activeElement.matches('input'))return;
@@ -513,7 +513,7 @@ function mePage(){
   box.append(acc,
     // 공인중개사와 집주인은 방을 찾지 않으므로 찜과 알림 대신 매물 관리
     broker?sec('매물','',deal('agent.html','내가 올린 매물 수정'),deal('agent.html#new','매물 등록')):sec(tr('매물'),'',rooms,list('homealert','매물 알림 설정')),
-    sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워')),
+    ...window.TRY?[]:[sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워'))],
     ...(broker?[]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne())]),
     el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.':tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')),

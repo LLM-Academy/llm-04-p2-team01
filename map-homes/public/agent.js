@@ -425,7 +425,7 @@ async function load(){
   if(!await keepAgree(db,user))return logout();
   agent=(await ask(db.from('agents').select().eq('id',me)))[0]||null;
   // 이 브라우저에서 매물을 올리는 계정(중개사, 집주인)임을 적어 둠. 사이트가 한국어로 열리고 대학교를 묻지 않음(index.html의 broker). 권한은 데이터베이스가 따로 봄
-  try{if(agent){localStorage['gj-agent']=me;localStorage['gj-start']='done'}else localStorage.removeItem('gj-agent')}catch{}
+  try{if(window.TRY);else if(agent){localStorage['gj-agent']=me;localStorage['gj-start']='done'}else localStorage.removeItem('gj-agent')}catch{}
   topTo();
   return agent?goNew&&agent.approved&&!opened++?form():home():join();
 }
