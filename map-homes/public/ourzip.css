@@ -43,14 +43,8 @@ body[data-pane=map]:not([data-bare]) #map{height:max(100%,calc((100dvh - 57px - 
 .line>select{box-sizing:border-box;width:100%;height:auto;min-height:56px;padding:0 44px 0 140px;border-radius:inherit;appearance:none;font-size:15px;line-height:22px;text-overflow:ellipsis}
 .line>select option{text-align:left;text-align-last:left}
 .line+.line>select{min-height:55px}
-button.line>span{font-size:14px}
-/* 나라 고르는 창: 두 줄이 창 폭을 넘지 않게 */
-#start div{grid-template-columns:repeat(2,minmax(0,1fr))}
-#start button{gap:8px;padding:11px 10px}
-#start b{font-size:15px}
 /* 고른 칸은 이름표를 빼고 값만 왼쪽부터 보여 줌. 이름표는 화면 낭독기에만 남김 */
 .line.set>b{position:absolute;clip-path:inset(50%)}
-.line.set>span{text-align:left;text-align-last:left;font-size:15px;font-weight:700}
 .line>select:hover{background:var(--up)}
 .line>select:focus-visible,button.line:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
 .line:is(:has(>select),button)>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -68,7 +62,8 @@ html .line.set>select{justify-content:flex-start;padding-left:16px;font-size:15p
 .line>select::picker(select){box-sizing:border-box;width:calc(anchor-size(width) + 2px);max-height:min(336px,50dvh);margin:4px -1px;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 4px 18px #0f141922;overflow:auto}
 .line>select option{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 16px;font-size:15px;line-height:22px;white-space:normal;cursor:pointer}
 .line>select option::checkmark{order:1;margin-left:auto}
-.line>select option:is(:hover,:focus-visible){outline:0;background:var(--up)}
+.line>select option:enabled:is(:hover,:focus-visible){outline:0;background:var(--up)}
+.line>select option:disabled{color:var(--dim);cursor:not-allowed}
 .line>select option{font-weight:500}
 .line>select option:checked{font-weight:700}
 }
