@@ -128,7 +128,7 @@ window.TEXT={
  "{0} {1}곳": "{0} ({1})",
  "{0}: 불러오지 못했습니다": "Failed to load: {0}",
  "← {0} 주변": "← Near {0}",
- "광주 유학생 동네 추천": "Neighborhood Guide for International Students in Gwangju",
+ "아워집(OurZip)": "OurZip",
  "30분 이내": "Within 30 min",
  "45분 이내": "Within 45 min",
  "상관없음": "Any",
@@ -972,7 +972,5 @@ window.TEXT={
  "지금은 AI가 파일을 읽을 수 없습니다. 잠시 뒤 다시 해 주세요.": "AI cannot read the file right now. Please try again in a moment.",
  "AI가 파일을 읽은 결과입니다. 틀릴 수 있습니다.": "AI read this from your file. It can be wrong.",
  "파일에서 읽지 못했습니다. 직접 확인해 주세요.": "Could not read this from the file. Please check it yourself.",
- "내용이 길어 일부가 빠졌습니다. 한국어 원문을 꼭 확인하세요.": "The contract is long and some parts are missing here. Be sure to check the original Korean.",
- "협의": "To be agreed",
- "올린 사진이 없습니다.": "No photos uploaded."
+ "내용이 길어 일부가 빠졌습니다. 한국어 원문을 꼭 확인하세요.": "The contract is long and some parts are missing here. Be sure to check the original Korean."
 };

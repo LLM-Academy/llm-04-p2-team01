@@ -128,7 +128,7 @@ window.TEXT={
  "{0} {1}곳": "{0}: {1} địa điểm",
  "{0}: 불러오지 못했습니다": "{0}: Không thể tải",
  "← {0} 주변": "← Xung quanh {0}",
- "광주 유학생 동네 추천": "Gợi ý khu vực cho du học sinh ở Gwangju",
+ "아워집(OurZip)": "OurZip",
  "30분 이내": "Trong vòng 30 phút",
  "45분 이내": "Trong vòng 45 phút",
  "상관없음": "Tất cả",
@@ -972,7 +972,5 @@ window.TEXT={
  "지금은 AI가 파일을 읽을 수 없습니다. 잠시 뒤 다시 해 주세요.": "Hiện AI không đọc được tệp. Vui lòng thử lại sau ít phút.",
  "AI가 파일을 읽은 결과입니다. 틀릴 수 있습니다.": "AI đọc kết quả này từ tệp của bạn. Có thể có sai sót.",
  "파일에서 읽지 못했습니다. 직접 확인해 주세요.": "Không đọc được phần này từ tệp. Vui lòng tự kiểm tra.",
- "내용이 길어 일부가 빠졌습니다. 한국어 원문을 꼭 확인하세요.": "Nội dung dài nên thiếu một số phần. Vui lòng nhớ kiểm tra bản gốc tiếng Hàn.",
- "협의": "Thỏa thuận",
- "올린 사진이 없습니다.": "Chưa có ảnh."
+ "내용이 길어 일부가 빠졌습니다. 한국어 원문을 꼭 확인하세요.": "Nội dung dài nên thiếu một số phần. Vui lòng nhớ kiểm tra bản gốc tiếng Hàn."
 };
