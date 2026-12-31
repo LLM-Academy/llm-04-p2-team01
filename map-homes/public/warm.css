@@ -1,4 +1,3 @@
-@import 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css'; /* 한글 폰트 프리텐다드. 영어와 베트남어는 Be Vietnam Pro */
 /* 커뮤니티(fit/warm.css)와 같은 크림 바탕, 흰 카드, 벽돌색을 홈, 지도, 프로필, 처음 시작에. 이 파일을 빼면 원래 모양 */
 :root{--bg:#faf6f3;--up:#f3eae4;--line:#efe6e0;--dim:#6b5f58;--blue:#c4512d;--link:#b4451f;--tint:#fdeee6}
 #dock a[aria-current] .main,#dock .unread{background:var(--link)}

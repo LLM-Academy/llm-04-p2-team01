@@ -17,7 +17,7 @@ fs.cpSync(from, to, { recursive: true });
 for (const f of ['fit.js', 'samples.js', 'fit.css', 'warm.css', 'warm.js']) fs.copyFileSync(`${__dirname}/fit/${f}`, `${to}/${f}`);
 const page = fs.readFileSync(to + '/index.html', 'utf8'), css = '<link rel="stylesheet" href="style.css">';
 if (page.split(css).length !== 2) { console.error('community/index.html 모양이 바뀌어 멈춥니다. fit/을 넣을 자리를 확인하세요.'); process.exit(1); }
-const font = fs.readFileSync(__dirname + '/public/index.html', 'utf8').match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)[0];
+const font = fs.readFileSync(__dirname + '/public/index.html', 'utf8').match(/<link rel="stylesheet" href="https:\/\/[^>]+>/g).join('\n  ');
 // 화면은 app.html, 주소 /community/는 사이트 안 화면으로 넘겨 주기만 함(로그인에서 돌아온 값을 여기서 써 버리지 않게)
 fs.writeFileSync(to + '/index.html', '<!doctype html><meta charset="utf-8"><title>커뮤니티</title><script src="fit.js"></script>\n');
 fs.writeFileSync(to + '/app.html', page.replace(css, `<script src="fit.js"></script>\n  <script src="samples.js"></script>\n  <script src="warm.js"></script>\n  ${font}\n  ${css}\n  <link rel="stylesheet" href="fit.css">\n  <link rel="stylesheet" href="warm.css">`));
