@@ -774,7 +774,7 @@ window.TEXT={
  "안방 기준": "tính theo phòng chính",
  "관리비 내역": "Chi tiết phí quản lý",
  "소재지": "Địa chỉ",
- "지도 위치는 대략입니다": "vị trí trên bản đồ là gần đúng",
+ "지도 위치는 대략이고, 정확한 주소는 방을 보기로 약속할 때 알려 드립니다": "bản đồ chỉ hiện vị trí gần đúng; bạn sẽ được cho biết địa chỉ chính xác khi hẹn xem phòng",
  "방 사진": "Ảnh phòng",
  "방 사진 {0}": "Ảnh phòng {0}",
  "대표 공인중개사 {0}": "Môi giới có giấy phép: {0}",
