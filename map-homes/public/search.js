@@ -414,11 +414,11 @@ function checkCard(li,o,T){
   d.append(p);li.append(d);
 }
 // ---- 첫 화면: 로그인 알림, 최근 검색. 내 정보를 묻는 칸은 내 정보 화면에만 있음 ----
-const pickOne=(id,label,L,now,go)=>{const w=el('label','line'),s=el('select');w.append(el('b','',label),s);s.id=id;L.forEach(([v,n])=>{const o=el('option','',n);o.value=v;s.append(o)});s.value=now??'';s.onchange=()=>go(s.value);return w};
+const pickOne=(id,label,L,now,go)=>{const w=el('label','line'),s=el('select');w.append(el('b','',label),s);s.id=id;L.forEach(([v,n])=>{const o=el('option','',n);o.value=v;s.append(o)});s.value=now??'';const done=()=>w.classList.toggle('set',!!s.value);done();s.onchange=()=>{done();go(s.value)};return w}; // set: 고른 칸. 이름표 없이 고른 값만 보임
 const uniOne=id=>pickOne(id,tr('대학교'),[['',tr('고르기')],...U.map(u=>[u.name,full(u)])],my.uni||'',v=>setMine('uni',v||undefined));
 const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않을래요']];
 const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(([v,n])=>[v,tr(n)])],my.gender,v=>setMine('gender',v||undefined));
-function natOne(){const b=el('button','line'),v=el('span',nation?'set':'',nation?nation.own:tr('고르기'));b.type='button';b.append(el('b','','나라 · Country'),v);if(nation?.lang)v.lang=nation.lang;b.setAttribute('aria-haspopup','dialog');b.onclick=()=>$('#start').showModal();return b}
+function natOne(){const b=el('button',nation?'line set':'line'),v=el('span',nation?'set':'',nation?nation.own:tr('고르기'));b.type='button';b.append(el('b','','나라 · Country'),v);if(nation?.lang)v.lang=nation.lang;b.setAttribute('aria-haspopup','dialog');b.onclick=()=>$('#start').showModal();return b}
 function myBox(){guestBox();window.postBox?.();hintBox();if(!$('#me').hidden)mePage()}
 // 로그인하지 않았으면(닉네임만 정한 사람 포함) AI 검색은 로그인해야 한다고 알림
 function guestBox(){

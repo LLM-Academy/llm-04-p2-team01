@@ -89,7 +89,7 @@ let skip=false; // 안내를 이미 봤거나 홈이 아니면 보여 주지 않
 function uni(){
   const f=el('form','in info'),L=el('div','lines'),foot=el('div','foot'),next=el('button','cta',tr('다음')),now={uni:my.uni||'',gender:my.gender||'',nation:nation?.id||''},after=()=>go(skip?'done':'guide');
   const one=(k,label,O)=>{const w=pickOne('w'+k,label,[['',tr('고르기')],...O],now[k],v=>{now[k]=v;next.disabled=!now.uni});return w};
-  const N=one('nation','나라 · Country',NATIONS.map(n=>[n.id,n.own]));NATIONS.forEach((n,i)=>{const o=N.querySelector('select').options[i+1];o.disabled=!usable(n.lang);if(o.disabled)o.textContent+=` (${tr('준비 중')})`});
+  const N=one('nation','나라 · Country',NATIONS.map(n=>[n.id,n.own]));
   L.append(one('uni',tr('대학교'),U.map(u=>[u.name,full(u)])),one('gender',tr('성별'),GENDER.map(([v,n])=>[v,tr(n)])),N);
   next.disabled=!now.uni;foot.append(button('later',tr('나중에'),after),next);
   f.onsubmit=e=>{
