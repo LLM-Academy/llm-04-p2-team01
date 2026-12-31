@@ -345,6 +345,8 @@ if (top === self) {
       if (!parent.document.hidden) parent.accountChanged?.();
     };
     window.redraw = () => render(); // 내 정보의 성별이 바뀌면 사이트가 부름
+    // app.js는 화면 폭이 바뀔 때 고치기 전의 render를 부르므로, 바로 뒤에 한 번 더 그림(컴퓨터에서 메뉴를 옮길 때도 생김)
+    narrow.addEventListener('change', () => render());
     render();
   });
 }
