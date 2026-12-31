@@ -55,7 +55,8 @@ body[data-page=start] #logo{display:block;margin-bottom:clamp(24px,6vh,56px)}
 body[data-page=start] #find #recent{display:none}
 /* 커뮤니티 위쪽 챗봇 단추는 로봇 대신 로고 */
 body[data-page=community] #who i{border-radius:0;background:url(mark.svg) 50%/auto 40px no-repeat}
-body[data-page=community] #who i svg{display:none}
+#who i svg{display:none}
+body:not([data-page=community]) #who i{background:#fff url(mark.svg) 50%/auto 25px no-repeat}
 /* 찜한 매물, 지켜보는 조건이 비었을 때의 단추 */
 #watch :is(.wrap,.wrap>section)>button{min-height:42px;padding:8px 18px;border:1px solid #cfd3d7;border-radius:21px;background:#fff;font-weight:700;cursor:pointer}
 /* 홈: 칸 테두리와 안내 상자도 산호색 */
