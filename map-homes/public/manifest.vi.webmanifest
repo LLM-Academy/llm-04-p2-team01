@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Gợi ý khu vực cho du học sinh ở Gwangju",
-  "short_name": "Phòng Gwangju",
+  "name": "OurZip",
+  "short_name": "OurZip",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

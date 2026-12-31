@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "광주 유학생 동네 추천",
-  "short_name": "광주 방 찾기",
+  "name": "OurZip",
+  "short_name": "OurZip",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
