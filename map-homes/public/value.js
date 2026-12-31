@@ -27,7 +27,7 @@ function alike({towns,gu,kind,lo,hi,dep,y}){
   return null;
 }
 // 월세가 묶음의 어디쯤인지. 싼 쪽 4분의 1에 들면 싼 편, 비싼 쪽 4분의 1에 들면 비싼 편
-function place(L,rent){const S=sorted(L,3),m=at(S,.5),d=Math.round(rent-m),k=d<0&&rent<=at(S,.25)?'low':d>0&&rent>=at(S,.75)?'high':'mid',up=Math.round(S.filter(v=>v>rent).length/S.length*100);
+function place(L,rent){const S=sorted(L,3),m=Math.round(at(S,.5)),d=Math.round(rent-m),k=d<0&&rent<=at(S,.25)?'low':d>0&&rent>=at(S,.75)?'high':'mid',up=Math.round(S.filter(v=>v>rent).length/S.length*100);
   return{k,m,d,up,word:{low:'싼 편',mid:'비슷한 수준',high:'비싼 편'}[k]}}
 const gapWord=d=>d?`${man(Math.abs(d))} ${d<0?'낮습니다':'높습니다'}`:'같습니다';
 const uses=(R,name,c)=>`${R.where?R.where+' 전체':name} · ${R.any||!c.kind?'단독·다가구, 빌라, 오피스텔':NAME[c.kind]}${c.lo||c.hi<Infinity?` · ${c.lo?Math.round(c.lo)+(c.hi<Infinity?'~':'㎡ 이상'):''}${c.hi<Infinity?Math.round(c.hi)+'㎡'+(c.lo?'':' 이하'):''}`:''}${c.dep!==undefined?` · 보증금 ${c.dep<100?'100만원 이하':won(c.dep/2,c.dep*2)}`:''}${c.y?R.age?` · ${yearWord(c.y)}에 지은 집`:' · 지은 해는 못 맞춤':''} · 계약 ${R.L.length}건`;

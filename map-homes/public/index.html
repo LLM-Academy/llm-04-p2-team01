@@ -90,7 +90,7 @@ li .n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mark{padding:3px 9px;border:2px solid #fff;border-radius:999px;background:#222b38;color:#fff;font:700 12px/1.4 'Noto Sans KR',sans-serif;cursor:pointer;box-shadow:0 1px 4px #0005}
 .mark.on{background:#d3202a}
 /* 매물 개수 원: 매물마다 찍지 않고 동마다 몇 개인지만. 위치는 고른 매물만(.here) */
-.cnt{display:grid;place-content:center;width:54px;height:54px;padding:0;border:2px solid #fff;border-radius:50%;background:#1d4ed8e0;color:#fff;font:800 17px/1.15 'Noto Sans KR',sans-serif;text-align:center;white-space:nowrap;box-shadow:0 1px 5px #0005;cursor:pointer}
+.cnt{display:grid;place-content:center;width:54px;height:54px;padding:0;border:2px solid #fff;border-radius:50%;background:#1d4ed8a6;color:#fff;text-shadow:0 0 3px #0b2a6b,0 1px 2px #0b2a6b;font:800 17px/1.15 'Noto Sans KR',sans-serif;text-align:center;white-space:nowrap;box-shadow:0 1px 5px #0005;cursor:pointer}
 .cnt:hover{background:#1e40af}
 .cnt small{display:block;font-size:10px;font-weight:600}
 .cnt.num{width:38px;height:38px;font-size:15px}
@@ -461,7 +461,7 @@ function limits(){
     b.onclick=()=>{limit=m;limits();changed();$('#time div').children[[30,45,Infinity].indexOf(m)].focus()};return b}));
 }
 limits();
-// 외국인 비율: 1% 미만인 동의 매물은 make-homes.js가 빼서 추천에도 안 나옴. 순서에는 쓰지 않음. [등록외국인, 주민등록 인구]
+// 외국인 비율: 1% 미만인 동에는 예시 매물을 두지 않음(make-homes.js). 중개사와 집주인의 매물은 모든 동에서 받음. 순서에는 쓰지 않음. [등록외국인, 주민등록 인구]
 const part=c=>{const v=window.FOREIGN?.[c];return v&&[v[0]/(v[0]+v[1])*100,v[0]]};
 const partText=c=>{const v=part(c);return v?tr`외국인 비율 ${v[0].toFixed(1)}% (등록외국인 ${v[1].toLocaleString()}명)`:''};
 // 도보권: 행정복지센터에서 대학까지 걸어서 20분 이내 (값의 네 번째 칸, 아니면 0)
@@ -482,7 +482,7 @@ const inView=()=>rents().filter(o=>!onMap()||!area||area.has(o.id));
 const clash=(b,L)=>L.some(o=>!(b[0]+b[2]<o[0]||o[0]+o[2]<b[0]||b[1]+b[3]<o[1]||o[1]+o[3]<b[1]));
 const tagW=t=>[...t].reduce((s,c)=>s+(/[가-힣]/.test(c)?12:7),14);
 // 매물 개수를 동마다 묶음. at: 동을 적을 화면 위치, used: 피할 자리, [T, W, H]: 위 끝, 오른쪽 끝, 아래 끝. 자리가 없으면 가까운 원에 합쳐 전체 개수는 그대로
-const NUDGE=[[0,0],[0,-.6],[0,.6],[-.6,0],[.6,0],[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7],[0,-1],[0,1],[-1,0],[1,0]];
+const NUDGE=[[0,0],[0,-.6],[0,.6],[-.6,0],[.6,0],[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7],[0,-1],[0,1],[-1,0],[1,0],[0,-1.4],[0,1.4],[-1.4,0],[1.4,0],[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2],[0,-1.9],[0,1.9],[-1.9,0],[1.9,0]];
 function cluster(L,at,used,T,W,H){
   const g=new Map(),out=[];L.forEach(o=>g.set(o.code,(g.get(o.code)||0)+1));
   [...g].sort((a,b)=>b[1]-a[1]).forEach(([code,n])=>{
