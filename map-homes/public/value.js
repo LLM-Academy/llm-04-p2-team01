@@ -63,8 +63,10 @@ function verdict(R,rent,name,c){
   const p=place(R.L,rent),b=el('p','big');b.append(`비슷한 실거래의 가운데 값(${man(p.m)})보다 `,el('b',p.k,gapWord(p.d).replace('같아요','차이가 없어요')));if(!p.d)b.firstChild.data=`비슷한 실거래의 가운데 값(${man(p.m)})과 `;
   return[b,el('p','',`${p.word}이에요. 비슷한 계약의 절반이 월세 ${span(R.L)}이고, ${p.up}%가 이 월세보다 비쌌어요.`),el('p','dim',`견준 계약: ${uses(R,name,c)}`)];
 }
-function oneHome(B,o){
-  const c=caseOf(o),R=alike(c),{good,weak}=points(o,R);B.append(el('p','',moneyOf(o)+` · ${o.fee>0?'관리비 '+won(+o.fee):'관리비 없음'}`));
+function oneHome(B,was,set){
+  const o=tried(was,set),c=caseOf(o),R=alike(c),{good,weak}=points(o,R),diff=[['월세','rent'],['보증금','dep']].filter(([,k])=>o[k]!==+was[k]);
+  if(diff.length)B.append(el('p','note1',`${diff.map(([n,k])=>`${n} ${won(o[k])}`).join(', ')}으로 바꿨을 때예요. 지금은 ${diff.map(([n,k])=>`${n} ${won(+was[k])}`).join(', ')}이에요.`));
+  B.append(el('p','',moneyOf(o)+` · ${o.fee>0?'관리비 '+won(+o.fee):'관리비 없음'}`));
   if(R)B.append(...verdict(R,+o.rent,o.town,c));else B.append(el('p','note1',o.kind==='apt'?'아파트 월세는 실거래 자료에 없어서 견주지 못했어요.':`크기와 보증금이 비슷한 실거래가 ${LEAST}건이 안 되어 월세는 견주지 못했어요.`));
   B.append(...list('경쟁력이 있는 점',good),...list('아쉬운 점',weak));
   rivalBox(B,rivals({...c,form:[formOf(o)],small:kindOf(o)}),o.town,o);
@@ -95,14 +97,26 @@ function rivalBox(B,R,name,me){
   u.append(...[...R.L].sort((a,b)=>near(a)-near(b)||a.id-b.id).slice(0,5).sort((a,b)=>cost(a)-cost(b)).map(o=>{const l=el('li'),n=['full','elev','parking','pet'].filter(k=>yes(k,o)).map(k=>YES[k][0]);l.append(el('b','',`${o.town} ${nameIn(FORMS,formOf(o))}${o.real?'':' (예시)'}`),el('span','',`월세 ${won(+o.rent)} · ${o.fee>0?'관리비 '+won(+o.fee):'관리비 없음'} · 보증금 ${won(o.dep)}`),el('small','',[`${o.area}㎡`,o.floor?`${o.floor}층`:'반지하',o.year&&`${o.year}년`,...n].filter(Boolean).join(' · ')));return l}));
   B.append(u);if(fake)B.append(el('p','dim',`${fake===R.L.length?'모두':`이 가운데 ${fake}개는`} 지어낸 예시 매물이라 실제 시세가 아니에요.`));
 }
-function homesList(L){const u=el('ul','myval');u.append(...L.map(o=>{const l=el('li'),b=el('button');b.type='button';b.append(el('b','',nameOf(o)),el('span','',moneyOf(o)),el('small','',short1(o)||'견줄 실거래가 모자라요'));b.onclick=()=>open1({q:nameOf(o),kind:'value',home:o.id});l.append(b);return l}));return u}
+function homesList(L,set){const u=el('ul','myval');u.append(...L.map(o=>{const l=el('li'),b=el('button');b.type='button';b.append(el('b','',nameOf(o)),el('span','',moneyOf(o)),el('small','',short1(o)||'견줄 실거래가 모자라요'));b.onclick=()=>open1({q:nameOf(o),kind:'value',home:o.id,...(set&&{set})});l.append(b);return l}));return u}
 // ---- 적은 말 ----
-// 돌려주는 값: {mine} 내 매물 모두, {towns, ...} 견줄 조건, null 견줄 수 없는 말
+// 돌려주는 값: {mine, set} 내 매물 모두(set은 바꿔 볼 월세·보증금), {towns, ...} 견줄 조건, null 견줄 수 없는 말
 const MARKET=/시세|수준|경쟁|비교|어때|어떤|비싸|비싼|싸|싼|저렴|평균|적당|적정|분석|월세|가격/;
+// 동네 없이 견줘 달라는 말(근처 다른 원룸이랑 비교해줘, 주변 시세 어때)은 내 매물 이야기로 봄
+const AROUND=/(?:매물|방|집|룸|오피스텔|월세|주변|근처).*(?:비교|견줘|견주)|(?:주변|근처|동네|이웃).*시세|^\s*시세/;
+// 내 매물의 월세나 보증금을 바꿔 보는 말: 월세 40으로 올리면(그 값), 월세 5만원 올리면(더하고 뺌)
+function change(t,r){
+  const set={};
+  for(const m of t.matchAll(/(월세|보증금)?\s*(?:를|을|은|는)?\s*(\d+)\s*(만\s*원?)?\s*(으로|로|까지|에)?\s*(?:정도|쯤)?\s*(?:더\s*)?(올리|올려|올릴|높이|높여|내리|내려|내릴|낮추|낮춰|낮출|깎|받|하면|바꾸|바꿔)/g))
+    set[m[1]==='보증금'?'dep':'rent']=m[4]||/받|하면|바/.test(m[5])?{to:+m[2]}:{by:/올|높/.test(m[5])?+m[2]:-m[2]};
+  if(!set.rent&&!set.dep&&/(?:내|제|우리)\s*(?:매물|방|집|건물)/.test(t)){if(r.fee>0&&r.fee<Infinity)set.rent={to:r.fee};if(r.dep>=0&&r.dep<Infinity)set.dep={to:r.dep}}
+  return set.rent||set.dep?set:null;
+}
+const tried=(o,set)=>{const f=(k,least)=>set?.[k]?Math.max(least,set[k].to??+o[k]+set[k].by):+o[k];return{...o,rent:f('rent',1),dep:f('dep',0)}};
 function read(text){
-  const t=plain(text),r=parse(text),m=t.match(/(\d+(?:\.\d+)?)\s*(㎡|m2|m²|제곱\s*미터|제곱|평)/),area=m?+m[1]*(m[2]==='평'?3.3058:1):0,f=r.forms&&[...r.forms];
+  const t=plain(text),r=parse(text),d0=t.match(/보증금\s*(\d+)(?![\d.]|\s*[천억~-])/);if(d0&&!(r.dep>=0&&r.dep<Infinity))r.dep=+d0[1]; // '보증금 500'처럼 만원을 빼고 적은 말
+  const m=t.match(/(\d+(?:\.\d+)?)\s*(㎡|m2|m²|제곱\s*미터|제곱|평)/),area=m?+m[1]*(m[2]==='평'?3.3058:1):0,f=r.forms&&[...r.forms];
   const where=r.set.get('place')||(r.uni&&r.uni.dong);
-  if(!where)return/(?:내|제|우리|올린)\s*(?:매물|방|집|건물)/.test(t)&&(MARKET.test(t)||t.trim().length<8)?{mine:true}:null;
+  if(!where){const set=change(t,r);return set||/(?:내|제|우리|올린)\s*(?:매물|방|집|건물)/.test(t)&&(MARKET.test(t)||t.trim().length<8)||AROUND.test(t)&&!/전세/.test(t)?{mine:true,set}:null}
   if(isAsk(text)&&!MARKET.test(t))return null;
   const towns=townsOf(where),kind=/오피스텔/.test(t)?'officetel':/아파트/.test(t)?'apt':/빌라|연립|다세대/.test(t)?'villa':/단독|다가구|주택/.test(t)?'house':'';
   const[lo,hi]=area?[area*.7,area*1.3]:f?.includes('3')&&!f.includes('2')?[60,Infinity]:f?.includes('2')?[40,60]:[0,40];
@@ -133,7 +147,7 @@ window.valueBox=a=>{
   if(a.home||c?.mine){
     if(!mine){B.append(el('p','',bad?'내 매물을 읽지 못했어요. 새로 고친 뒤 다시 해 주세요.':'내 매물을 읽는 중이에요…'));return B}
     const o=a.home?mine.find(o=>o.id===a.home):mine.length===1&&mine[0];
-    if(o)oneHome(B,o);else if(a.home)B.append(el('p','','이 매물은 거래가 끝났거나 지워졌어요.'));else if(mine.length)B.append(homesList(mine));else{B.append(el('p','','거래 중인 내 매물이 없어요.'));return B}
+    if(o)oneHome(B,o,a.home?a.set:c.set);else if(a.home)B.append(el('p','','이 매물은 거래가 끝났거나 지워졌어요.'));else if(mine.length){if(c.set)B.append(el('p','','바꿔 볼 매물을 골라 주세요.'));B.append(homesList(mine,c.set))}else{B.append(el('p','','거래 중인 내 매물이 없어요.'));return B}
   }else if(c)asked1(B,c);
   else{B.append(el('p','',"동네와 조건을 함께 적어 주세요. 예: 용봉동 원룸 월세 35만원, 보증금 300만원"));return B}
   B.append(el('p','dim',SRC));return B;
