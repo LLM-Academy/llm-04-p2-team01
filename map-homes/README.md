@@ -149,7 +149,7 @@ Gemini는 적은 말을 **조건으로 바꾸는 일만** 합니다. 동네와 �
 
 | 파일 | 하는 일 |
 |---|---|
-| `public/sw.js`, `manifest.webmanifest`, `icon-*.png` | 알림 받기, 홈 화면에 추가 |
+| `public/sw.js`, `manifest*.webmanifest`(언어별), `icon-*.png` | 알림 받기, 홈 화면에 추가 |
 | `api/push.js` | 알림을 켜고 끔. 끄면 저장한 것을 지움 |
 | `api/notify.js` | 새 매물을 찾아 조건이 맞는 휴대폰에 보냄. 날마다 한국 시간 오전 9시쯤 한 번(`vercel.json`의 `crons`) |
 | `api/_push.js`, `api/_homes.js` | 암호화해서 보내기, 화면과 같은 기준(`public/room.js`, `public/match.js`)으로 거르기 |

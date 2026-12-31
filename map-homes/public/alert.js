@@ -127,7 +127,7 @@ function newsCard({o,c,at,demo}){
     if(t&&L.length&&L.every(x=>(tripTo(x)?.[0]??999)>t[0]))why.push(tr('조건에 맞는 방 가운데 학교에서 가장 가까워요.'));
     b.append(top,el('b','',tr`월세 ${won(o.rent)}`),el('span','',`${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}`),el('small','',`${titleOf(o)} · ${o.area}㎡`));
     if(t)b.append(el('small','',tripOf(o)));
-    b.append(el('small','ok',`${tr('조건 충족')}: ${condNames(c).join(', ')}`),...why.map(s=>el('small','ok',s)));
+    b.append(el('small','ok',`${tr('맞는 조건')}: ${condNames(c).join(', ')}`),...why.map(s=>el('small','ok',s)));
   });
   b.onclick=()=>openHome(o.id,'alerts');return b;
 }

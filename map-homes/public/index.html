@@ -379,6 +379,8 @@ const tr=(s,...v)=>{const k=typeof s==='string'?s:s.reduce((a,x,i)=>a+(i?`{${i-1
 if(!window.TEXT)lang='ko';
 document.documentElement.lang=lang;
 document.title=tr('광주 유학생 동네 추천');
+// 홈 화면에 추가할 때의 이름도 화면 언어로
+if(lang==='en'||lang==='vi')$('link[rel=manifest]').href=`manifest.${lang}.webmanifest`;
 if(lang!=='ko'){
   const W=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   while(W.nextNode()){const n=W.currentNode,k=n.data.trim();if(k&&!n.parentElement.closest('script,[data-ko]'))n.data=n.data.replace(k,()=>tr(k))}

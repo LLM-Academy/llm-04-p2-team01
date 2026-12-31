@@ -1,4 +1,5 @@
 window.TEXT={
+ "맞는 조건": "Phù hợp",
  "알림이 막혀 있어요. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.": "Thông báo đang bị chặn. Hãy cho phép thông báo của trang này trong cài đặt trình duyệt.",
  "휴대폰 알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요.": "Không bật được thông báo trên điện thoại. Vui lòng thử lại sau.",
  "휴대폰 알림": "Thông báo trên điện thoại",

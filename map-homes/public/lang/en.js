@@ -1,4 +1,5 @@
 window.TEXT={
+ "맞는 조건": "Matches",
  "알림이 막혀 있어요. 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.": "Notifications are blocked. Please allow them for this site in your browser settings.",
  "휴대폰 알림을 켜지 못했어요. 잠시 뒤 다시 해 주세요.": "Couldn't turn on phone alerts. Please try again later.",
  "휴대폰 알림": "Phone alerts",
