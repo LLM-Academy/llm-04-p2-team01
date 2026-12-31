@@ -104,6 +104,7 @@ function after(ms) {
   setTimeout(() => stop.abort(), ms);
   return stop.signal;
 }
+const latestOf = (rows) => rows.slice(0, 5).map((row) => `${row.id} ${row.lang}`).join();
 const newName = (me) => `${me}/${crypto.randomUUID()}.jpg`;
 
 const server = {
@@ -113,6 +114,8 @@ const server = {
     if (error) throw error;
     return data.user.id;
   },
+  // 새 글이 있는지 자주 물어볼 때 쓰는 최근 글 다섯 개의 번호와 언어. 언어는 번역이 끝나면 적힙니다.
+  latest: async () => latestOf(await ask(db.from('posts').select('id,lang').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(5).abortSignal(after(10000)))),
   // 최근 글 300개를 가져옵니다. 글이 더 많아지면 나눠 불러오는 방식으로 바꿉니다.
   // who: 프로필을 보고 있는 사람. 그 사람의 예전 글도 함께 가져옵니다.
   // member: Google로 로그인했는지. 메시지는 로그인한 사람만 씁니다.
@@ -142,6 +145,7 @@ const server = {
     const withPoll = [...rows, ...older].filter((row) => row.poll).map((row) => row.id);
     const polls = withPoll.length ? await optional(db.rpc('poll_results', { ids: withPoll }), []) : [];
     return {
+      latest: latestOf(allRows),
       posts: [...rows.map((row) => toPost(row, me, marks, polls)), ...older.map((row) => ({ ...toPost(row, me, marks, polls), extra: true }))],
       name: profile?.name || '',
       self: profile && toPerson(profile),

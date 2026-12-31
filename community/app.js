@@ -103,17 +103,22 @@ const failed = (error) => {
 
 let loadJob = 0;
 let lastLoaded = '';
-// quiet: 주기적으로 확인할 때. 새 글은 바로 끼워 넣지 않고 'N 게시물 보기'로 알립니다.
+let latest = ''; // 마지막으로 불러온 최근 글들
+let tried = ''; // 이것 때문에 다시 불러와 본 최근 글들. 실패했으면 1분마다 하는 확인에 맡깁니다.
+let loadingFrom = 0; // 불러오기를 시작한 시각. 끝나면 0입니다.
+// quiet: 주기적으로 확인할 때. 새 글은 바로 끼워 넣지 않고 '새 글이 N건 올라왔습니다'로 알립니다.
 async function refresh(quiet) {
   if (!db || (quiet && saving)) return;
   const job = loadJob += 1;
   const stamp = changes;
+  loadingFrom = Date.now();
   if (cardId() && card?.id !== cardId()) card = { id: cardId() };
   let next;
   try {
     next = await server.load(me, card?.id, isMember());
   } catch (error) {
     if (job !== loadJob) return;
+    loadingFrom = 0;
     if (status === 'ready') {
       console.error(error);
       if (card && card.data === undefined) { card.failed = true; render(); }
@@ -125,15 +130,21 @@ async function refresh(quiet) {
     return render();
   }
   if (job !== loadJob) return;
+  loadingFrom = 0;
   if (saving) {
     stale = true;
     return;
   }
   if (stamp !== changes) return refresh(quiet);
   stale = false;
+  latest = next.latest;
+  tried = '';
   const known = new Set(state.posts.map((p) => p.id));
   const first = status !== 'ready';
-  const isNew = (p) => !first && !p.mine && !p.extra && !known.has(p.id) && !(openUser && p.author === card?.id);
+  // 글을 지우면 300개 밖에 있던 옛 글이 올라옵니다. 보던 것보다 오래된 글은 새 글로 세지 않습니다.
+  const recent = state.posts.filter((p) => !p.extra).map((p) => p.at);
+  const oldest = recent.length ? Math.min(...recent) : 0;
+  const isNew = (p) => !first && !p.mine && !p.extra && p.at > oldest && !known.has(p.id) && !(openUser && p.author === card?.id);
   status = 'ready';
   if (next.inbox) inboxReady = isMember();
   else next.inbox = state.inbox; // 목록만 불러오지 못했으면 전 것을 둡니다.
@@ -149,6 +160,26 @@ async function refresh(quiet) {
   const focused = document.activeElement?.closest('#posts [data-act]');
   render();
   if (focused) refocus(focused.closest('.post').dataset.id, focused.dataset.act, focused.dataset.n);
+}
+
+// 최근 글의 번호만 가볍게 물어보고, 바뀌었을 때만 전부 다시 불러옵니다.
+let checking = false;
+async function checkLatest() {
+  // 이미 불러오는 중이면 그 결과를 기다립니다. 20초가 넘으면 멈춘 것으로 봅니다.
+  const busy = () => document.hidden || saving || status !== 'ready' || Date.now() - loadingFrom < 20000;
+  if (checking || busy()) return;
+  checking = true;
+  const job = loadJob;
+  try {
+    const now = await server.latest();
+    if (job === loadJob && !busy() && now !== latest && now !== tried) {
+      tried = now;
+      refresh(true);
+    }
+  } catch (error) {
+    console.error(error); // 연결이 끊겼으면 다음 번에 다시 물어봅니다.
+  }
+  checking = false;
 }
 
 // 저장이 끝나면 서버 내용을 다시 가져옵니다. 실패하면 false를 돌려줍니다.
@@ -428,7 +459,9 @@ const messageHtml = (m, i, list) => `${i && dayOf(list[i - 1].at) === dayOf(m.at
   <small>${m.mine ? `<span class="unseen">${t('meSaid')}</span>` : ''}${clock(m.at)} <button type="button" data-act="${m.mine ? 'remove' : 'report'}" aria-label="${t(m.mine ? 'removeMessage' : 'reportMessage')}">${t(m.mine ? 'remove' : 'report')}</button></small></li>`;
 
 let drawnName = '';
-let drawnCard = ''; // 지금 그려진 유저 프로필. 같으면 다시 그리지 않아 누르던 단추가 바뀌지 않습니다.
+// 지금 그려진 유저 프로필과 글 목록. 같으면 다시 그리지 않아 누르던 단추가 바뀌지 않습니다.
+let drawnCard = '';
+let drawnPosts = '';
 let drawn = ''; // 지금 그려진 대화. 같으면 다시 그리지 않아 고른 글자와 스크롤이 그대로 남습니다.
 const MOST_MESSAGES = 1000; // 서버가 한 번에 주는 수
 function drawTalk() {
@@ -535,7 +568,8 @@ function render() {
   $('posts').hidden = talking;
   $('talk').hidden = !talking;
   if (talking) drawTalk();
-  $('posts').innerHTML = shownNotices.map(inbox ? inboxHtml : noticeHtml).join('') || people || (theirs && !theirs.data ? '' : list.map(postHtml).join('')) || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : empty === 'talkLogin' ? `<button type="button" class="btn-dark retry" data-user-act="login">${t('login')}</button>` : empty === 'nickTitle' ? `<button type="button" class="btn-line retry" data-user-act="name">${t('nickTitleShort')}</button>` : ''}`;
+  const postsNow = shownNotices.map(inbox ? inboxHtml : noticeHtml).join('') || people || (theirs && !theirs.data ? '' : list.map(postHtml).join('')) || `<p class="empty">${t(empty)}</p>${empty === 'error' ? `<button type="button" class="btn-line retry" data-retry>${t('retry')}</button>` : empty === 'talkLogin' ? `<button type="button" class="btn-dark retry" data-user-act="login">${t('login')}</button>` : empty === 'nickTitle' ? `<button type="button" class="btn-line retry" data-user-act="name">${t('nickTitleShort')}</button>` : ''}`;
+  if (postsNow !== drawnPosts) { drawnPosts = postsNow; $('posts').innerHTML = postsNow; }
 
   $('comments').hidden = !post;
   if (post) {
@@ -1634,6 +1668,8 @@ $('chatLog').addEventListener('click', (e) => {
   render();
   const post = document.querySelector(`.post[data-id="${hit.dataset.post}"]`);
   scrollTo(0, post.getBoundingClientRect().top + scrollY - 55);
+  post.classList.remove('found');
+  void post.offsetWidth; // 같은 글을 다시 눌러도 강조가 처음부터 나오게 합니다.
   post.classList.add('found');
   post.tabIndex = -1;
   post.focus({ preventScroll: true });
@@ -1695,5 +1731,6 @@ if (db) {
     });
   });
   setInterval(() => { if (!document.hidden) refresh(true); }, 60000);
+  setInterval(checkLatest, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(true); });
 }
