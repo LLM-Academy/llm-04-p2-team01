@@ -94,7 +94,7 @@ function helpBox(m){
 // 읽은 계약서를 매물 정보, 집주인의 말과 비교함. rows: 금액과 기간, terms: 특약(kind: same 같음 | diff 다름 | ask 확인 필요 | new 새로 나옴 | plain), ask: 이어서 물어볼 질문
 function compare(o,m){
   const P=paper(o),L=talks[o.id]||[],ai=m.check?.ai,R=ai||P;
-  const rows=[['rent',R.rent,o.rent],['dep',R.dep,o.dep],['fee',R.fee,o.fee],['months',R.months,o.stay]].map(([k,here,home])=>({k,here,home,kind:here===null?'none':here===home?'same':'diff'}));
+  const rows=[['rent',R.rent,o.rent],['dep',R.dep,o.dep],['fee',R.fee,o.fee],['months',R.months,o.stay]].filter(r=>r[2]!==null).map(([k,here,home])=>({k,here,home,kind:here===null?'none':here===home?'same':'diff'}));
   const terms=R.terms.map(t=>{
     const base=ai?{ko:t.ko,text:lang==='ko'?t.ko:m.check.l===lang&&t.out||t.ko}:{ko:inqKo(t),text:inqTr(t)},unsaid=t.topic==='clean'?'new':TOPIC[t.topic]?.[1]?'ask':'plain';
     // 집주인의 말: AI가 고른 말이거나(실제 대화에 있는 것만), 준비한 결과면 같은 내용을 물었을 때의 답

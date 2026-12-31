@@ -329,7 +329,7 @@ const GRADE={
   time:[o=>tripTo(o)?.[0]??999,5,(o,v)=>v-tripTo(o)[0]>=5&&tr`학교까지 걸리는 시간이 한도보다 ${v-tripTo(o)[0]}분 짧습니다.`],
   walk:[o=>onFoot(o),5,(o,v)=>v-onFoot(o)>=5&&tr`학교까지 걸어서 가는 시간이 한도보다 ${v-onFoot(o)}분 짧습니다.`],
   areaMin:[o=>-o.area,3,o=>tr`${o.area}㎡라 더 넓습니다.`],floorMin:[o=>-o.floor,2,o=>tr`${o.floor}층이라 더 높습니다.`],age:[o=>-o.year,3,o=>tr`${o.year}년에 지어서 더 새 건물입니다.`],
-  stay:[o=>o.stay,2,(o,v)=>o.stay<v&&tr`${o.stay}개월만 계약할 수도 있습니다.`],move:[o=>nowIn(o)?0:1,1,(o,v)=>v>today()&&nowIn(o)&&tr('기다리지 않고 바로 입주할 수 있습니다.')]
+  stay:[o=>o.stay||99,2,(o,v)=>o.stay&&o.stay<v&&tr`${o.stay}개월만 계약할 수도 있습니다.`],move:[o=>nowIn(o)?0:1,1,(o,v)=>v>today()&&nowIn(o)&&tr('기다리지 않고 바로 입주할 수 있습니다.')]
 };
 // 견줄 조건 모두: 결과에서 더한 조건, 검색 조건, 있으면 좋은 것
 function asked3(){

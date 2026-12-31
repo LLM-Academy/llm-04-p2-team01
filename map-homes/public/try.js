@@ -74,7 +74,7 @@ window.TRY={user:{id:'try'},end,
   // 거래 중인 내 매물(value.js)
   knows:()=>true,myListings:async()=>copy(D.listings.filter(l=>l.status==='open')),
   // 유학생이 보는 지도와 목록에 붙일 모양(listed.js). supabase/address.sql의 listed와 같음(주소 가리기도)
-  listed:()=>D.listings.filter(l=>l.status==='open').map(l=>[l,l.approx||l.kind==='house'||l.kind==='officetel']).map(([l,hide])=>({id:1e5+l.id,y:hide?+(Math.round(l.y/.002)*.002).toFixed(4):l.y,x:hide?+(Math.round(l.x/.0025)*.0025).toFixed(4):l.x,code:l.code,town:l.town,kind:l.kind,rent:+l.rent,dep:+l.dep,fee:+l.fee,bills:l.bills,area:+l.area,rooms:l.rooms,bath:l.bath,floor:l.floor,top:l.top,year:+l.built.slice(0,4),from:l.move||'',face:l.face,stay:l.stay,heat:l.heat,by:'agent',has:l.has,
+  listed:()=>D.listings.filter(l=>l.status==='open').map(l=>[l,l.approx||!l.kind||l.kind==='house'||l.kind==='officetel']).map(([l,hide])=>({id:1e5+l.id,y:hide?+(Math.round(l.y/.002)*.002).toFixed(4):l.y,x:hide?+(Math.round(l.x/.0025)*.0025).toFixed(4):l.x,code:l.code,town:l.town,kind:l.kind,rent:+l.rent,dep:+l.dep,fee:+l.fee,bills:l.bills,area:+l.area,rooms:l.rooms,bath:l.bath,floor:l.floor,top:l.top,year:l.built?+l.built.slice(0,4):null,from:l.move||'',face:l.face,stay:l.stay,heat:l.heat,by:'agent',has:l.has,
     real:{addr:hide?l.town:[l.addr,l.bldg].filter(Boolean).join(' '),approx:hide,built:l.built,cars:l.cars,feeNote:l.fee_note,faceBy:l.face_by,illegal:l.illegal,photos:l.photos.map(urlOf),office:D.agent.office,boss:D.agent.boss,reg:D.agent.reg_no,at:D.agent.addr,tel:D.agent.tel}})),
   // 프로필의 '내 계정'(search.js)
   account:B=>B.replaceChildren(make('p',`${D.agent.office} (체험용 계정)`),make('p','실제 계정이 아닙니다. 체험에서 바꾼 것은 저장되지 않습니다.','dim'),act('체험 끝내기',end,'btn'))};

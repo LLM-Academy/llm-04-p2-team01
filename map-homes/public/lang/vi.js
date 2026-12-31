@@ -972,5 +972,7 @@ window.TEXT={
  "지금은 AI가 파일을 읽을 수 없습니다. 잠시 뒤 다시 해 주세요.": "Hiện AI không đọc được tệp. Vui lòng thử lại sau ít phút.",
  "AI가 파일을 읽은 결과입니다. 틀릴 수 있습니다.": "AI đọc kết quả này từ tệp của bạn. Có thể có sai sót.",
  "파일에서 읽지 못했습니다. 직접 확인해 주세요.": "Không đọc được phần này từ tệp. Vui lòng tự kiểm tra.",
- "내용이 길어 일부가 빠졌습니다. 한국어 원문을 꼭 확인하세요.": "Nội dung dài nên thiếu một số phần. Vui lòng nhớ kiểm tra bản gốc tiếng Hàn."
+ "내용이 길어 일부가 빠졌습니다. 한국어 원문을 꼭 확인하세요.": "Nội dung dài nên thiếu một số phần. Vui lòng nhớ kiểm tra bản gốc tiếng Hàn.",
+ "협의": "Thỏa thuận",
+ "올린 사진이 없습니다.": "Chưa có ảnh."
 };

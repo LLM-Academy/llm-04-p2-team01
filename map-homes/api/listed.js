@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
   } catch {}
   if (!ok) list = [];
   // address.sql을 아직 실행하지 않았거나 되돌아갔어도 정확한 주소가 나가지 않게 한 번 더 가림(hide_addr와 같은 기준)
-  for (const o of list) if (!o.real.approx && (o.by === 'owner' || o.kind === 'house' || o.kind === 'officetel')) {
+  for (const o of list) if (!o.real.approx && (o.by === 'owner' || !o.kind || o.kind === 'house' || o.kind === 'officetel')) {
     o.y = +(Math.round(o.y / 0.002) * 0.002).toFixed(4); o.x = +(Math.round(o.x / 0.0025) * 0.0025).toFixed(4);
     o.real.addr = o.town; o.real.approx = true;
   }
