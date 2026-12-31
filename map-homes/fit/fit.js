@@ -70,6 +70,23 @@ if (top === self) {
     if (error) throw error;
     render();
   };
+  // 회원탈퇴: 중개사 정보(매물도 함께) → 저장소 파일 → 계정 차례로 지움. 중간에 멈추면 오류를 던지고, 다시 누르면 남은 것부터 이어서 지움
+  window.leave = async () => {
+    const { data } = await db.auth.getSession(), id = data.session?.user.id;
+    if (!id) throw Error('login');
+    const must = (r) => { if (r.error) throw r.error; return r.data; };
+    must(await db.from('agents').delete().eq('id', id));
+    for (const name of ['photos', 'agent-docs']) {
+      const box = db.storage.from(name);
+      for (let i = 0; i < 100; i++) {
+        const files = must(await box.list(id, { limit: 100 }));
+        if (!files.length) break;
+        must(await box.remove(files.map((f) => `${id}/${f.name}`)));
+      }
+    }
+    must(await db.rpc('leave_account'));
+    await db.auth.signOut({ scope: 'local' }).catch(() => {});
+  };
   // 사이트 메뉴에 맞춰 커뮤니티 안의 화면을 바꿈. page: community, alerts(알림), saved(프로필에서 연 글 목록과 내 프로필 card)
   // 알림과 글 목록은 늘 목록부터. 커뮤니티로 돌아왔을 때 보던 글은 그대로 두고, 알림이나 글 목록에서 왔거나 메뉴를 다시 누르면(again) 첫 화면으로
   let was = '';

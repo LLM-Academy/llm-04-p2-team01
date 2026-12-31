@@ -1,5 +1,5 @@
-// 처음 시작: 로그인 화면 → 대학교 고르기 → 홈 안내 세 장. 그리고 로그인하지 않고 AI 검색을 할 때 뜨는 로그인 창
-// 어디까지 했는지는 이 브라우저에만 적음(gj-start): 없음=로그인 화면, uni=대학교, guide=안내, done=끝
+// 처음 시작: 로그인 화면 → 유학생인지 공인중개사인지(구글로 로그인했을 때만) → 대학교 고르기 → 홈 안내 세 장. 그리고 로그인하지 않고 AI 검색을 할 때 뜨는 로그인 창
+// 어디까지 했는지는 이 브라우저에만 적음(gj-start): 없음=로그인 화면, who=유학생·공인중개사, uni=대학교, guide=안내, done=끝
 {
 const KEY='gj-start';
 let step='';try{step=localStorage[KEY]||''}catch{}
@@ -57,7 +57,15 @@ function login(){
   W.replaceChildren(langMenu(),box);
   return{g,look,msg};
 }
-// ---- 2. 대학교 ----
+// ---- 2. 유학생인지 공인중개사인지. 이미 중개사로 가입한 계정에는 묻지 않음 ----
+function role(){
+  const box=el('div','in'),h=el('h2','',tr('어떻게 이용하세요?'));h.id='wh';
+  const pick=(name,text,fn)=>{const b=button('pick','',fn);b.append(el('b','',tr(name)),el('span','dim',tr(text)));return b};
+  // 가입을 마치지 않고 돌아오면 다시 물음
+  box.append(h,pick('유학생이에요','방을 찾고 커뮤니티를 이용해요.',()=>go('uni')),pick('공인중개사예요','사업자등록증으로 가입하고 매물을 올려요.',()=>{location.href='agent.html'}));
+  W.replaceChildren(box);
+}
+// ---- 3. 대학교 ----
 function uni(){
   const f=el('form','in unis'),L=el('div','list'),foot=el('div','foot'),next=el('button','cta',tr('다음'));let v='';
   L.setAttribute('role','radiogroup');L.setAttribute('aria-labelledby','wh');
@@ -68,7 +76,7 @@ function uni(){
   f.append(h,el('p','dim',tr('학교까지 걸리는 시간으로 방을 찾아 드려요. 이 브라우저에만 저장되고, 나중에 바꿀 수 있어요.')),L,foot);
   W.replaceChildren(f);
 }
-// ---- 3. 안내: 홈의 실제 버튼을 하나씩 가리킴 ----
+// ---- 4. 안내: 홈의 실제 버튼을 하나씩 가리킴 ----
 const TIPS=[
   [()=>$('#want'),()=>tr(noUni()?'여기를 눌러 대학교부터 정하세요':signedIn()?'여기에 문장으로 적으세요':'로그인하면 여기에 문장으로 적어서 찾아요'),tr('원하는 조건을 문장으로 적으면 AI가 읽고 맞는 매물을 보여 드려요.')],
   [()=>$('#dock').children[1],()=>tr('지도는 여기 있어요'),tr('학교까지 걸리는 시간과 고향 음식점, 식료품점을 확인할 수 있어요.')],
@@ -104,10 +112,20 @@ function draw(){
   let now;
   W.setAttribute('closedby',step==='guide'?'closerequest':'none');
   if(!W.open)W.showModal();
-  if(step==='uni')uni();else if(step==='guide'){at=0;guide()}else{now=login();W.querySelector('h2').id='wh'}
+  if(step==='who')role();else if(step==='uni')uni();else if(step==='guide'){at=0;guide()}else{now=login();W.querySelector('h2').id='wh'}
   // 창을 열 때 맨 앞 버튼에 테두리가 생기지 않게
   if(step!=='guide'){W.tabIndex=-1;W.focus({preventScroll:true})}
   return now;
+}
+// 로그인한 다음 화면. 이미 가입한 공인중개사에게는 묻지 않게, 어떤 계정인지 먼저 확인함(오래 걸리면 4초까지만)
+let asking=false;
+async function onward(){
+  if(my.uni)return go('guide');
+  if(asking)return;asking=true;
+  const now=draw();now.g.disabled=now.look.disabled=true;now.msg.textContent=tr('로그인하는 중이에요…');
+  await Promise.race([inTown().then(w=>w?.account()).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
+  asking=false;if(!sameRole()||step)return;
+  signedIn()?go('who'):draw();
 }
 // 구글 로그인에서 돌아왔으면 커뮤니티 화면을 뒤에서 열어 로그인을 마침
 const back=()=>{try{return /[?&#](code|error)=/.test(sessionStorage.town||'')}catch{return false}};
@@ -126,7 +144,7 @@ async function finish(tried){
 }
 
 // 로그인이 늦게 끝나거나 다른 탭에서 로그인해도 로그인 화면에서 넘어감
-const entered=()=>{if(!step&&W.open&&signedIn())go(my.uni?'guide':'uni')};
+const entered=()=>{if(!step&&W.open&&signedIn())onward()};
 const changed=window.accountChanged;window.accountChanged=()=>{changed();entered()};
 addEventListener('storage',e=>{if(!e.key||e.key.startsWith('sb-'))entered()});
 
@@ -151,8 +169,9 @@ if(broker&&step!=='done'){step='done';try{localStorage[KEY]=step}catch{}}
 let tried=null; // 로그인 창에서 구글로 갔다가 돌아왔으면 그때 적던 말
 try{tried=sessionStorage.getItem('gj-typed');sessionStorage.removeItem('gj-typed');if(tried)want.value=tried}catch{}
 const home=document.body.dataset.page==='start';
+if(step==='who'&&!signedIn())step=''; // 고르기 전에 로그아웃했으면 로그인부터
 if(back())finish(tried);
-else if(home&&!step&&signedIn())go(my.uni?'guide':'uni');
+else if(home&&!step&&signedIn())onward();
 else if(home&&step!=='done')draw();
 document.documentElement.classList.remove('wait');
 }

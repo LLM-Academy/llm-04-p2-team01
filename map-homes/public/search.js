@@ -443,7 +443,16 @@ async function account(){
   }
   if(!a.on||a.guest){const b=el('button','google');b.type='button';b.innerHTML=G;b.append(tr('Google로 로그인'));b.onclick=async()=>{b.disabled=true;const r=await w.login().catch(()=>false);if(r!==true){b.disabled=false;msg.textContent=r==='no'?'':tr('로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.')}};if(!a.on)L.push(el('p','dim',tr('로그인하지 않아도 닉네임만 정하면 글을 쓸 수 있어요. 로그인하면 다른 기기에서도 내 글과 저장한 글을 볼 수 있어요.')));L.push(b);
     const k=el('a','agentin',tr('공인중개사 로그인·가입'));k.href='agent.html';L.push(k)}
-  else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await w.logout().catch(()=>{});account()};L.push(b)}
+  else{const b=el('button','btn',tr('로그아웃'));b.type='button';b.onclick=async()=>{b.disabled=true;await w.logout().catch(()=>{});account()};L.push(b);
+    if(!broker){const k=el('a','agentin',tr('공인중개사로 가입하기'));k.href='agent.html';L.push(k)}}
+  if(a.on&&!a.guest){const b=el('button','leave',tr('회원탈퇴'));b.type='button';b.onclick=async()=>{
+    if(!confirm(tr('탈퇴할까요?')+'\n\n'+tr('내 프로필, 글과 거기 달린 댓글, 사진, 메시지가 모두 지워지고 되돌릴 수 없어요.')+(broker?' 올린 매물과 가입 서류도 지워져요.':'')))return;
+    b.disabled=true;msg.textContent=tr('탈퇴하는 중이에요. 화면을 닫지 마세요.');
+    try{await w.leave()}catch(e){console.error(e);b.disabled=false;msg.textContent=tr('탈퇴를 끝내지 못했어요. 회원탈퇴를 다시 눌러 주세요.');return}
+    // 이 브라우저에 적어 둔 것도 언어만 두고 지운 뒤 첫 화면으로
+    try{const l=localStorage['gj-lang'];localStorage.clear();sessionStorage.clear();if(l)localStorage['gj-lang']=l}catch{}
+    location.replace('./');
+  };L.push(b)}
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했어요. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
   B.replaceChildren(...L,msg,el('p','fine',a.note));
 }
