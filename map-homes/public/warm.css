@@ -1,0 +1,41 @@
+/* 커뮤니티(fit/warm.css)와 같은 크림 바탕, 흰 카드, 벽돌색을 홈, 지도, 프로필, 처음 시작에. 이 파일을 빼면 원래 모양 */
+:root{--bg:#faf6f3;--up:#f3eae4;--line:#efe6e0;--dim:#6b5f58;--blue:#c4512d;--link:#b4451f;--tint:#fdeee6}
+#dock a[aria-current] .main,#dock .unread{background:var(--link)}
+#dock a[aria-current]{color:var(--link)}
+/* 단추 */
+.cta,#seek button,.find button[aria-pressed=true],.chips [aria-pressed=true],.top .go,#me .google{border-color:var(--link);background:var(--link)}
+.cta:hover,#me .google:hover,.top .go:hover{background:#983a19}
+.cta:disabled{background:#dccfc7}
+.find button,.chips button,.btn,.top button,.name input{border-color:#d9c8bd}
+/* 홈 */
+#want{border-color:#d9c8bd}
+#want:focus{border-color:var(--blue);outline:0}
+/* 결과와 매물 */
+li button:hover{background:#fffaf7}
+body[data-pane=list] #cheap li:not(.area,.none){background:#fff}
+.aim i{background:var(--link)}
+.voice{background:#fdf3ec}
+/* 지도 */
+#stage{background:#f3eae4}
+.dong{stroke:#cdb9ad}
+.dong:hover{fill:#fdeee6}
+.cnt{background:#b4451fe6}
+.cnt:hover{background:#983a19}
+.won circle{fill:#b4451f}
+.won.on circle{fill:#7d2f14}
+#shops.tiles button .ico{background:#f8efe9}
+#shops button[aria-pressed=true]{border-color:var(--link);background:var(--link)}
+#shops.tiles button[aria-pressed=true]{background:none}
+#shops.tiles button[aria-pressed=true] .ico{background:var(--c,var(--link))}
+/* 챗봇 */
+body[data-page=map] :is(#who,#log .top,#ask2){--link:#b4451f}
+body[data-page=map] #chat:has(#log[hidden]){background:#b4451f}
+body[data-page=community] #chat{--tint:#faf6f3;--link:#b4451f;--line:#efe6e0}
+body[data-page=community] #log .top{background:var(--tint)}
+body[data-page=community] #log .top [aria-pressed=true]{border-color:var(--link);background:var(--link)}
+body[data-page=community] #say{border-color:#d9c8bd}
+body[data-page=community] #ask2 button:hover{background:#983a19}
+body[data-page=community] #ask2 #plus:hover{background:var(--up)}
+/* 처음 시작 */
+#welcome:not(.guide){background:var(--bg)}
+.unis .list{background:#fff}
