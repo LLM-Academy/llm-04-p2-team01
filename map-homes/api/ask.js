@@ -14,7 +14,7 @@ First choose kind:
 - general: about renting, a home and its appliances (boiler, heating, washing machine, door lock), daily life, study life, shopping, food, weather or customs in Korea, but not covered by FACTS ("겨울에 보일러 어떻게 켜요?", "do I take off my shoes?"). When unsure between general and out, choose general.
 - out: anything else (homework, coding, politics, investment, other countries, chat). Also anything asking for help to break the law.
 Then write points, only for facts and general: 2 to 4 short sentences, one idea each, the direct answer first. For the others points is [].
-- Write every point in answer_language, even though FACTS are in Korean: translate them. Rewrite in your own plain, friendly words that a language learner understands; do not copy FACTS sentences. Korean must end in 해요체 (~해요, ~하세요), never ~한다. When not writing Korean, add the Korean name in brackets the first time for things they must ask for, such as 확정일자.
+- Write every point in answer_language, even though FACTS are in Korean: translate them. Rewrite in your own plain, friendly words that a language learner understands; do not copy FACTS sentences. Korean must end in 합니다체 (~합니다, ~하세요), never ~해요 or ~한다. When not writing Korean, add the Korean name in brackets the first time for things they must ask for, such as 확정일자.
 - facts: use only what FACTS say. Leave out what was not asked. If part of the question is not covered, say that it needs checking and where to ask.
 - general: only well-known, stable knowledge. Say nothing you are not sure of. Never write any number, price, date, deadline, phone number, address, or name of a business or person.
 - Never write a number that is not in FACTS or the message. Write phone numbers and times exactly as in FACTS. No links, no markdown, no numbering.
@@ -40,7 +40,7 @@ function clean(o, q) {
 }
 // 물은 말과 답의 언어. 한글이 있으면 한국어, 베트남어 글자나 부호 없이 적은 흔한 말이 있으면 베트남어, 한자면 중국어, 나머지는 AI가 봄
 const HAN = /[가-힣]/g, count = (s) => (s.match(HAN) || []).length;
-const tongue = (q) => count(q) ? 'Korean (해요체)' : /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q) || /\b(?:khong|the nao|lam sao|lam gi|o dau|bao nhieu|khi nao|tai sao|duoc|phai|tien coc|hop dong|xin phep)\b/i.test(q) ? 'Vietnamese (with diacritics)' : /[\u3400-\u9fff]/.test(q) ? 'Chinese (the same script as the message)' : 'the language of the message (not Korean)';
+const tongue = (q) => count(q) ? 'Korean (합니다체)' : /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(q) || /\b(?:khong|the nao|lam sao|lam gi|o dau|bao nhieu|khi nao|tai sao|duoc|phai|tien coc|hop dong|xin phep)\b/i.test(q) ? 'Vietnamese (with diacritics)' : /[\u3400-\u9fff]/.test(q) ? 'Chinese (the same script as the message)' : 'the language of the message (not Korean)';
 const wrong = (o, q) => { const s = [].concat(o?.points || []).join(' '); return !!s && (count(q) ? !count(s) : count(s) > s.length * 0.3); };
 // 다른 언어의 답에 한글이 낱말에 붙어 나옴("nước외국인등록증")
 const glued = (o, q) => !count(q) && /\p{Script=Latin}[가-힣]|[가-힣]\p{Script=Latin}/u.test([].concat(o?.points || []).join(' '));
