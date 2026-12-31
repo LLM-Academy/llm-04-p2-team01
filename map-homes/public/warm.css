@@ -70,3 +70,24 @@ body[data-page=start] #want{border:1.5px solid var(--main);background:#fff}
 #me .auth .fine:empty{display:none}
 /* 설명 상자: 팀 시스템 디자인 기준의 노란 안내 상자(글자 13, 안쪽 여백 12, 모서리 12) */
 .tip{width:100%;margin:0;padding:12px;border-radius:12px;background:#fff1cc;color:var(--text);font-size:13px;line-height:18px}
+/* 탭 이름: 다섯 탭 모두 왼쪽 위 같은 자리에 같은 모양으로. 글은 index.html의 dock()이 #title에 적음 */
+/* 검색 결과와 내 계정에서 여는 목록은 그 자리에 뒤로 가기가 있어 뺌 */
+body:is([data-page=start],[data-page=community],[data-page=alerts],[data-page=me],[data-page=map][data-pane=map]){--bar:48px;padding-top:var(--bar)}
+body:is([data-page=start],[data-page=community],[data-page=alerts],[data-page=me],[data-page=map][data-pane=map]) #title{position:fixed;z-index:46;top:0;left:84px;right:0;height:var(--bar);padding:13px 16px 0;clip-path:none;background:#fff;font-size:20px;line-height:26px;font-weight:800}
+#dock{margin-top:calc(-1*var(--bar,0px))}
+#me .wrap{padding-top:16px}
+#me h2:has(+#account){position:absolute;clip-path:inset(50%)}
+@media (max-width:760px){
+body #title{left:0!important}
+#dock{margin-top:0}
+body[data-page=start] #find{padding-top:12px}
+/* 지도와 매물 창의 높이에서 탭 이름 줄만큼 뺌(index.html의 같은 줄) */
+body[data-pane=map]{--mid:calc((100dvh - 57px - var(--bar,0px))*.385)}
+body[data-pane=map][data-wing="2"]{--wing:calc(100dvh - 117px - var(--bar,0px) - env(safe-area-inset-bottom))}
+body[data-pane=map]:not([data-bare]) #map{height:max(100%,calc((100dvh - 57px - var(--bar,0px))*.615 - env(safe-area-inset-bottom)))}
+}
+/* 내 계정(로그인 전): 단추는 아래로. 휴대폰은 화면 맨 아래(메뉴 바로 위), 넓은 화면은 칸 바로 밑 */
+#me .wrap:has(>.auth){display:flex;flex-direction:column;gap:16px;min-height:100%;padding-bottom:16px}
+#me .wrap>.auth{margin:0}
+#dock{background:#fff}
+@media (max-width:760px){#me .wrap>.auth{margin-top:auto}}

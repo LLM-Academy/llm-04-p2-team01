@@ -500,7 +500,7 @@ addEventListener('storage',e=>{if((!e.key||e.key.startsWith('sb-')||e.key==='gj-
 function mePage(){
   if(!signedIn()){ // 로그인하지 않았으면 가입, 로그인과 내 정보 세 가지만
     const M=$('#me'),box=el('div','wrap'),two=el('div','auth'),L=el('div','lines'),msg=el('p','fine'),f=document.activeElement?.id;msg.setAttribute('role','status');
-    two.append(...authRow(msg),msg);L.append(uniOne('uni'),genderOne('gender'),natOne());box.append(two,L);M.replaceChildren(box);if(f)document.getElementById(f)?.focus();return;
+    two.append(...authRow(msg),msg);L.append(uniOne('uni'),genderOne('gender'),natOne());box.append(L,two);M.replaceChildren(box);if(f)document.getElementById(f)?.focus();return;
   }
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
   const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);const N=$('#privacy')||el('p','fine');N.id='privacy';

@@ -49,3 +49,8 @@ if (top !== self) document.addEventListener('DOMContentLoaded', () => {
   };
   render();
 });
+// '모두 읽음'은 제목 줄에 있던 단추라 탭 줄 아래로 옮김(warm.css)
+if (top !== self) document.addEventListener('DOMContentLoaded', () => {
+  const all = document.getElementById('readAll');
+  if (all) document.getElementById('noticeTabs')?.after(all);
+});
