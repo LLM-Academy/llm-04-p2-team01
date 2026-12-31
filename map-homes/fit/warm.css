@@ -1,16 +1,16 @@
 /* 커뮤니티를 따뜻한 느낌으로. fit.css 다음에 읽음. 이 파일과 warm.js를 빼면 원래 모양으로 돌아감 */
 :root {
-  --bg: #faf6f3;
-  --line: #efe6e0;
-  --muted: #6b5f58;
-  --blue: #c4512d; /* 포인트 색 하나만 씀(벽돌색) */
-  --link: #b4451f;
-  --hover: #f3eae4;
-  --peach: #fdeee6;
+  --bg: #f4f5f6;
+  --line: #e6e8ea;
+  --muted: #5c6168;
+  --blue: #d13a1c; /* 포인트 색 하나만 씀(토마토색) */
+  --link: #d13a1c;
+  --hover: #e9ebed;
+  --peach: #ffe9e4;
 }
 body { font-family: 'Be Vietnam Pro', 'Pretendard Variable', 'Noto Sans KR', sans-serif; }
 body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
-.tabs, .view-title { background: rgb(250 246 243 / .94); }
+.tabs, .view-title { background: rgb(244 245 246 / .94); }
 
 /* 인사말 */
 .hello { padding: 22px 20px 16px; }
@@ -21,43 +21,46 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 .composer { margin: 0 12px 16px; padding: 16px 16px 12px; border: 0; border-radius: 20px; background: #fff; }
 .composer textarea { font-size: 17px; }
 .composer .send:enabled { background: var(--blue); }
-.composer .send:enabled:hover { background: #a9431f; }
-.composer .send:disabled { background: #efe6e0; color: #6b5f58; }
+.composer .send:enabled:hover { background: #a92c12; }
+.composer .send:disabled { background: #e6e8ea; color: #5c6168; }
 #posts > .post { margin: 0 12px 24px; padding: 16px; border: 0; border-radius: 20px; background: #fff; }
 #posts > .post::after { content: ""; position: absolute; right: 28px; bottom: -14px; width: 19px; height: 15px; background: inherit; clip-path: polygon(0 0, 100% 0, 100% 100%); pointer-events: none; }
-#posts:not(.single) > .post:hover { background: #fffaf7; }
+#posts:not(.single) > .post:hover { background: #fafbfb; }
 #posts > .post:has(.pop) { z-index: 1; }
 #posts.single { padding-top: 12px; }
 .post-text { line-height: 23px; }
 .comments { margin: 0 12px; border-radius: 20px; background: #fff; overflow: clip; }
 .comments li:last-child { border-bottom: 0; }
 .new-posts { width: calc(100% - 24px); height: 44px; margin: 0 12px 16px; border: 0; border-radius: 999px; background: var(--peach); font-weight: 700; }
-.new-posts:hover { background: #fbe2d6; }
+.new-posts:hover { background: #ffd3c9; }
 
 /* 파란색과 차가운 회색이던 곳 */
-.tag { background: #f6ebe4; color: #6a4a3a; }
-.review { border-color: var(--line); background: #fdfaf8; }
-.tool { color: #8a6a5a; }
+.tag { background: #f1f2f4; color: #5c6168; }
+.review { border-color: var(--line); background: #fafbfb; }
+.tool { color: #5c6168; }
 .tool:hover, .poll-end button:hover, .choice:hover:not(:disabled), .actions button:hover { background: var(--peach); }
-.poll .choice:enabled { border-color: #c9b3a7; }
+.poll .choice:enabled { border-color: #cfd3d7; }
 .poll .choice:enabled:hover { background: var(--peach); }
-.result { background: linear-gradient(#efe4dd, #efe4dd) 0 0 / var(--share) 100% no-repeat #fbf7f4; }
-.result.top { background-image: linear-gradient(#f8d3c1, #f8d3c1); }
+.result { background: linear-gradient(#e1e4e7, #e1e4e7) 0 0 / var(--share) 100% no-repeat #f4f5f6; }
+.result.top { background-image: linear-gradient(#ffd3c9, #ffd3c9); }
 .btn-line:hover, .chip:hover span { background: var(--hover); }
 .notice.fresh { background: var(--peach); }
-.notice.fresh:hover { background: #fbe2d6; }
+.notice.fresh:hover { background: #ffd3c9; }
 .count { background: var(--link); }
 .card-top .avatar { border-color: var(--bg); }
 .bubble { background: #fff; }
 .mine .bubble { background: var(--link); }
 .bubble .link, .bubble .translated button { color: var(--link); }
 .mine .bubble .link { color: #fff; }
-.toast { border-radius: 999px; background: #2b211c; }
+.toast { border-radius: 999px; background: #17181a; }
 .post.found { animation-name: found-warm; }
-@keyframes found-warm { from, 40% { background: #fbdccd; } }
+@keyframes found-warm { from, 40% { background: #ffd3c9; } }
 
 @media (min-width: 761px) {
   .composer, #posts > .post, .comments { margin-inline: 20px; }
   .new-posts { width: calc(100% - 40px); margin-inline: 20px; }
   .hello { padding-inline: 28px; }
 }
+/* 위쪽 탭과 인사말은 홈과 같은 연회색 */
+.tabs, .hello { background: #eceef0; }
+.tabs { border-color: transparent; }

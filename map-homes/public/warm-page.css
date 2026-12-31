@@ -1,27 +1,27 @@
 /* 매물 올리기(agent.html)와 개인정보처리방침(privacy.html)을 지도 사이트와 같은 색과 글꼴로. 이 파일을 빼면 원래 모양 */
-:root{--dim:#6b5f58;--line:#efe6e0;--link:#b4451f;--up:#f3eae4}
-body{background:#faf6f3;font-family:'Be Vietnam Pro','Pretendard Variable',sans-serif}
-header{border-color:var(--line);background:#faf6f3}
+:root{--dim:#5c6168;--line:#e6e8ea;--link:#d13a1c;--up:#f1f2f4}
+body{background:#f4f5f6;font-family:'Be Vietnam Pro','Pretendard Variable',sans-serif}
+header{border-color:var(--line);background:#f4f5f6}
 a{color:var(--link)}
 /* 단추 */
 .cta{background:var(--link)}
-.cta:hover{background:#983a19}
-.cta:disabled{background:#dccfc7}
-.cta.line,.btn,.pics button{border-color:#d9c8bd}
+.cta:hover{background:#a92c12}
+.cta:disabled{background:#d5d8db}
+.cta.line,.btn,.pics button{border-color:#cfd3d7}
 .cta.line{background:#fff}
 .cta.line:hover{background:var(--up)}
 /* 매물 카드와 입력 칸 */
 .card{background:#fff}
-.f :is(input,select,textarea){border-color:#d9c8bd}
-.f :is(input,select,textarea):focus{border-color:#c4512d}
+.f :is(input,select,textarea){border-color:#cfd3d7}
+.f :is(input,select,textarea):focus{border-color:#d13a1c}
 .f [aria-invalid=true]{border-color:var(--bad)}
-.picks span{border-color:#d9c8bd;background:#fff}
+.picks span{border-color:#cfd3d7;background:#fff}
 .picks input:checked+span{border-color:var(--link);background:var(--link)}
 .tick input{accent-color:var(--link)}
 /* 처리방침 */
 nav button{color:var(--dim)}
 nav button[aria-pressed=true]{color:var(--link)}
-:is(th,td),tr{border-color:#e4d8cf}
+:is(th,td),tr{border-color:#e6e8ea}
 table{background:#fff}
 thead th,tbody th{background:var(--up)}
 td::before{color:var(--dim)}

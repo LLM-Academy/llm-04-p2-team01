@@ -1,44 +1,44 @@
-/* 커뮤니티(fit/warm.css)와 같은 크림 바탕, 흰 카드, 벽돌색을 홈, 지도, 프로필, 처음 시작에. 이 파일을 빼면 원래 모양 */
-:root{--bg:#faf6f3;--up:#f3eae4;--line:#efe6e0;--dim:#6b5f58;--blue:#c4512d;--link:#b4451f;--tint:#fdeee6}
+/* 커뮤니티(fit/warm.css)와 같은 연회색 바탕, 흰 카드, 토마토색을 홈, 지도, 프로필, 처음 시작에. 이 파일을 빼면 원래 모양 */
+:root{--bg:#fff;--up:#f1f2f4;--line:#e6e8ea;--dim:#5c6168;--blue:#d13a1c;--link:#d13a1c;--tint:#ffe9e4}
 #dock a[aria-current] .main,#dock .unread{background:var(--link)}
 #dock a[aria-current]{color:var(--link)}
 /* 단추 */
 .cta,#seek button,.find button[aria-pressed=true],.chips [aria-pressed=true],.top .go,#me .google{border-color:var(--link);background:var(--link)}
-.cta:hover,#me .google:hover,.top .go:hover{background:#983a19}
-.cta:disabled{background:#dccfc7}
-.find button,.chips button,.btn,.top button,.name input{border-color:#d9c8bd}
+.cta:hover,#me .google:hover,.top .go:hover{background:#a92c12}
+.cta:disabled{background:#d5d8db}
+.find button,.chips button,.btn,.top button,.name input{border-color:#cfd3d7}
 /* 홈 */
 #find .lead h2{margin-bottom:16px}
-#want{border-color:#d9c8bd}
+#want{border-color:#cfd3d7}
 #want:focus{border-color:var(--blue);outline:0}
 /* 결과와 매물 */
-li button:hover{background:#fffaf7}
+li button:hover{background:#fafbfb}
 body[data-pane=list] #cheap li:not(.area,.none){background:#fff}
 .aim i{background:var(--link)}
-.voice{background:#fdf3ec}
+.voice{background:#ffe9e4}
 /* 지도 */
-#stage{background:#f3eae4}
-.dong{stroke:#cdb9ad}
-.dong:hover{fill:#fdeee6}
-.cnt{background:#b4451fe6}
-.cnt:hover{background:#983a19}
-.won circle{fill:#b4451f}
-.won.on circle{fill:#7d2f14}
-#shops.tiles button .ico{background:#f8efe9}
+#stage{background:#f1f2f4}
+.dong{stroke:#b9bfc5}
+.dong:hover{fill:#ffe9e4}
+.cnt{background:#d13a1ce6}
+.cnt:hover{background:#a92c12}
+.won circle{fill:#d13a1c}
+.won.on circle{fill:#6e1a08}
+#shops.tiles button .ico{background:#f1f2f4}
 #shops button[aria-pressed=true]{border-color:var(--link);background:var(--link)}
 #shops.tiles button[aria-pressed=true]{background:none}
 #shops.tiles button[aria-pressed=true] .ico{background:var(--c,var(--link))}
 /* 챗봇 */
-body[data-page=map] :is(#who,#log .top,#ask2){--link:#b4451f}
-body[data-page=map] #chat:has(#log[hidden]){background:#b4451f}
-body[data-page=community] #chat{--tint:#faf6f3;--link:#b4451f;--line:#efe6e0}
+body[data-page=map] :is(#who,#log .top,#ask2){--link:#d13a1c}
+body[data-page=map] #chat:has(#log[hidden]){background:#d13a1c}
+body[data-page=community] #chat{--tint:#eceef0;--link:#d13a1c;--line:#e6e8ea}
 body[data-page=community] #log .top{background:var(--tint)}
 body[data-page=community] #log .top [aria-pressed=true]{border-color:var(--link);background:var(--link)}
-body[data-page=community] #say{border-color:#d9c8bd}
-body[data-page=community] #ask2 button:hover{background:#983a19}
+body[data-page=community] #say{border-color:#cfd3d7}
+body[data-page=community] #ask2 button:hover{background:#a92c12}
 body[data-page=community] #ask2 #plus:hover{background:var(--up)}
 /* 처음 시작 */
-#welcome:not(.guide){background:var(--bg)}
+#welcome:not(.guide){background:#eceef0}
 .unis .list{background:#fff}
 /* 아워집 로고: 홈과 첫 로그인 화면. 모든 언어에서 OurZip */
 #logo{display:none}
@@ -51,4 +51,12 @@ body[data-page=start] #find #recent{display:none}
 body[data-page=community] #who i{border-radius:0;background:url(mark.svg) 50%/auto 40px no-repeat}
 body[data-page=community] #who i svg{display:none}
 /* 찜한 매물, 지켜보는 조건이 비었을 때의 단추 */
-#watch :is(.wrap,.wrap>section)>button{min-height:42px;padding:8px 18px;border:1px solid #d9c8bd;border-radius:21px;background:#fff;font-weight:700;cursor:pointer}
+#watch :is(.wrap,.wrap>section)>button{min-height:42px;padding:8px 18px;border:1px solid #cfd3d7;border-radius:21px;background:#fff;font-weight:700;cursor:pointer}
+/* 홈은 연회색 바탕에 흰 칸, 찾기 단추만 밝은 토마토색. 나머지 화면의 바탕은 더 옅은 회색 */
+body[data-page=start],body[data-page=start] #find{background:#eceef0}
+body[data-page=start] #find{--up:#ffffff80}
+body[data-page=start] #want{border-color:transparent;background:#fff}
+body[data-page=start] #want:focus{border-color:var(--blue)}
+body[data-page=start] #seek button{border-color:#ff5a3c;background:#ff5a3c;color:#17181a}
+#stage,body[data-page=me],body[data-page=me] #me{background:#f4f5f6}
+body[data-page=community] #chat{background:#eceef0}

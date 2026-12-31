@@ -1,11 +1,11 @@
-/* 개인정보 동의 창(privacy.css)을 크림색, 벽돌색으로. 지도 사이트와 매물 올리기 화면이 같이 씀 */
-#agree{background:#faf6f3}
-#agree::backdrop{background:#2b1a1299}
-.agree-list dd{color:#4f443e}
-.agree-more{color:#b4451f}
-#agree h3{border-color:#efe6e0}
-#agree label input{accent-color:#b4451f}
-#agree .row button{border-color:#d9c8bd}
-#agree .row .yes{border-color:transparent;background:#b4451f}
-#agree .row .yes:hover{background:#983a19}
-#agree .row .yes:disabled{background:#dccfc7}
+/* 개인정보 동의 창(privacy.css)을 연회색, 토마토색으로. 지도 사이트와 매물 올리기 화면이 같이 씀 */
+#agree{background:#fff}
+#agree::backdrop{background:#17181a99}
+.agree-list dd{color:#5c6168}
+.agree-more{color:#d13a1c}
+#agree h3{border-color:#e6e8ea}
+#agree label input{accent-color:#d13a1c}
+#agree .row button{border-color:#cfd3d7}
+#agree .row .yes{border-color:transparent;background:#d13a1c}
+#agree .row .yes:hover{background:#a92c12}
+#agree .row .yes:disabled{background:#d5d8db}
