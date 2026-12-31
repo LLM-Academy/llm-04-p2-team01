@@ -7,6 +7,7 @@ if (top !== self) document.addEventListener('DOMContentLoaded', () => {
     vi: ['Hôm nay ở Gwangju thế nào?', 'Câu hỏi nhỏ cũng không sao. Đây là nơi mọi người giúp nhau.', 'Cùng chia sẻ về Gwangju nhé'],
     en: ['How is Gwangju today?', 'Small questions are welcome. We help each other here.', 'Share your Gwangju life with us'],
   };
+  if (TEXT.en) TEXT.en.notifications = 'Notification'; // 메뉴 이름과 맞춤
   for (const [lang, [hello, helloMore, draft]] of Object.entries(say)) if (TEXT[lang]) Object.assign(TEXT[lang], { hello, helloMore, draft });
   const box = document.createElement('div');
   box.className = 'hello';

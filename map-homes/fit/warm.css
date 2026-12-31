@@ -66,5 +66,5 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 /* 위쪽 탭은 흰색, 인사말은 옅은 파랑 */
 .tabs, .view-title { background: #fff; }
 .hello { background: var(--peach); }
-/* 알림 탭은 분홍. data-tab은 warm.js가 적음 */
-[data-tab="alerts"] { --bg: #fdf5f9; --blue: #c2256e; --link: #c2256e; --peach: #fde8f1; --fresh: #fad0e2; --deep: #971a54; }
+/* 알림 탭은 먹색. data-tab은 warm.js가 적음 */
+[data-tab="alerts"] { --bg: #f5f6f7; --blue: #2b2f36; --link: #2b2f36; --peach: #e9ebee; --fresh: #dcdfe3; --deep: #17181a; }
