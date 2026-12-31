@@ -321,7 +321,7 @@ aside{border:0}
 <div id="mine"></div><div class="lead" id="bypost"></div><div class="lead" id="eg"></div><div class="lead" id="recent"></div>
 </section>
 <section class="page" id="me" aria-label="프로필" hidden></section>
-<section class="page" id="watch" aria-label="알림" hidden></section>
+<section class="page" id="watch" aria-label="매물" hidden></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
 <div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
 <div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div><small>원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있어요. 여러 개 고를 수 있어요.</small></div>
@@ -463,7 +463,7 @@ function cluster(L,at,used,T,W,H){
 const namesOf=c=>c.F.slice(0,3).map(f=>f.properties.name).join(', ')+(c.F[3]?' …':''),cntText=c=>tr`${namesOf(c)} 매물 ${c.n}개`;
 const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
 // 커뮤니티 후기에서 온 매물(visit). 지금 조건에 맞지 않아도 보여 줌
-let visit=null,visitFrom='community'; // visitFrom: 보고 돌아갈 화면(community, alerts)
+let visit=null,visitFrom='community'; // visitFrom: 보고 돌아갈 화면(community, alerts, homes)
 // 지금 검색 결과. diff: 조건에 맞지 않는데 대안이나 바꾼 매물로 보여 준 것과 그 다른 점(조건에 맞지 않아도 열 수 있음)
 let picks={};
 // 지도에 무엇을 보여 줄지. result: 검색 결과를 보고 있었는지(첫 화면으로 가면 아님), solo: 추천 매물이 아닌데 열어 둔 매물 번호
@@ -485,7 +485,7 @@ function sheet(){
   const R=S.querySelector('[data-post]');if(R)R.onclick=()=>openPost(R.dataset.post);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
-    if(open===visit)b(tr(visitFrom==='alerts'?'← 알림으로':'← 커뮤니티로'),()=>{show(null);location.hash=visitFrom});else b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
+    if(open===visit)b(tr({alerts:'← 알림으로',homes:'← 찜한 매물로'}[visitFrom]||'← 커뮤니티로'),()=>{show(null);location.hash=visitFrom});else b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
   }
 }
 function show(o){
@@ -710,6 +710,8 @@ window.showUnread=n=>{
 addEventListener('load',()=>setTimeout(()=>{try{if(!$('#town')&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))town(true)}catch{}},1500));
 // 저장한 글, 좋아요한 글, 내가 쓴 글, 팔로우 목록, 내 프로필(card): 프로필에서 여는 커뮤니티 화면
 const MYLISTS=['saved','liked','mine','follows','card'];
+// 찜한 매물, 매물 알림 설정: 프로필에서 여는 이 사이트의 화면(alert.js의 watchPage)
+const MYROOMS=['homes','homealert'];
 const seeTown=()=>{const h=location.hash.slice(1),s=MYLISTS.includes(h);$('#town')?.contentWindow.showTown?.(s?'saved':h,s?h:'')};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)
 // hidden: 다른 화면에서 챗봇이 글을 찾을 때 숨긴 채로 미리 불러옴
@@ -720,12 +722,12 @@ function town(hidden=false){
   const h=location.hash.slice(1);if(!at&&!hidden)at=h==='alerts'?'#notifications':h==='card'?'#user/me':MYLISTS.includes(h)?'#bookmarks':'';
   const f=document.createElement('iframe');f.id='town';f.onload=seeTown;f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
 }
-// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine·follows·card=프로필에서 여는 목록
+// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine·follows·card·homes·homealert=프로필에서 여는 목록
 // list, map은 주소로 처음 열면 검색 첫 화면부터. 새로 고치면 검색을 비움(결과에서는 첫 화면으로, 다른 화면은 그 화면 그대로)
 let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 // 지금 화면에 맞는 메뉴와 제목을 표시
 function dock(){
-  const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
+  const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'||P==='rooms'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
   $('#title').textContent=p[1];door();if($('#town'))$('#town').title=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   // 다른 화면에서 검색을 누르면 보던 결과로, 결과에서 누르면 새 검색으로
@@ -736,7 +738,7 @@ function route(){
   let h=location.hash.slice(1);const L=h==='map'||h==='list';
   if(L&&first&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}else if(L)asked=true;
   first=false;
-  const page=['community','alerts','me'].includes(h)?h:MYLISTS.includes(h)?'saved':h==='map'||h==='list'?'map':'start';
+  const page=['community','alerts','me'].includes(h)?h:MYLISTS.includes(h)?'saved':MYROOMS.includes(h)?'rooms':h==='map'||h==='list'?'map':'start';
   // 첫 화면에서 지도로 가면 지난 검색을 비우고 연 지도(대학교 도보권). 뒤로 가기로 결과에 돌아오면 그 검색을 다시 엶
   if(page==='start'){result=false;solo=alone=null}else if(h==='list'){window.bringSeek?.();result=true}else if(h==='map'&&!result)window.dropSeek?.();
   document.body.dataset.page=page;

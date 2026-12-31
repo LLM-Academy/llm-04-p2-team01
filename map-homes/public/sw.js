@@ -10,7 +10,7 @@ self.addEventListener('push', (e) => {
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  // 방이 있으면 그 방, 찜한 방이 내려갔거나 여러 개면 찜한 방 목록
+  // 방이 있으면 그 방, 찜한 매물이 내려갔거나 여러 개면 찜한 매물 목록
   const { home: id, saved } = e.notification.data || {}, url = new URL(id ? `./?home=${id}` : saved ? './?saved' : './#alerts', self.registration.scope).href;
   e.waitUntil(self.clients.openWindow(url));
 });

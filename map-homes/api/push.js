@@ -1,4 +1,4 @@
-// 휴대폰 알림을 켜고 끔. 켜면 이 휴대폰의 알림 주소와 지켜보는 조건, 찜한 방을 Supabase에 적고, 끄면 지움. 이름, 메일, 계정은 적지 않음
+// 휴대폰 알림을 켜고 끔. 켜면 이 휴대폰의 알림 주소와 지켜보는 조건, 찜한 매물을 Supabase에 적고, 끄면 지움. 이름, 메일, 계정은 적지 않음
 //   POST {sub, lang, sex, known, list, favs}  켜기, 조건이나 찜이 바뀌었을 때 고치기
 //   POST {off: 알림 주소}         끄기
 const { Stop, body } = require('./_gemini.js'), { okEndpoint, table, ready } = require('./_push.js');

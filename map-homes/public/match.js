@@ -7,7 +7,7 @@ function atUni(w,go){const was=picked;picked=uniOf(w);try{return go()}finally{pi
 const suits=(w,o)=>(!o.has.includes('women')||window.sex==='f')&&(w.fee===null||o.rent<=w.fee)&&(w.dep===null||o.dep<=w.dep)&&(!w.forms.length||w.forms.includes(formOf(o)))
   &&(w.limit===null||!(tripTo(o)?.[0]>w.limit))&&w.extra.every(([k,v])=>YES[k]?yes(k,o):!VAL[k]||VAL[k][1](o,k==='move'&&v<today()?today():v));
 const fitsOf=w=>atUni(w,()=>(window.HOMES||[]).filter(o=>suits(w,o)));
-// 찜한 방의 가격이 바뀌었는지. f: 찜할 때나 마지막으로 본 금액. 매달 내는 돈(월세+관리비)과 보증금 어느 쪽도 오르지 않고 하나라도 내렸으면 down
+// 찜한 매물의 가격이 바뀌었는지. f: 찜할 때나 마지막으로 본 금액. 매달 내는 돈(월세+관리비)과 보증금 어느 쪽도 오르지 않고 하나라도 내렸으면 down
 function favDiff(f,o){
   const C=[['rent',v=>tr`월세 ${v}`],['dep',v=>tr`보증금 ${v}`],['fee',v=>tr`관리비 ${v}`]].filter(([k])=>f[k]!==o[k]);if(!C.length)return null;
   return{down:o.rent+o.fee<=f.rent+f.fee&&o.dep<=f.dep&&(o.rent+o.fee<f.rent+f.fee||o.dep<f.dep),text:C.map(([k,n])=>`${n(won(f[k]))} → ${won(o[k])}`).join(', ')};

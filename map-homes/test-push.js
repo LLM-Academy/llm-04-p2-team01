@@ -76,7 +76,7 @@ const cond = (o) => ({ u: '전남대학교', fee: null, dep: null, limit: null, 
   // 시연: 조건이 맞는 휴대폰에만, 여러 번 가능
   await run({ test: String(fits[3]) }); await run({ test: String(fits[3]) }); assert.equal(got.filter((g) => g[0] === 'new' && g[1].home === fits[3]).length, 2);
   assert.equal((await run({ test: '99999' })).status, 400);
-  // 찜한 방: 내림, 오름, 내려감, 여러 개, 그대로. 새 방과 함께 있으면 둘 다
+  // 찜한 매물: 내림, 오름, 내려감, 여러 개, 그대로. 새 방과 함께 있으면 둘 다
   const box = {}; require('vm').runInNewContext(fs.readFileSync(`${__dirname}/public/data/homes.js`, 'utf8'), { window: box });
   const saved = (i, d = {}) => { const h = box.HOMES[i], f = { id: h.id, rent: h.rent, dep: h.dep, fee: h.fee, name: `${h.town} 방` }; Object.entries(d).forEach(([k, v]) => { f[k] = k === 'id' ? v : f[k] + v; }); return f; };
   rows.clear(); got.length = 0; status.gone = 0;

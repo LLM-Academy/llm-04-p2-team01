@@ -10,7 +10,7 @@ create table if not exists public.push_alerts (
   known int[] not null default '{}',
   updated_at timestamptz not null default now()
 );
--- 찜한 방과 마지막으로 알린 금액
+-- 찜한 매물과 마지막으로 알린 금액
 alter table public.push_alerts add column if not exists favs jsonb not null default '[]' check (jsonb_typeof(favs) = 'array');
 alter table public.push_alerts enable row level security;
 revoke all on public.push_alerts from public, anon, authenticated;

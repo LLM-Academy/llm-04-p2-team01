@@ -11,7 +11,7 @@ body #cheap li button.heart,.newsbox .heart{position:absolute;top:4px;right:4px;
 #sheet .favbox p:not(.crowd){flex-basis:100%}
 #sheet .favbox .crowd{color:#9a3412}
 .favbox button{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid #cfd9de;border-radius:20px;background:#fff;color:var(--text);font-size:14px;font-weight:700;cursor:pointer}
-/* 알림 > 찜한 방 */
+/* 프로필 > 찜한 매물 */
 .newsbox .news{margin-top:10px}
 .newsbox .heart{top:12px}
 .news.gone{background:var(--up);color:var(--dim);cursor:default}
