@@ -6,6 +6,7 @@ if (top !== self) document.addEventListener('DOMContentLoaded', () => {
     ko: ['오늘 광주 어때요?', '사소한 질문도 괜찮아요. 서로 알려 주는 곳이에요.', '광주 생활, 함께 나눠요'],
     vi: ['Hôm nay ở Gwangju thế nào?', 'Câu hỏi nhỏ cũng không sao. Đây là nơi mọi người giúp nhau.', 'Cùng chia sẻ về Gwangju nhé'],
     en: ['How is Gwangju today?', 'Small questions are welcome. We help each other here.', 'Share your Gwangju life with us'],
+    'zh-Hans': ['今天光州怎么样？', '小问题也没关系，大家在这里互相帮助。', '分享您的光州生活'],
   };
   if (TEXT.en) TEXT.en.notifications = 'Notification'; // 메뉴 이름과 맞춤
   for (const [lang, [hello, helloMore, draft]] of Object.entries(say)) if (TEXT[lang]) Object.assign(TEXT[lang], { hello, helloMore, draft });
@@ -31,6 +32,7 @@ if (top !== self) document.addEventListener('DOMContentLoaded', () => {
     ko: ['로그인하고 알림을 받아 보세요', '댓글, 메시지, 찜한 방 소식을 여기에 모아 드려요.', '회원 가입하기', '로그인하기'],
     vi: ['Đăng nhập để nhận thông báo', 'Bình luận, tin nhắn và tin về phòng đã lưu đều ở đây.', 'Đăng ký', 'Đăng nhập ngay'],
     en: ['Log in to get notifications', 'Replies, messages and news about your saved rooms, all in one place.', 'Sign up', 'Log in'],
+    'zh-Hans': ['登录后接收通知', '评论、消息和收藏房源的动态都会汇集在这里。', '注册', '登录'],
   };
   for (const [lang, [gateTitle, gateMore, gateJoin, gateLogin]] of Object.entries(say)) if (TEXT[lang]) Object.assign(TEXT[lang], { gateTitle, gateMore, gateJoin, gateLogin });
   const draw = render;

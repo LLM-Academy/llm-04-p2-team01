@@ -91,3 +91,7 @@ body[data-view="notifications"] #viewTitle { display: none; }
 .tab { position: relative; }
 .tab > span { position: static; }
 .tab[aria-pressed="true"] > span::after { inset: auto 0 0; height: 3px; border-radius: 0; }
+
+/* 중국어: 글자마다 글꼴이 섞이지 않게 중국어 글꼴을 먼저 쓰고, 띄어쓰기가 없으므로 어디서든 줄을 바꿈 */
+html[lang=zh-Hans] body,html[lang=zh-Hans] body :is(.mark,.cnt,.plan,.here,.card,.shop .name){font-family:'Be Vietnam Pro','PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC','Pretendard Variable',sans-serif}
+html[lang=zh-Hans] body,html[lang=zh-Hans] body *{word-break:normal}

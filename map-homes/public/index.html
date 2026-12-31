@@ -357,7 +357,7 @@ aside{border:0}
 const SPEAK={VN:'vi',CN:'zh-Hans',UZ:'uz',NP:'ne',MN:'mn',ETC:'en'};
 const langOf=id=>SPEAK[id]&&[SPEAK[id],'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko';
 // 아직 나라를 고르지 않았으면 브라우저 언어를 따름(번역이 있는 말이 아니면 영어)
-const browser=()=>{const n=navigator.language||'ko';return n.startsWith('ko')?'ko':[n.slice(0,2),'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko'};
+const browser=()=>{const n=navigator.language||'ko';return n.startsWith('ko')?'ko':[n.startsWith('zh')?'zh-Hans':n.slice(0,2),'en'].find(l=>(window.LANGS||[]).some(x=>x[0]===l))||'ko'};
 // 화면 번역(LANGS)이 있는 말만 씀. 번역이 아직 없는 나라는 고를 수 없고, 전에 골라 둔 것도 지움. lang/언어.js를 넣으면 저절로 열림
 const usable=l=>!l||l==='ko'||!window.LANGS||LANGS.some(x=>x[0]===l);
 try{if(!usable(SPEAK[localStorage.nation]))localStorage.removeItem('nation')}catch{}
@@ -401,15 +401,15 @@ if(!window.TEXT)lang='ko';
 document.documentElement.lang=lang;
 document.title=tr('광주 유학생 동네 추천');
 // 홈 화면에 추가할 때의 이름도 화면 언어로
-if(lang==='en'||lang==='vi')$('link[rel=manifest]').href=`manifest.${lang}.webmanifest`;
+if(['en','vi','zh-Hans'].includes(lang))$('link[rel=manifest]').href=`manifest.${lang}.webmanifest`;
 if(lang!=='ko'){
   const W=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   while(W.nextNode()){const n=W.currentNode,k=n.data.trim();if(k&&!n.parentElement.closest('script,[data-ko]'))n.data=n.data.replace(k,()=>tr(k))}
   ['aria-label','placeholder'].forEach(a=>document.querySelectorAll(`[${a}]`).forEach(e=>e.setAttribute(a,tr(e.getAttribute(a)))));
 }
-// 금액(만원). 한국어가 아니면 '만' 단위가 없으므로 K(천), M(백만)으로 씀
-const won=(...v)=>lang==='ko'?v.map(x=>x.toLocaleString()).join('~')+'만원':v.map(x=>'₩'+(x>=100?+(x/100).toFixed(4)+'M':x?+(x*10).toFixed(2)+'K':0)).join('~');
-const full=u=>lang==='ko'?u.name:`${u.en} (${u.name})`,nick=u=>tr(short(u.name));
+// 금액(만원). 중국어도 '만' 단위를 씀. 그 밖의 말에는 '만' 단위가 없으므로 K(천), M(백만)으로 씀
+const won=(...v)=>lang==='ko'||lang==='zh-Hans'?v.map(x=>x.toLocaleString()).join('~')+(lang==='ko'?'만원':'万韩元'):v.map(x=>'₩'+(x>=100?+(x/100).toFixed(4)+'M':x?+(x*10).toFixed(2)+'K':0)).join('~');
+const full=u=>lang==="ko"?u.name:`${lang==="zh-Hans"?nick(u).replace(/^GIST$/,"光州科学技术院").replace("女大","女子大").replace("教大","教育大").replace(/大$/,"大学"):u.en} (${u.name})`,nick=u=>tr(short(u.name));
 const short=n=>n==='광주과학기술원'?'GIST':n.replace('여자대학교','여대').replace('교육대학교','교대').replace('대학교','대');
 let picked=null,open=null,view={select(){}};
 // list=검색 결과(추천 동네와 매물), map=지도와 지도 안 매물
@@ -467,7 +467,7 @@ const rents=skip=>(window.HOMES||[]).filter(o=>(skip==='form'||!forms.size||form
 let area=null;
 const inView=()=>rents().filter(o=>!onMap()||!area||area.has(o.id));
 const clash=(b,L)=>L.some(o=>!(b[0]+b[2]<o[0]||o[0]+o[2]<b[0]||b[1]+b[3]<o[1]||o[1]+o[3]<b[1]));
-const tagW=t=>[...t].reduce((s,c)=>s+(/[가-힣]/.test(c)?12:7),14);
+const tagW=t=>[...t].reduce((s,c)=>s+(/[가-힣]/.test(c)?12:/[㐀-鿿]/.test(c)?14:7),14);
 // 매물 개수를 동마다 묶음. at: 동을 적을 화면 위치, used: 피할 자리, [T, W, H]: 위 끝, 오른쪽 끝, 아래 끝. 자리가 없으면 가까운 원에 합쳐 전체 개수는 그대로
 const NUDGE=[[0,0],[0,-.6],[0,.6],[-.6,0],[.6,0],[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7],[0,-1],[0,1],[-1,0],[1,0]];
 function cluster(L,at,used,T,W,H){
@@ -815,7 +815,7 @@ function basic(msg){
     D.features.forEach(f=>{const e=mk('path',{class:'dong','fill-rule':'evenodd',d:polys(f).map(p=>p.map(r=>'M'+r.map(q=>P(...q).join()).join('L')+'Z').join('')).join('')},svg);mk('title',{},e).textContent=tripText(f,picked);e.onclick=()=>$('#msg').textContent=tripText(f,picked)});
     const used=[];
     U.forEach(u=>{
-      const [x,y]=P(u.lng,u.lat),r=W<500?5:7,g=mk('g',{class:'pin'+(u===picked?' on':'')},svg),w=nick(u).length*(lang==='ko'?12:8)+4;
+      const [x,y]=P(u.lng,u.lat),r=W<500?5:7,g=mk('g',{class:'pin'+(u===picked?' on':'')},svg),w=nick(u).length*(lang==='ko'||lang==='zh-Hans'?12:8)+4;
       mk('title',{},g).textContent=tr`${full(u)}, 유학생 ${u.students.toLocaleString()}명`;
       const opt=[[r+4,4],[-r-4-w,4],[-w/2,-r-5],[-w/2,r+14],[r+4,16],[r+4,-8],[-r-4-w,16]].map(([a,b])=>[x+a,y+b-11,w,14]);
       const pins=U.filter(v=>v!==u).map(v=>{const[a,b]=P(v.lng,v.lat);return[a-r,b-r,2*r,2*r]});

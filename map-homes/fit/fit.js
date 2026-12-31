@@ -234,7 +234,7 @@ if (top === self) {
     up.target = '_parent';
     // 주소에 ?가 붙어 있어도 사이트를 새로 불러오지 않게 # 뒤만 바꿈
     up.onclick = (e) => { e.preventDefault(); parent.location.hash = 'me'; };
-    for (const [lang, name] of [['ko', '내 계정'], ['vi', 'Tài khoản'], ['en', 'Account']]) if (TEXT[lang]) TEXT[lang].siteMe = name;
+    for (const [lang, name] of [['ko', '내 계정'], ['vi', 'Tài khoản'], ['en', 'Account'], ['zh-Hans', '我的账号']]) if (TEXT[lang]) TEXT[lang].siteMe = name;
     up.innerHTML = `<span>${icon('back')}</span><b data-t="siteMe">${t('siteMe')}</b>`;
     $('shelf').before(up);
     // 후기 표의 금액은 사이트의 매물 금액과 같이 K, M으로 씀(값은 만원)
@@ -243,7 +243,7 @@ if (top === self) {
     TEXT.vi.money = (n) => `Khoảng ${km(Number(n))}`;
     // 후기에 짝지은 매물이 있으면(사이트의 data/review.js) 그 매물로 가는 버튼을 붙임
     const HOME = Object.fromEntries(Object.entries(parent.REVIEW || {}).map(([home, r]) => [r.post, home])), post = postHtml;
-    const go = { ko: '이 후기의 집 보기 (예시 매물)', vi: 'Xem phòng này (phòng ví dụ)', en: 'See this home (example listing)' };
+    const go = { ko: '이 후기의 집 보기 (예시 매물)', vi: 'Xem phòng này (phòng ví dụ)', en: 'See this home (example listing)', 'zh-Hans': '查看此评价的房子（示例房源）' };
     // 지금 볼 수 없는 매물(여성 전용, room.js의 barred)로 가는 버튼은 붙이지 않음
     const shown = (id) => { const o = (parent.HOMES || []).find((o) => o.id === +id); return !!o && !parent.barred(o); };
     postHtml = (p) => HOME[p.id] && shown(HOME[p.id]) ? post(p).replace('</dl></div>', `</dl><button type="button" class="btn-line to-home" data-home="${HOME[p.id]}">${go[state.lang] || go.ko}</button></div>`) : post(p);
@@ -311,7 +311,7 @@ if (top === self) {
     // 다시 그릴 때마다 사이트의 메뉴와 '프로필'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
     // 탈퇴한 사람의 글과 댓글(supabase/leave.sql). 서버는 예시 글처럼 쓴 사람을 비우고 이 이름을 적어 둠. 프로필, 팔로우, 메시지로 가는 길이 없음
-    const LEFT = '탈퇴한 사용자', GONE = { ko: LEFT, vi: 'Người dùng đã rời đi', en: 'Deleted user' };
+    const LEFT = '탈퇴한 사용자', GONE = { ko: LEFT, vi: 'Người dùng đã rời đi', en: 'Deleted user', 'zh-Hans': '已注销用户' };
     render = () => {
       for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) {
         if (x.sample && x.name === LEFT) Object.assign(x, { gone: true, sample: false });
@@ -319,7 +319,10 @@ if (top === self) {
       }
       // 예시 글과 댓글에 준비해 둔 번역을 붙임(samples.js). Supabase에 번역이 있으면 그것을 씀
       for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) if (x.sample && Object.hasOwn(SAMPLES, x.text)) x.translated = { ...SAMPLES[x.text], ...x.translated };
+      // 중국어 번역이 아직 없는 글은 영어 번역을 보여 줌
+      if (state.lang === 'zh-Hans') for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) if (x.translated?.en && !x.translated['zh-Hans'] && x.lang !== 'en' && !/^zh/.test(x.lang || '')) x.translated = { ...x.translated, 'zh-Hans': x.translated.en };
       draw();
+      if (state.lang === 'zh-Hans') for (const a of document.querySelectorAll('#menu a[aria-label=undefined]')) { a.setAttribute('aria-label', '推荐'); a.querySelector('b').textContent = '推荐'; }
       // 알림에서 쓴 사람이 없는 댓글의 이름은 누를 수 없게 함(app.js는 댓글 번호로 프로필 주소를 만듦)
       for (const a of document.querySelectorAll('.notice a.who')) if (!/^#user\/(me|[0-9a-f-]{36})$/.test(a.getAttribute('href'))) a.replaceWith(...a.childNodes);
       homeNews();

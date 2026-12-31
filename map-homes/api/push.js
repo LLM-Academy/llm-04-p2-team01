@@ -32,7 +32,7 @@ async function go(req) {
   const list = clean(b.list), favs = saved(b.favs);
   if (!list.length && !favs.length) throw new Stop(400, 'list');
   // known: 이 화면에서 이미 확인한 매물. 여기에 없는 것이 생기면 알림
-  await table('POST', '?on_conflict=endpoint', { endpoint, p256dh: keys.p256dh, auth: keys.auth, lang: ['ko', 'en', 'vi'].includes(b.lang) ? b.lang : 'ko', sex: ['f', 'm', 'x'].includes(b.sex) ? b.sex : null, list, favs, known: b.known, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
+  await table('POST', '?on_conflict=endpoint', { endpoint, p256dh: keys.p256dh, auth: keys.auth, lang: ['ko', 'en', 'vi'].includes(b.lang) ? b.lang : b.lang === 'zh-Hans' ? 'en' : 'ko', sex: ['f', 'm', 'x'].includes(b.sex) ? b.sex : null, list, favs, known: b.known, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates,return=minimal');
   return { ok: true };
 }
 module.exports = async (req, res) => {
