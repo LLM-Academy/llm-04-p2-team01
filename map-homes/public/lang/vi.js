@@ -514,6 +514,8 @@ window.TEXT={
  "{0} 검색 기록 지우기": "Xóa tìm kiếm: {0}",
  "추가 조건: {0}": "Thêm: {0}",
  "이 검색에서 적은 말": "Những gì bạn đã nhập trong lần tìm này",
+ "펼치기": "Xem tất cả",
+ "펼치기 ({0}개 더)": "Xem thêm {0}",
  "질문 {0}개": "Câu hỏi: {0}",
  "새 검색": "Tìm mới",
  "어떤 방을 찾으세요?": "Bạn muốn tìm phòng như thế nào?",

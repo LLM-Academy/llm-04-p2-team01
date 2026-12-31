@@ -514,6 +514,8 @@ window.TEXT={
  "{0} 검색 기록 지우기": "Delete search: {0}",
  "추가 조건: {0}": "Added: {0}",
  "이 검색에서 적은 말": "What you typed in this search",
+ "펼치기": "Show all",
+ "펼치기 ({0}개 더)": "Show {0} more",
  "질문 {0}개": "Questions: {0}",
  "새 검색": "New search",
  "어떤 방을 찾으세요?": "What kind of room do you want?",

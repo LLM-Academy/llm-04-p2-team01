@@ -169,6 +169,8 @@ body:has(#picks.alone) #cond{display:none}
 .turns>b{font-size:13px;color:var(--dim)}
 .turns>p{margin:4px 0 0}
 .turns summary{padding:4px 0;cursor:pointer}
+.turns.shut>p,.turns.shut summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turns .fold{min-height:36px;margin:4px 0 -6px;padding:0;border:0;background:none;color:var(--link);font-size:14px;font-weight:700;cursor:pointer}
 .turns .ans{margin:4px 0 6px;padding:12px 14px}
 #bypost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:12px;font-size:15px}
 #bypost:empty{display:none}

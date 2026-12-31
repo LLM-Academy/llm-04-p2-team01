@@ -233,6 +233,16 @@ function talkBox(){
   L.forEach(t=>{if(!t.ans)return d.append(el('p','','+ '+t.q));const x=el('details'),b=ansBox({q:t.q,...t.ans});b.querySelector('h2').remove();x.append(el('summary','',t.q),b);d.append(x)});
   return d;
 }
+// 적은 말이 세 줄을 넘으면(긴 문장이 줄바꿈된 것도 셈) 처음 문장과 최근 두 개만 한 줄씩 보이고, 나머지는 펼치기로 봄. 화면에 넣은 뒤에 부름
+let wideTalk=''; // 펼쳐 둔 검색(q)
+function foldTalk(d){
+  const K=[...d.children].slice(1),lines=K.reduce((n,k)=>{const e=k.querySelector('summary')||k;return n+Math.max(1,Math.round((e.clientHeight-parseFloat(getComputedStyle(e).paddingTop)*2)/parseFloat(getComputedStyle(e).lineHeight))||1)},0);
+  if(lines<=3)return;
+  const more=Math.max(0,K.length-3),b=el('button','fold'),draw=()=>{
+    const on=wideTalk===query;d.classList.toggle('shut',!on);K.forEach((k,i)=>{k.hidden=!on&&i>0&&i<K.length-2;if(!on)k.open=false});
+    b.textContent=on?tr('접기'):more?tr`펼치기 (${more}개 더)`:tr('펼치기');b.setAttribute('aria-expanded',on)};
+  b.type='button';b.onclick=()=>{wideTalk=wideTalk===query?'':query;draw()};d.append(b);draw();
+}
 function rec(){
   const R=$('#picks'),N=$('#near');if(reading)return N.replaceChildren();
   R.classList.toggle('busy',onlyAns());R.classList.toggle('alone',onlyAns());
@@ -247,7 +257,7 @@ function rec(){
     const p=el('p','tip');p.append(el('b','',n?tr`조건에 모두 맞는 매물은 ${n}개뿐이에요.`:tr('조건에 모두 맞는 매물이 없어요.')),' '+picks.tip);out.push(p);
     if(picks.go)out.push(row([chip(tr('이 조건으로 바꾸기'),()=>{picks.go();refresh()})]));
   }
-  R.replaceChildren(...out);N.replaceChildren(...(picks.offers?.length&&!onMap()?[offerBox(picks.offers)]:[]));
+  R.replaceChildren(...out);const log=R.querySelector('.turns');if(log)foldTalk(log);N.replaceChildren(...(picks.offers?.length&&!onMap()?[offerBox(picks.offers)]:[]));
   // 화면 번역이 없는 말로 물었으면 결과 위쪽도 그 말로 바꿔 보여 줌
   clearTimeout(sayWait);R.lang=N.lang='';if(told&&!trOff)sayWait=setTimeout(()=>{R.lang=N.lang=told;speak([R,N],told)},150);
   saveSeek();hintBox();
