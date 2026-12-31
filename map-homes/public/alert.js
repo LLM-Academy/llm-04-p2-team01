@@ -128,10 +128,10 @@ function watchBar(){
   if(broker)return[]; // 공인중개사와 집주인은 방을 찾지 않음
   const w=condNow();if(!window.HOMES||!condNames(w).length)return[];
   const d=el('div','watch'),mine=alarm.list.find(o=>condKey(o)===condKey(w)),said=watchSaid;watchSaid='';
-  if(extra.has('women')&&window.sex!=='f')d.append(el('p','',tr('여성 전용 방 알림은 프로필에서 성별을 여성으로 고르면 받을 수 있습니다.')));
+  if(extra.has('women')&&window.sex!=='f')d.append(el('p','',tr('여성 전용 방 알림은 내 계정에서 성별을 여성으로 고르면 받을 수 있습니다.')));
   else if(mine)d.append(el('p','',pushSaidOf==='home'&&pushSaid||(pushFor('home')?tr('이 조건에 맞는 새 방이 올라오면 사이트를 닫아 둬도 알려 드립니다.'):tr('이 조건으로 새 방을 지켜보고 있습니다.'))),chip(tr('알림 설정'),()=>{location.hash='homealert'}));
   else d.append(el('p','',said||tr('이 조건에 맞는 새 방이 올라오면 알림을 받으시겠습니까?')),chip(tr('새 방 알림 받기'),()=>{
-    if(alarm.list.length>=WATCH_MAX)watchSaid=tr`알림은 ${WATCH_MAX}개까지 받을 수 있습니다. 프로필의 알림 설정에서 하나를 지워 주세요.`;
+    if(alarm.list.length>=WATCH_MAX)watchSaid=tr`알림은 ${WATCH_MAX}개까지 받을 수 있습니다. 내 계정의 알림 설정에서 하나를 지워 주세요.`;
     else{
       const was=alarm;alarm={known:(window.HOMES||[]).map(o=>o.id),list:[{id:Date.now(),at:Date.now(),...w},...alarm.list],news:alarm.news};
       if(!keepWatch()){alarm=was;watchSaid=tr('이 브라우저에 저장하지 못했습니다.')}
@@ -167,7 +167,7 @@ function watchPage(){
   const W=$('#watch'),on=document.body.dataset.page==='rooms',h=location.hash.slice(1);W.hidden=!on;
   if(document.body.dataset.page!=='alerts')noHome=false;
   if(!on){litFavs.clear();return}
-  const at=W.scrollTop,box=el('div','wrap'),back=el('a','toMe','← '+tr('프로필'));back.href='#me';box.append(back);
+  const at=W.scrollTop,box=el('div','wrap'),back=el('a','toMe','← '+tr('내 계정'));back.href='#me';box.append(back);
   if(h==='homes')favPage(box);else alarmPage(box);
   W.replaceChildren(box);W.scrollTop=at;
 }

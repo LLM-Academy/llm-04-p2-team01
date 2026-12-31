@@ -1,7 +1,7 @@
 // 검색(첫 화면과 결과)과 내 정보. 적은 말은 AI(api/find.js, Gemini)가 조건으로 바꾸고, 동네와 매물은 우리 자료(data/homes.js)에서만 고름
 // AI를 쓸 수 없으면 챗봇의 낱말 읽기(parse)로 대신함
 // ---- 내 정보: 한 번만 넣으면 검색할 때마다 저절로 들어감. 이 브라우저에만 저장(로그인 계정에는 아직 저장할 곳이 없음) ----
-// 가입할 때 묻는 것은 대학교, 성별, 나라 세 가지뿐(나라는 index.html의 nation). 돈과 통학 시간은 검색할 때마다 조건으로 받음
+// 가입할 때 묻는 것은 대학교, 성별, 화면 언어 세 가지뿐. 돈과 통학 시간은 검색할 때마다 조건으로 받음
 let my={};try{const o=JSON.parse(localStorage['gj-me'])||{};for(const k of ['uni','gender'])if(o[k]&&!broker)my[k]=o[k]}catch{}
 // my: uni 대학교, gender 성별(f, m, x는 밝히지 않음). 여성이 아니면 여성 전용 매물을 뺌(room.js의 barred). 공인중개사는 둘 다 없이 모든 매물을 봄
 const MINE={
@@ -415,11 +415,14 @@ function checkCard(li,o,T){
   d.append(p);li.append(d);
 }
 // ---- 첫 화면: 로그인 알림, 최근 검색. 내 정보를 묻는 칸은 내 정보 화면에만 있음 ----
-const pickOne=(id,label,L,now,go)=>{const w=el('label','line'),s=el('select');w.append(el('b','',label),s);s.id=id;L.forEach(([v,n])=>{const o=el('option','',n);o.value=v;s.append(o)});s.value=now??'';s.onchange=()=>go(s.value);return w};
+const pickOne=(id,label,L,now,go)=>{const w=el('label','line'),s=el('select');w.append(el('b','',label),s);s.id=id;L.forEach(([v,n])=>{const o=el('option','',n);o.value=v;s.append(o)});s.value=now??'';const done=()=>w.classList.toggle('set',!!s.value);done();s.onchange=()=>{done();go(s.value)};return w}; // set: 고른 칸. 이름표 없이 고른 값만 보임
 const uniOne=id=>pickOne(id,tr('대학교'),[['',tr('고르기')],...U.map(u=>[u.name,full(u)])],my.uni||'',v=>setMine('uni',v||undefined));
 const GENDER=[['f','여성'],['m','남성'],['x','밝히지 않음']];
 const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(([v,n])=>[v,tr(n)])],my.gender,v=>setMine('gender',v||undefined));
-function natOne(){const b=el('button','line'),v=el('span',nation?'set':'',nation?nation.own:tr('고르기'));b.type='button';b.append(el('b','','나라 · Country'),v);if(nation?.lang)v.lang=nation.lang;b.setAttribute('aria-haspopup','dialog');b.onclick=()=>$('#start').showModal();return b}
+// 화면 언어. 고르지 않으면 '자동'으로 기기 언어를 따름. 번역(lang/언어.js)이 없는 말은 흐리게 보이고 고를 수 없음. 번역을 넣고 list.js에 더하면 열림
+const TONGUES=[['en','English'],['zh-Hans','中文'],['ko','한국어'],['vi','Tiếng Việt']];
+const ownLang=()=>{try{const l=localStorage['gj-lang'];return TONGUES.some(x=>x[0]===l)&&usable(l)?l:''}catch{return ''}};
+const langOne=(id,go)=>{const w=pickOne(id,'언어 · Language',[['',tr`자동 (${TONGUES.find(x=>x[0]===browser())[1]})`],...TONGUES.map(([l,n])=>[l,usable(l)?n:`${n} (${tr('준비 중')})`])],ownLang(),go);[...w.querySelectorAll('option')].forEach(o=>{if(o.value)o.lang=o.value;o.disabled=!usable(o.value)});return w};
 function myBox(){guestBox();window.postBox?.();hintBox();if(!$('#me').hidden)mePage()}
 // 로그인하지 않았으면(닉네임만 정한 사람 포함) AI 검색은 로그인해야 한다고 알림
 function guestBox(){
@@ -495,19 +498,19 @@ async function account(){
     location.replace('./');
   };L.push(b)}
   if(a.hidden){const b=el('button','btn',tr`숨긴 글 ${a.hidden}개 다시 보기`);b.type='button';b.onclick=async()=>{b.disabled=true;accountSaid=await w.unhide().then(()=>'',()=>tr('저장하지 못했습니다. 잠시 뒤 다시 해 주세요.'));account()};L.push(b)}
-  B.replaceChildren(...L,msg,el('p','fine',a.note));
+  B.replaceChildren(...L,msg);$('#privacy').textContent=a.note;
 }
-window.accountChanged=()=>{if(!sameRole())return;door();guestBox();seekOwnerChanged();homeOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)!$('#account')===signedIn()?mePage():account()};
+window.accountChanged=()=>{if(!sameRole())return;guestBox();seekOwnerChanged();homeOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)!$('#account')===signedIn()?mePage():account()};
 addEventListener('storage',e=>{if((!e.key||e.key.startsWith('sb-')||e.key==='gj-agent')&&sameRole())guestBox();if(!e.key||e.key==='gj-mine')window.postBox?.()});
 // 프로필 맨 아래의 개인정보처리방침과 자료 출처
 const lawRow=()=>{const d=el('div','laws');d.append(...[['개인정보처리방침','privacy'],['자료 출처','sources']].map(([n,p])=>{const a=el('a','fine',tr(n));a.href=`${p}.html?lang=${lang}`;a.target='_blank';return a}));return d};
 function mePage(){
   if(!signedIn()){ // 로그인하지 않았으면 가입, 로그인과 내 정보 세 가지만
     const M=$('#me'),box=el('div','wrap'),two=el('div','auth'),L=el('div','lines'),msg=el('p','fine'),f=document.activeElement?.id;msg.setAttribute('role','status');
-    two.append(...authRow(msg),msg);L.append(uniOne('uni'),genderOne('gender'),natOne());box.append(two,L,lawRow());M.replaceChildren(box);if(f)document.getElementById(f)?.focus();return;
+    two.append(...authRow(msg),msg);L.append(uniOne('uni'),genderOne('gender'),langOne('lang',setLang));box.append(L,two,lawRow());M.replaceChildren(box);if(f)document.getElementById(f)?.focus();return;
   }
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
-  const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);
+  const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);const N=$('#privacy')||el('p','fine');N.id='privacy';
   const at=M.scrollTop,f=document.activeElement?.id;
   const list=(h,n)=>{const a=el('a','line');a.href='#'+h;a.append(el('b','',tr(n)),el('span','','›'));return a};
   const deal=(h,n)=>{const a=list('',n);a.href=h;return a};
@@ -515,10 +518,10 @@ function mePage(){
   box.append(acc,
     // 공인중개사와 집주인은 방을 찾지 않으므로 찜과 알림 대신 매물 관리
     broker?sec('매물','',deal('agent.html','내가 올린 매물 수정'),deal('agent.html#new','매물 등록'),...window.TRY?[]:[list('homealert','알림 설정')]):sec(tr('매물'),'',rooms,list('homealert','알림 설정')),
-    ...window.TRY?[]:[sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워'))],
-    ...(broker?[]:[sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어갑니다.'),uniOne('uni'),genderOne('gender')),
-    sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀝니다.'),natOne())]),
-    el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보냅니다. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾습니다.':tr('내 정보는 이 브라우저에만 저장됩니다. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보냅니다. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾습니다.')),
+    ...window.TRY?[]:[sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','내 활동'),list('follows','팔로잉·팔로워'))],
+    ...(broker?[]:[sec(tr('내 정보'),'',uniOne('uni'),genderOne('gender')),
+    sec(tr('설정'),'',langOne('lang',setLang))]),
+    N,el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보냅니다. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾습니다.':tr('내 정보는 이 브라우저에만 저장됩니다. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보냅니다. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾습니다.')),
     el('p','fine',tr('최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장됩니다.')));
   if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면입니다. 계약하기 전에는 한국어 원문을 확인하세요.')));
   box.append(lawRow());

@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>자료 출처</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:#fff;color:#0f1419;font:500 15.5px/1.7 'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:#fff;color:#0f1419;font:500 15.5px/1.7 'Be Vietnam Pro','Pretendard Variable','Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
 header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;padding:8px 20px;border-bottom:1px solid #e3e8eb;background:#fff}
 a{color:#0b66a8}
 header a{padding:8px 0;font-weight:700;text-decoration:none}
@@ -44,11 +45,13 @@ tbody th{min-width:96px;font-weight:700}
 .srcs li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px;margin:0;padding:12px 0;border-bottom:1px solid #e3e8eb}
 .srcs small{grid-column:1/-1;color:#536471;font-size:13.5px;line-height:1.55}
 @media (max-width:640px){.srcs li{grid-template-columns:1fr}}
+html[lang=zh-Hans] body,html[lang=zh-Hans] body :is(.mark,.cnt,.plan,.here,.card,.shop .name){font-family:'Be Vietnam Pro','PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC','Pretendard Variable',sans-serif}
+html[lang=zh-Hans] body,html[lang=zh-Hans] body *{word-break:normal}
 </style>
 
 </head>
 <body>
-<header><a href="./">‹ <span id="back">처음으로</span></a><nav aria-label="Language"><button type="button" data-l="ko" lang="ko">한국어</button><button type="button" data-l="vi" lang="vi">Tiếng Việt</button><button type="button" data-l="en" lang="en">English</button></nav></header>
+<header><a href="./">‹ <span id="back">처음으로</span></a><nav aria-label="Language"><button type="button" data-l="ko" lang="ko">한국어</button><button type="button" data-l="vi" lang="vi">Tiếng Việt</button><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="zh-Hans" lang="zh-Hans">中文</button></nav></header>
 <main>
 <article lang="ko">
 <h1>자료 출처</h1>
@@ -161,16 +164,53 @@ tbody th{min-width:96px;font-weight:700}
 <li><b>Dịch tự động, trả lời câu hỏi</b><span>Google Gemini</span><small>Nội dung bạn viết bằng ngôn ngữ khác, bài viết cộng đồng, tin nhắn gửi chủ nhà mẫu và ảnh hợp đồng mẫu được gửi đến Google để dịch và trả lời.</small></li>
 </ul>
 </article>
+<article lang="zh-Hans" hidden>
+<h1>资料来源</h1>
+<p>本网站使用的资料及其提供者。</p>
+<h2>房源和月租</h2>
+<ul class="srcs">
+<li><b>示例房源</b><span>由我们团队制作</span><small>并非真实房源。</small></li>
+<li><b>实际成交月租</b><span><a href="https://www.data.go.kr/data/15126472/openapi.do" target="_blank" rel="noopener">国土交通部</a></span><small>2025年12月至2026年12月。区域月租为40㎡以下合同的中位数，仅显示合同达5件以上的区域。</small></li>
+</ul>
+<h2>大学和通学</h2>
+<ul class="srcs">
+<li><b>留学生人数</b><span><a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309" target="_blank" rel="noopener">教育部</a></span><small>2026年</small></li>
+<li><b>大学位置</b><span>Kakao地点搜索</span><small>2026年12月24日</small></li>
+<li><b>通学时间</b><span>KakaoMap路线查询</span><small>2026年12月24日至25日。从各行政福利中心到大学测算。</small></li>
+</ul>
+<h2>周边设施</h2>
+<ul class="srcs">
+<li><b>餐厅、食品店</b><span>KakaoMap</span><small>实时搜索</small></li>
+<li><b>超市、便利店、自助洗衣店、药店、健身房、自习咖啡馆</b><span><a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener">小工商人市场振兴公团</a></span><small>2026年9月</small></li>
+<li><b>银行、大型公园的边界</b><span>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者</span><small>ODbL</small></li>
+<li><b>公园</b><span><a href="https://www.data.go.kr/data/15012890/standard.do" target="_blank" rel="noopener">全国城市公园资料</a></span><small>2025年2月至2026年8月。部分公园可能尚未建成。</small></li>
+<li><b>图书馆</b><span><a href="https://www.data.go.kr/data/15013109/standard.do" target="_blank" rel="noopener">全国图书馆资料</a></span><small>2026年7月至11月。仅包括公共图书馆</small></li>
+<li><b>外国人友好医院</b><span><a href="https://www.studyingwangju.kr/58/pageview.do" target="_blank" rel="noopener">Study in Gwangju</a>, <a href="https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68" target="_blank" rel="noopener">光州市</a></span><small>2026年12月28日确认</small></li>
+<li><b>区厅、行政福利中心</b><span><a href="https://www.data.go.kr/data/3082663/fileData.do" target="_blank" rel="noopener">光州市</a>，位置 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 贡献者</span><small>2025年7月29日</small></li>
+<li><b>外国人支援机构</b><span><a href="https://www.data.go.kr/data/15005646/fileData.do" target="_blank" rel="noopener">光山区</a>, <a href="https://www.data.go.kr/data/15062057/fileData.do" target="_blank" rel="noopener">光州市</a>, <a href="https://www.immigration.go.kr/immigration/1708/subview.do" target="_blank" rel="noopener">法务部</a></span></li>
+<li><b>安保灯、路灯、CCTV</b><span><a href="https://www.data.go.kr" target="_blank" rel="noopener">韩国公共数据门户</a></span><small>2023年至2026年。数量多并不代表该区域更安全。</small></li>
+</ul>
+<h2>社区信息</h2>
+<ul class="srcs">
+<li><b>各国籍外国人人数</b><span><a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do" target="_blank" rel="noopener">法务部</a>, <a href="https://www.data.go.kr/data/15050551/fileData.do" target="_blank" rel="noopener">光山区</a></span><small>各区：2026年9月。光山区各洞：2026年7月22日</small></li>
+<li><b>外国人比例</b><span><a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do" target="_blank" rel="noopener">法务部</a>, <a href="https://jumin.mois.go.kr/statMonth.do" target="_blank" rel="noopener">行政安全部</a></span><small>2026年9月。登记外国人 ÷（登记韩国居民 + 登记外国人），由我们团队计算</small></li>
+<li><b>行政洞边界</b><span>韩国统计厅 SGIS, <a href="https://github.com/vuski/admdongkor" target="_blank" rel="noopener">admdongkor</a></span><small>CC BY 4.0，以2026年10月1日为准，部分已修改</small></li>
+</ul>
+<h2>翻译和AI</h2>
+<ul class="srcs">
+<li><b>自动翻译、回答问题</b><span>Google Gemini</span><small>您用其他语言写的内容、社区帖子、发给示例房东的消息和示例合同的照片会发送给Google，用于翻译和回答。</small></li>
+</ul>
+</article>
 </main>
 <script>
-// 자료가 바뀌면 세 언어를 같이 고침. 홈 화면에는 두지 않고, 지도 구석의 © OpenStreetMap과 프로필, 중개사 화면 아래에서 옴
+// 자료가 바뀌면 네 언어를 같이 고침. 홈 화면에는 두지 않고, 지도 구석의 © OpenStreetMap과 프로필, 중개사 화면 아래에서 옴
 function show(l){
   document.documentElement.lang=l;for(const a of document.querySelectorAll('article')){a.hidden=a.lang!==l;if(!a.hidden)document.title=a.querySelector('h1').textContent}
   for(const b of document.querySelectorAll('nav button')){b.setAttribute('aria-pressed',b.dataset.l===l);b.onclick=()=>show(b.dataset.l)}
-  document.querySelector('#back').textContent={ko:'처음으로',en:'Home',vi:'Trang đầu'}[l];
+  document.querySelector('#back').textContent={ko:'처음으로',en:'Home',vi:'Trang đầu','zh-Hans':'首页'}[l];
 }
 let l=new URLSearchParams(location.search).get('lang');if(!l)try{l=localStorage['gj-lang']}catch{}
-show(['ko','en','vi'].includes(l)?l:'ko');
+show(['ko','en','vi','zh-Hans'].includes(l)?l:'ko');
 </script>
 </body>
 </html>
