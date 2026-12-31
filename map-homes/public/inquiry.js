@@ -6,35 +6,38 @@ const inqTr=({k,v=[]})=>v.reduce((s,x,i)=>s.replaceAll(`{${i}}`,()=>x.m!==undefi
 // 매물마다 정해진 답. 같은 집에 다시 물어도 같은 답이 나옴
 const dice=(o,salt,n)=>{let h=Math.imul(o.id+salt*97,2654435761);h^=h>>>15;return(Math.imul(h,2246822519)>>>16)%n};
 const T=(k,...v)=>({k,v});
-const lacks0=(id,word,salt,next)=>({when:o=>!o.has.includes(id),q:()=>T('방에 {0} 있나요?',{w:word}),
-  a:o=>dice(o,salt,2)?T('방에 {0} 없어요. 직접 사서 놓으셔도 돼요.',{w:word}):T('지금은 {0} 없지만, 계약하시면 입주 전에 놓아 드릴게요.',{w:word}),next});
-// 질문: when 이 매물에서 먼저 권할지(매물 정보에 없는 것만), q 질문, a 예시 집주인의 답, next 이어서 물어볼 질문
+const lacks0=(id,word,salt)=>({step:1,when:o=>!o.has.includes(id),q:()=>T('방에 {0} 있나요?',{w:word}),
+  a:o=>dice(o,salt,2)?T('방에 {0} 없어요. 직접 사서 놓으셔도 돼요.',{w:word}):T('지금은 {0} 없지만, 계약하시면 입주 전에 놓아 드릴게요.',{w:word}),next:()=>[]});
+// 질문: step 집 구하는 단계(권하는 순서), when 이 매물에서 권할지(매물 정보에 없는 것만. 없으면 앞의 답에 이어서만 권함), q 질문, a 예시 집주인의 답, next 이어서 물어볼 질문
 const ASKS={
-  pass:{when:()=>true,q:()=>T('외국인등록증이 아직 없는데 여권으로 계약할 수 있나요?'),
-    a:o=>dice(o,1,3)?T('네, 여권으로 계약할 수 있어요. 외국인등록증이 나오면 알려 주세요.'):T('외국인등록증이 나온 뒤에 계약하고 싶어요. 그때까지 방은 맡아 둘게요.'),next:o=>dice(o,1,3)?['papers','report']:['hold']},
-  report:{when:o=>!o.has.includes('report'),q:()=>T('이 주소로 체류지 신고를 할 수 있나요?'),
-    a:o=>o.has.includes('report')||dice(o,2,3)?T('네, 할 수 있어요. 신고할 때 쓸 계약서를 드릴게요.'):T('이 방은 주소 신고가 어려워요.'),next:o=>['papers']},
-  split:{when:o=>o.dep>=200,q:()=>T('보증금을 두 번에 나눠 낼 수 있나요?'),
-    a:o=>dice(o,3,2)?T('네, 계약할 때 절반을 내고 나머지는 나중에 내셔도 돼요.'):T('보증금은 입주하기 전에 모두 내셔야 해요.'),next:o=>dice(o,3,2)?['rest']:['back']},
-  insure:{when:()=>true,q:()=>T('보증금 보증보험에 가입할 수 있나요?'),
-    a:o=>dice(o,4,2)?T('네, 가입할 수 있어요. 필요한 서류를 준비해 드릴게요.'):T('가입할 수 있는지 아직 몰라요. 확인해 보고 알려 드릴게요.'),next:()=>['back']},
-  washer:lacks0('washer','세탁기',5,()=>['fix']),
-  aircon:lacks0('aircon','에어컨',6,()=>['fix']),
-  fridge:lacks0('fridge','냉장고',7,()=>['fix']),
-  bed:lacks0('bed','침대',8,()=>['visit']),
-  power:{when:o=>!o.bills.includes('elec'),q:()=>T('전기 요금은 한 달에 보통 얼마나 나오나요?'),a:o=>T('보통 {0} 정도예요. 여름에는 에어컨 때문에 더 나올 수 있어요.',{m:2+dice(o,9,3)}),next:()=>['fix']},
-  short:{when:o=>o.stay>6,q:o=>T('{0}개월보다 짧게 계약할 수 있나요?',o.stay),
-    a:o=>dice(o,10,2)?T('6개월도 할 수 있어요. 대신 월세가 {0} 올라요.',{m:3}):T('아니요, 최소 {0}개월은 계약하셔야 해요.',o.stay),next:()=>['leave']},
-  nego:{when:o=>o.has.includes('nego'),q:()=>T('월세를 조금 낮출 수 있나요?'),
-    a:o=>dice(o,11,2)?T('보증금을 {0} 더 내시면 월세를 {1} 낮춰 드릴게요.',{m:100},{m:1}):T('1년 넘게 사시면 월세를 {0} 낮춰 드릴게요.',{m:1}),next:()=>['leave']},
-  visit:{when:()=>true,q:()=>T('방을 직접 보러 갈 수 있나요?'),a:()=>T('네, 평일 저녁이나 주말에 보실 수 있어요. 오시기 전에 알려 주세요.'),next:()=>['papers']},
-  back:{when:()=>true,q:()=>T('이사 나갈 때 보증금은 언제 돌려받나요?'),a:()=>T('나가시는 날 방을 같이 확인하고 바로 돌려드려요.'),next:()=>['leave']},
-  leave:{when:()=>true,q:()=>T('계약 기간이 끝나기 전에 나가야 하면 어떻게 하나요?'),a:()=>T('다음 세입자를 구하면 나가실 수 있어요. 한 달 전에는 알려 주세요.'),next:()=>['back']},
-  fix:{when:()=>true,q:()=>T('보일러나 가전이 고장 나면 누가 고치나요?'),a:()=>T('오래돼서 고장 난 것은 제가 고쳐 드려요. 고장 나면 바로 알려 주세요.'),next:()=>['back']},
-  // 아래는 앞의 답에 이어서만 권함
-  papers:{q:()=>T('계약할 때 무엇을 준비해야 하나요?'),a:()=>T('신분증과 계약금이 필요해요. 방을 직접 보고 계약서를 쓴 다음에 보내 주세요.'),next:()=>['back']},
-  hold:{q:()=>T('방을 맡아 두려면 돈을 먼저 내야 하나요?'),a:()=>T('아니요, 돈은 계약서를 쓸 때 내시면 돼요.'),next:()=>['visit']},
-  rest:{q:()=>T('나머지 보증금은 언제까지 내야 하나요?'),a:()=>T('입주하는 날까지 내시면 돼요.'),next:()=>['back']}
+  // 1. 방 확인. 여권 계약과 체류지 신고는 안 되면 그 방을 포기해야 할 수 있어 맨 앞에 둠
+  pass:{step:1,when:()=>true,q:()=>T('외국인등록증이 아직 없는데 여권으로 계약할 수 있나요?'),
+    a:o=>dice(o,1,3)?T('네, 여권으로 계약할 수 있어요. 외국인등록증이 나오면 알려 주세요.'):T('외국인등록증이 나온 뒤에 계약하고 싶어요. 그때까지 방은 맡아 둘게요.'),next:o=>dice(o,1,3)?[]:['hold']},
+  report:{step:1,when:o=>!o.has.includes('report'),q:()=>T('이 주소로 체류지 신고를 할 수 있나요?'),
+    a:o=>o.has.includes('report')||dice(o,2,3)?T('네, 할 수 있어요. 신고할 때 쓸 계약서를 드릴게요.'):T('이 방은 주소 신고가 어려워요.'),next:()=>[]},
+  visit:{step:1,when:()=>true,q:()=>T('방을 직접 보러 갈 수 있나요?'),a:()=>T('네, 평일 저녁이나 주말에 보실 수 있어요. 오시기 전에 알려 주세요.'),next:()=>[]},
+  washer:lacks0('washer','세탁기',5),
+  aircon:lacks0('aircon','에어컨',6),
+  fridge:lacks0('fridge','냉장고',7),
+  bed:lacks0('bed','침대',8),
+  power:{step:1,when:o=>!o.bills.includes('elec'),q:()=>T('전기 요금은 한 달에 보통 얼마나 나오나요?'),a:o=>T('보통 {0} 정도예요. 여름에는 에어컨 때문에 더 나올 수 있어요.',{m:2+dice(o,9,3)}),next:()=>[]},
+  hold:{step:1,q:()=>T('방을 맡아 두려면 돈을 먼저 내야 하나요?'),a:()=>T('아니요, 돈은 계약서를 쓸 때 내시면 돼요.'),next:()=>[]},
+  // 2. 조건 확인
+  nego:{step:2,when:o=>o.has.includes('nego'),q:()=>T('월세를 조금 낮출 수 있나요?'),
+    a:o=>dice(o,11,2)?T('보증금을 {0} 더 내시면 월세를 {1} 낮춰 드릴게요.',{m:100},{m:1}):T('1년 넘게 사시면 월세를 {0} 낮춰 드릴게요.',{m:1}),next:()=>[]},
+  split:{step:2,when:o=>o.dep>=200,q:()=>T('보증금을 두 번에 나눠 낼 수 있나요?'),
+    a:o=>dice(o,3,2)?T('네, 계약할 때 절반을 내고 나머지는 나중에 내셔도 돼요.'):T('보증금은 입주하기 전에 모두 내셔야 해요.'),next:o=>dice(o,3,2)?['rest']:[]},
+  short:{step:2,when:o=>o.stay>6,q:o=>T('{0}개월보다 짧게 계약할 수 있나요?',o.stay),
+    a:o=>dice(o,10,2)?T('6개월도 할 수 있어요. 대신 월세가 {0} 올라요.',{m:3}):T('아니요, 최소 {0}개월은 계약하셔야 해요.',o.stay),next:()=>[]},
+  rest:{step:2,q:()=>T('나머지 보증금은 언제까지 내야 하나요?'),a:()=>T('입주하는 날까지 내시면 돼요.'),next:()=>[]},
+  // 3. 계약 전 확인
+  insure:{step:3,when:()=>true,q:()=>T('보증금 보증보험에 가입할 수 있나요?'),
+    a:o=>dice(o,4,2)?T('네, 가입할 수 있어요. 필요한 서류를 준비해 드릴게요.'):T('가입할 수 있는지 아직 몰라요. 확인해 보고 알려 드릴게요.'),next:()=>[]},
+  papers:{step:3,when:()=>true,q:()=>T('계약할 때 무엇을 준비해야 하나요?'),a:()=>T('신분증과 계약금이 필요해요. 방을 직접 보고 계약서를 쓴 다음에 보내 주세요.'),next:()=>[]},
+  // 4. 살면서, 나갈 때
+  fix:{step:4,when:()=>true,q:()=>T('보일러나 가전이 고장 나면 누가 고치나요?'),a:()=>T('오래돼서 고장 난 것은 제가 고쳐 드려요. 고장 나면 바로 알려 주세요.'),next:()=>[]},
+  leave:{step:4,when:()=>true,q:()=>T('계약 기간이 끝나기 전에 나가야 하면 어떻게 하나요?'),a:()=>T('다음 세입자를 구하면 나가실 수 있어요. 한 달 전에는 알려 주세요.'),next:()=>['back']},
+  back:{step:4,when:()=>true,q:()=>T('이사 나갈 때 보증금은 언제 돌려받나요?'),a:()=>T('나가시는 날 방을 같이 확인하고 바로 돌려드려요.'),next:()=>['leave']}
 };
 // 이 매물에 맞는 질문인지. 매물 정보에 이미 적힌 것(세탁기가 있는 방의 세탁기 질문)은 권하지도, AI에 알리지도 않음
 const fitsHome=(a,o)=>!a.when||a.when(o);
@@ -51,11 +54,12 @@ const INQ='gj-inquiry';
 let talks={};try{talks=JSON.parse(sessionStorage[INQ]||'{}')||{}}catch{}
 const keepTalks=()=>{try{sessionStorage[INQ]=JSON.stringify(talks)}catch{};const b=$('#sheet .askhost');if(b&&inqHome)b.textContent=tr(hostText(inqHome))};
 const koOf=m=>m.k?inqKo(m):m.ko,myOf=m=>m.k?inqTr(m):m.l===lang&&m.t||m.ko;
-// 다음에 물어볼 질문: 마지막 답에 이어지는 것 먼저, 그다음 이 매물 정보에 없는 것. 이미 물은 것은 뺌. [화면에 적을 글, 한국어, 준비된 질문의 이름]
+// 다음에 물어볼 질문: 마지막 답에 이어지는 것 먼저, 그다음 지금 단계에서 안 물은 것, 다음 단계들, 건너뛴 앞 단계 순서. 이미 물은 것은 뺌. [화면에 적을 글, 한국어, 준비된 질문의 이름]
 function suggest(o){
   const L=talks[o.id]||[],done=new Set(L.map(m=>m.id)),last=L.at(-1),said=new Set(L.map(koOf)),out=[];
   if(last?.next?.ko&&!said.has(last.next.ko)&&(lang==='ko'||last.next.l===lang))out.push([lang==='ko'?last.next.ko:last.next.t,last.next.ko]);
-  const ids=[...(last?.by==='host'&&ASKS[last.of]?.next(o)||[]),...Object.keys(ASKS).filter(k=>ASKS[k].when?.(o))];
+  const now=ASKS[L.findLast(m=>ASKS[m.id])?.id]?.step||1,turn=k=>(ASKS[k].step-now+4)%4;
+  const ids=[...(last?.by==='host'&&ASKS[last.of]?.next(o)||[]),...Object.keys(ASKS).filter(k=>ASKS[k].when?.(o)).sort((a,b)=>turn(a)-turn(b))];
   [...new Set(ids)].filter(k=>!done.has(k)&&fitsHome(ASKS[k],o)).forEach(k=>{const q=ASKS[k].q(o);out.push([inqTr(q),inqKo(q),k])});
   return out;
 }
