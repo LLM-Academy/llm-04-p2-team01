@@ -1,4 +1,4 @@
-// Gemini를 부르는 공통 코드. 번역(translate.js)과 검색(find.js) 등이 같이 씀. photo: 같이 보낼 사진 {mimeType, data}(contract.js). 파일 이름이 _로 시작해 주소가 생기지 않음
+// Gemini를 부르는 공통 코드. 번역(translate.js)과 검색(find.js) 등이 같이 씀. photo: 같이 보낼 사진이나 PDF {mimeType, data} 또는 그 목록(contract.js). 파일 이름이 _로 시작해 주소가 생기지 않음
 // 키는 Vercel 환경 변수 GEMINI_API_KEY에만 있음
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
@@ -9,7 +9,7 @@ async function gemini(system, data, schema, ms, again = true, photo) {
     headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim() },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: 'user', parts: [...(photo ? [{ inlineData: photo }] : []), { text: JSON.stringify(data) }] }],
+      contents: [{ role: 'user', parts: [...[].concat(photo || []).map((inlineData) => ({ inlineData })), { text: JSON.stringify(data) }] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
     }),
   });
