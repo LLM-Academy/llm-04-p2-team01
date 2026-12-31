@@ -83,18 +83,18 @@ window.arrive=()=>{
   if(r!=='user'){location.href='agent.html';return true}
   joinAs('');skip=step==='done'||!onHome();go('uni');return true;
 };
-// ---- 3. 정보 입력: 대학교, 성별, 나라. 프로필에서 바꿀 수 있음 ----
+// ---- 3. 정보 입력: 대학교, 성별, 화면 언어. 프로필에서 바꿀 수 있음 ----
 const onHome=()=>document.body.dataset.page==='start',onto=()=>{skip=!onHome();go(skip?'done':'guide')};
 let skip=false; // 안내를 이미 봤거나 홈이 아니면 보여 주지 않음
 function uni(){
-  const f=el('form','in info'),L=el('div','lines'),foot=el('div','foot'),next=el('button','cta',tr('다음')),now={uni:my.uni||'',gender:my.gender||'',nation:nation?.id||''},after=()=>go(skip?'done':'guide');
+  const f=el('form','in info'),L=el('div','lines'),foot=el('div','foot'),next=el('button','cta',tr('다음')),now={uni:my.uni||'',gender:my.gender||'',lang},after=()=>go(skip?'done':'guide');
   const one=(k,label,O)=>{const w=pickOne('w'+k,label,[['',tr('고르기')],...O],now[k],v=>{now[k]=v;next.disabled=!now.uni});return w};
-  const N=one('nation','나라 · Country',NATIONS.map(n=>[n.id,n.own]));
+  const N=langOne('wlang',v=>{now.lang=v});
   L.append(one('uni',tr('대학교'),U.map(u=>[u.name,full(u)])),one('gender',tr('성별'),GENDER.map(([v,n])=>[v,tr(n)])),N);
   next.disabled=!now.uni;foot.append(button('later',tr('나중에'),after),next);
   f.onsubmit=e=>{
     e.preventDefault();if(!now.uni)return;setMine('uni',now.uni);setMine('gender',now.gender||undefined);
-    const n=NATIONS.find(n=>n.id===now.nation);after();if(n&&n!==nation)setNation(n,true); // 언어가 달라지면 화면을 다시 엶
+    after();if(now.lang!==lang)setLang(now.lang); // 언어가 달라지면 화면을 다시 엶
   };
   const h=el('h2','',tr('내 정보를 입력해 주세요'));h.id='wh';
   f.append(h,el('p','dim',tr('학교까지 걸리는 시간으로 방을 찾아 드려요. 이 브라우저에만 저장되고, 나중에 바꿀 수 있어요.')),L,foot);
