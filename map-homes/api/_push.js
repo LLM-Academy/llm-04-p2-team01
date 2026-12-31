@@ -33,13 +33,14 @@ async function send(row, data, contact) {
     return r.ok ? 'ok' : r.status === 404 || r.status === 410 ? 'gone' : 'fail';
   } catch (e) { console.error('push', e.name); return 'fail'; }
 }
-// ---- Supabase의 push_alerts 표(supabase/push.sql). 서버만 읽고 쓸 수 있어 비밀키(SUPABASE_SECRET_KEY)를 씀 ----
+// ---- Supabase의 표(supabase/push.sql). 서버만 읽고 쓸 수 있어 비밀키(SUPABASE_SECRET_KEY)를 씀 ----
 const DB = () => process.env.SUPABASE_URL || 'https://ajbhchvqyhpxpijgvtls.supabase.co';
-async function table(method, query = '', body, prefer = 'return=minimal') {
+async function db(method, path, body, prefer = 'return=minimal') {
   const key = (process.env.SUPABASE_SECRET_KEY || '').trim();
-  const r = await fetch(`${DB()}/rest/v1/push_alerts${query}`, { method, signal: AbortSignal.timeout(8000), body: body && JSON.stringify(body), headers: { apikey: key, 'content-type': 'application/json', prefer } });
-  if (!r.ok) throw new Error(`push_alerts ${method} ${r.status}`);
-  return method === 'GET' ? r.json() : null;
+  const r = await fetch(`${DB()}/rest/v1/${path}`, { method, signal: AbortSignal.timeout(8000), body: body && JSON.stringify(body), headers: { apikey: key, 'content-type': 'application/json', prefer } });
+  if (!r.ok) throw new Error(`${path.split('?')[0]} ${method} ${r.status}`);
+  return method === 'GET' || path.startsWith('rpc/') ? r.json() : null;
 }
+const table = (method, query = '', ...rest) => db(method, `push_alerts${query}`, ...rest);
 const ready = () => !!publicKey() && !!process.env.SUPABASE_SECRET_KEY?.trim();
-module.exports = { publicKey, okEndpoint, seal, vapid, send, table, ready };
+module.exports = { publicKey, okEndpoint, seal, vapid, send, db, table, ready };

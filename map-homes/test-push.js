@@ -3,7 +3,7 @@ const assert = require('assert'), C = require('crypto'), fs = require('fs');
 const b64 = (b) => Buffer.from(b).toString('base64url'), un = (s) => Buffer.from(s, 'base64url');
 const server = C.createECDH('prime256v1'); server.generateKeys();
 Object.assign(process.env, { PUSH_KEY: b64(Buffer.from(server.getPrivateKey('hex').padStart(64, '0'), 'hex')), SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'test', CRON_SECRET: 'pass', SITE_URL: 'https://site.test' });
-const P = require('./api/_push.js'), push = require('./api/push.js'), notify = require('./api/notify.js');
+const P = require('./api/_push.js'), push = require('./api/push.js'), notify = require('./api/notify.js'), saves = require('./api/saves.js');
 
 // 1. RFC 8291 부록 A의 예제와 같은 값이 나오는지
 {
@@ -16,7 +16,7 @@ for (const good of ['https://fcm.googleapis.com/fcm/send/a', 'https://web.push.a
 
 // 2. 가짜 휴대폰, 표, 사이트
 const phone = (name) => { const e = C.createECDH('prime256v1'); e.generateKeys(); const auth = C.randomBytes(16); return { e, auth, sub: { endpoint: `https://fcm.googleapis.com/${name}`, keys: { p256dh: b64(e.getPublicKey()), auth: b64(auth) } } }; };
-const phones = {}, rows = new Map(), got = [], status = {};
+const phones = {}, rows = new Map(), hearts = new Set(), got = [], status = {};
 const hm = (k, ...L) => C.createHmac('sha256', k).update(Buffer.concat(L)).digest();
 function open(ph, b) { // 휴대폰 쪽 풀기
   const salt = b.subarray(0, 16), them = b.subarray(21, 86), one = Buffer.from([1]), ikm = hm(hm(ph.auth, ph.e.computeSecret(them)), Buffer.from('WebPush: info\0'), ph.e.getPublicKey(), them, one), prk = hm(salt, ikm);
@@ -30,6 +30,12 @@ globalThis.fetch = async (url, o = {}) => {
   if (u.host === 'site.test') { const f = `${__dirname}/public${u.pathname}`; return fs.existsSync(f) ? reply(200, fs.readFileSync(f, 'utf8')) : u.pathname.endsWith('commute.js') ? reply(200, 'window.COMMUTE={}') : reply(404); }
   if (u.host === 'db.test') {
     assert.equal(o.headers.apikey, 'test');
+    if (u.pathname.endsWith('/rpc/home_counts')) { // push.sql의 home_counts와 같은 셈
+      const n = {}, add = (h, i) => ((n[h] ||= [0, 0])[i]++);
+      hearts.forEach((k) => add(k.split(' ')[1], 0)); rows.forEach((r) => r.favs.forEach((f) => add(f.id, 1)));
+      return reply(200, JSON.stringify(Object.entries(n).map(([h, [a, b]]) => ({ home: +h, saves: a, alerts: b }))));
+    }
+    if (u.pathname.endsWith('/home_saves')) { const b = o.body && JSON.parse(o.body), k = (q) => u.searchParams.get(q).slice(3); o.method === 'POST' ? hearts.add(`${b.who} ${b.home}`) : hearts.delete(`${k('who')} ${k('home')}`); return reply(204); }
     const id = u.searchParams.get('endpoint')?.replace(/^(eq|gt)\./, ''), b = o.body && JSON.parse(o.body);
     if (o.method === 'POST') rows.set(b.endpoint, b); else if (o.method === 'DELETE') rows.delete(id); else if (o.method === 'PATCH') Object.assign(rows.get(id), b);
     return o.method === 'GET' ? reply(200, JSON.stringify([...rows.values()])) : reply(204);
@@ -41,7 +47,8 @@ globalThis.fetch = async (url, o = {}) => {
   got.push([name, open(phones[name], Buffer.from(o.body))]); return reply(201);
 };
 const call = async (fn, req) => { let r = {}; const res = { setHeader() {}, status(s) { r.status = s; return this; }, json(b) { r.body = b; return this; } }; await fn({ method: 'POST', query: {}, ...req }, res); return r; };
-const post = (body, origin = 'https://site.test') => call(push, { headers: { origin, host: 'site.test' }, body }), run = (q = {}, pass = 'pass') => call(notify, { method: 'GET', query: q, headers: { authorization: `Bearer ${pass}` } });
+let ip = 0;
+const post = (body, origin = 'https://site.test') => call(push, { headers: { origin, host: 'site.test', 'x-real-ip': `${ip++}` }, body }), run = (q = {}, pass = 'pass') => call(notify, { method: 'GET', query: q, headers: { authorization: `Bearer ${pass}` } });
 const cond = (o) => ({ u: '전남대학교', fee: null, dep: null, limit: null, forms: [], extra: [], ...o });
 
 (async () => {
@@ -69,9 +76,36 @@ const cond = (o) => ({ u: '전남대학교', fee: null, dep: null, limit: null, 
   // 시연: 조건이 맞는 휴대폰에만, 여러 번 가능
   await run({ test: String(fits[3]) }); await run({ test: String(fits[3]) }); assert.equal(got.filter((g) => g[0] === 'new' && g[1].home === fits[3]).length, 2);
   assert.equal((await run({ test: '99999' })).status, 400);
+  // 찜한 방: 내림, 오름, 내려감, 여러 개, 그대로. 새 방과 함께 있으면 둘 다
+  const box = {}; require('vm').runInNewContext(fs.readFileSync(`${__dirname}/public/data/homes.js`, 'utf8'), { window: box });
+  const saved = (i, d = {}) => { const h = box.HOMES[i], f = { id: h.id, rent: h.rent, dep: h.dep, fee: h.fee, name: `${h.town} 방` }; Object.entries(d).forEach(([k, v]) => { f[k] = k === 'id' ? v : f[k] + v; }); return f; };
+  rows.clear(); got.length = 0; status.gone = 0;
+  const F = { list: [], favs: [saved(0, { rent: 3 })] };
+  await on('f-down', F); await on('f-up', { ...F, lang: 'en', favs: [saved(1, { dep: -100 })] }); await on('f-gone', { ...F, lang: 'vi', favs: [saved(2, { id: 9999 })] });
+  await on('f-many', { ...F, favs: [saved(3, { fee: 2 }), saved(4, { id: 9998 }), saved(5)] }); await on('f-same', { ...F, favs: [saved(6)] }); await on('f-both', { ...F, list: [bed], known: all.filter((i) => i !== fits[0]) });
+  status['f-down'] = 500;
+  assert.deepEqual((await run()).body, { ok: 5, gone: 0, fail: 1, none: 1 });
+  console.log(Object.fromEntries(got.filter((g) => g[1].saved)));
+  const say = (n) => got.filter((g) => g[0] === n).map((g) => g[1]);
+  assert.match(say('f-up')[0].title, /price changed/); assert.match(say('f-gone')[0].title, /gỡ/); assert.equal(say('f-gone')[0].home, 0); assert.match(say('f-many')[0].title, /2개/); assert.equal(say('f-both').length, 2);
+  assert.equal(rows.get(phones['f-many'].sub.endpoint).favs.length, 2); assert.equal(rows.get(phones['f-gone'].sub.endpoint).favs.length, 0);
+  got.length = 0; status['f-down'] = 0; await run(); assert.deepEqual(got.map((g) => g[0]), ['f-down']); assert.match(got[0][1].title, /내렸어요/); assert.equal(got[0][1].home, box.HOMES[0].id);
+  got.length = 0; await run(); assert.equal(got.length, 0);
+  const id = box.HOMES[6].id;
+  await run({ test: String(id), kind: 'price' }); await run({ test: String(id), kind: 'gone' }); assert.deepEqual(got.map((g) => [g[0], /내렸어요|내려갔어요/.exec(g[1].title)[0]]), [['f-same', '내렸어요'], ['f-same', '내려갔어요']]);
+  got.length = 0; await run(); assert.equal(got.length, 0); assert.equal((await run({ kind: 'gone' })).status, 400);
+  for (const bad of [{ favs: [{ id: 1 }] }, { favs: Array(31).fill(saved(0)) }, { favs: [{ ...saved(0), name: 'x'.repeat(81) }] }, { list: [], favs: [] }]) assert.equal((await post({ ...ok, ...bad })).status, 400, JSON.stringify(bad).slice(0, 80));
+  // 찜한 사람 수
+  const like = (body, origin = 'https://site.test') => call(saves, { headers: { origin, host: 'site.test', 'x-real-ip': 'like' }, body }), A = C.randomUUID(), B = C.randomUUID();
+  await like({ who: A, home: id, on: true }); await like({ who: A, home: id, on: true }); await like({ who: B, home: id, on: true });
+  const counts = async () => (await call(saves, { method: 'GET', headers: {} })).body.list.find((r) => r[0] === id);
+  assert.deepEqual(await counts(), [id, 2, 1]); await like({ who: B, home: id, on: false }); assert.deepEqual(await counts(), [id, 1, 1]);
+  for (const bad of [{ who: 'x', home: 1, on: true }, { who: A, home: '1', on: true }, { who: A, home: 1 }]) assert.equal((await like(bad)).status, 400);
+  assert.equal((await like({ who: A, home: 1, on: true }, 'https://evil.com')).status, 403);
+  await on('new');
   // 끄기
   assert.equal((await post({ off: phones.new.sub.endpoint })).status, 200); assert(!rows.has(phones.new.sub.endpoint));
   // 키를 넣기 전
-  delete process.env.PUSH_KEY; assert.equal(P.publicKey(), ''); assert.equal((await post(ok)).status, 503); assert.equal((await run()).status, 503);
+  delete process.env.PUSH_KEY; assert.equal(P.publicKey(), ''); assert.equal((await post(ok)).status, 503); assert.equal((await run()).status, 503); assert.equal((await call(saves, { method: 'GET', headers: {} })).status, 503);
   console.log('모두 통과');
 })().catch((e) => { console.error(e); process.exit(1); });
