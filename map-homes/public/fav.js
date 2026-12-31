@@ -32,6 +32,12 @@ function tellSave(id,on){
   try{who=localStorage['gj-who']||=crypto.randomUUID()}catch{return}
   fetch('api/saves',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({who,home:id,on}),keepalive:true}).catch(()=>{});
 }
+// 회원탈퇴할 때 이 기기의 휴대폰 알림과 찜을 서버에서도 지움(search.js가 부름). 계정과 이어져 있지 않아 여기서 지우지 않으면 남음
+async function forgetHomes(){
+  if(!window.PUSH_PUBLIC)return;
+  let who;try{who=localStorage['gj-who']}catch{}
+  await Promise.allSettled([pushOn&&stopPush(),...(who?favs:[]).map(f=>fetch('api/saves',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({who,home:f.id,on:false}),keepalive:true}))]);
+}
 // ---- 하트 ----
 let favSaid='';
 function toggleFav(o){
