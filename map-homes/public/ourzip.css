@@ -69,3 +69,7 @@ html .line.set>select{justify-content:flex-start;padding-left:16px;font-size:15p
 }
 /* 공인중개사 체험(try.js)은 맨 위에 44px 안내 줄이 있음 */
 body:has(#trybar) #title{top:44px!important}
+
+/* 중국어: 글자마다 글꼴이 섞이지 않게 중국어 글꼴을 먼저 쓰고, 띄어쓰기가 없으므로 어디서든 줄을 바꿈 */
+html[lang=zh-Hans] body,html[lang=zh-Hans] body :is(.mark,.cnt,.plan,.here,.card,.shop .name){font-family:'Be Vietnam Pro','PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC','Pretendard Variable',sans-serif}
+html[lang=zh-Hans] body,html[lang=zh-Hans] body *{word-break:normal}
