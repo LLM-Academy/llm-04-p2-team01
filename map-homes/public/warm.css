@@ -4,7 +4,7 @@
 body{--main:#12785a;--deep:#0c5a43;--soft:#e1f3ec;--link:var(--main);--blue:var(--main);--tint:var(--soft)}
 body[data-page=start]{--main:#d63f2b;--deep:#b02f1e;--soft:#ffece7}
 body[data-page=community]{--main:#2b62d9;--deep:#1f4bab;--soft:#e2ecff}
-body[data-page=alerts]{--main:#2b2f36;--deep:#17181a;--soft:#e9ebee}
+body[data-page=alerts]{--main:#0a7886;--deep:#075965;--soft:#dff3f5}
 body[data-page=me]{--main:#7b3fa8;--deep:#5f2f84;--soft:#f3eafa}
 #dock a[aria-current] .main,#dock .unread{background:var(--link)}
 #dock a[aria-current]{color:var(--link)}
