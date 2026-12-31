@@ -71,10 +71,10 @@ function askHost(o){
   const card=el('div','card0');card.append(el('b','',titleOf(o)),el('span','',tr`월세 ${won(o.rent)}`+' · '+tr('보증금')+' '+won(o.dep)+' · '+tr('관리비')+' '+(o.fee?won(o.fee):tr('없음'))));
   const log=el('div','log0'),list=el('div');list.setAttribute('role','log');
   log.append(el('p','note0',tr('실제 집주인이 아니라 예시 집주인이 답해요. 적은 글은 누구에게도 전달되지 않고, 답은 실제 계약 조건이 아니에요.')+' '+tr('직접 쓴 글은 번역하고 답하려고 Google Gemini에 보내요. 여권 번호 같은 개인정보는 적지 마세요.')),list);
-  const picks=el('div','picks0'),form=el('form'),box=el('div','box0'),ta=el('textarea'),gh=el('button','gh0'),go=el('button','go0'),prev=el('p','ko0'),msg=el('div','msg0');
+  const picks=el('div','picks0'),form=el('form'),box=el('div','box0'),ta=el('textarea'),gh=el('div','gh0'),tab=el('button','tab0'),go=el('button','go0'),prev=el('p','ko0'),msg=el('div','msg0');
   picks.setAttribute('role','group');picks.setAttribute('aria-label',tr('물어볼 만한 질문'));
   ta.rows=1;ta.maxLength=300;ta.autocomplete='off';ta.enterKeyHint='send';ta.setAttribute('aria-label',tr('집주인에게 보낼 글'));
-  gh.type='button';gh.tabIndex=-1;msg.setAttribute('role','status');prev.setAttribute('aria-live','polite');
+  tab.type='button';tab.tabIndex=-1;msg.setAttribute('role','status');prev.setAttribute('aria-live','polite');
   box.append(ta,gh,go);form.append(prev,box,msg);
   inq.replaceChildren(top,card,log,picks,form);
   // draft: 지금 적은 글의 한국어 {text, ko, id, check}. 없으면 먼저 한국어로 바꿔야 보낼 수 있음
@@ -84,9 +84,10 @@ function askHost(o){
   const tell=(text,login)=>{msg.replaceChildren();if(!text)return;msg.append(el('span','',text));if(login){const b=el('button','',tr('로그인하기'));b.type='button';b.onclick=()=>{inq.close();askLogin('')};msg.append(b)}};
   function paint(){
     const s=ta.value.trim(),d=mine(),tip=suggest(o)[0];
-    ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,120)+'px';
     gh.hidden=!!ta.value||!tip||hush||busy;
-    if(!gh.hidden){gh.replaceChildren(el('span','',tip[0]));gh.append(el('kbd','',coarse.matches?tr('눌러서 넣기'):'Tab'));gh.setAttribute('aria-label',tr`추천 질문 넣기: ${tip[0]}`)}
+    // 회색 글씨가 보일 때는 그 줄 수에 맞춰 칸이 늘어남(inquiry.css의 .box0)
+    ta.style.height='auto';ta.style.height=gh.hidden?Math.min(ta.scrollHeight,120)+'px':'';
+    if(!gh.hidden){gh.replaceChildren(el('span','',tip[0]),' ',tab);tab.textContent=coarse.matches?tr('눌러서 넣기'):'Tab';tab.setAttribute('aria-label',tr`추천 질문 넣기: ${tip[0]}`)}
     ta.placeholder=gh.hidden&&!ta.value?tr('궁금한 것을 적어 주세요'):'';
     prev.hidden=lang==='ko'||!d;prev.replaceChildren();
     if(!prev.hidden){const k=el('span','',d.ko);k.lang='ko';prev.append(el('b','',tr('한국어로 이렇게 보내요')),k);if(d.check)prev.append(el('em','',tr('금액이 맞는지 확인해 주세요.')))}
@@ -137,12 +138,13 @@ function askHost(o){
     busy=hush=false;tell('');bubbles();paint();ta.focus();
   }
   form.onsubmit=e=>{e.preventDefault();send()};
-  gh.onclick=()=>{const q=suggest(o)[0];if(q)fill(q[0])};
+  // 추천 질문은 Tab 키나 Tab 표시를 눌렀을 때만 들어감. 회색 문장을 누르면 빈 칸에 커서만 놓임
+  tab.onclick=()=>{const q=suggest(o)[0];if(q)fill(q[0])};
   ta.oninput=()=>{hush=false;tell('');paint()};
   ta.onkeydown=e=>{
     if(e.isComposing)return;
     // Tab은 회색 글씨가 보일 때만 씀. 넣은 뒤나 Esc로 숨긴 뒤에는 보통처럼 다음 단추로 감
-    if(e.key==='Tab'&&!e.shiftKey&&!gh.hidden){e.preventDefault();gh.onclick()}
+    if(e.key==='Tab'&&!e.shiftKey&&!gh.hidden){e.preventDefault();tab.onclick()}
     else if(e.key==='Escape'&&!gh.hidden){e.preventDefault();e.stopPropagation();hush=true;paint()}
     else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
   };
