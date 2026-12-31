@@ -62,3 +62,8 @@ body[data-page=start] #find{--up:var(--soft)}
 body[data-page=start] #want{border:1.5px solid var(--main);background:#fff}
 #dock .unread{background:#d63f2b}
 #stage,body[data-page=me],body[data-page=me] #me{background:#f5f6f7}
+/* 내 계정(로그인 전): 가입과 로그인을 한 줄에 반씩. 줄 전체 폭은 아래 대학교, 성별, 나라 칸과 같음 */
+#me .auth{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+#me .auth .cta{margin:0;padding-inline:8px}
+#me .auth .fine{grid-column:1/-1;margin:0}
+#me .auth .fine:empty{display:none}
