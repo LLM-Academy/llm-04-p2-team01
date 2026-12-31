@@ -104,7 +104,7 @@ body[data-chat=float] #chat:not(:has(#log[hidden])) #who{display:none}
 body[data-chat=float] #log{height:min(480px,calc(100dvh - 260px))}
 body[data-chat=float] #ask2{padding:10px 12px 12px}
 /* 커뮤니티: 글은 왼쪽, 챗봇은 오른쪽 */
-body[data-page=community] :is(#bar,aside,#stage,#find),body:is([data-page=me],[data-page=alerts],[data-page=saved]) :is(#bar,aside,#stage,#find),body[data-page=start] :is(#bar,aside,#stage){display:none}
+body[data-page=community] :is(#bar,aside,#stage,#find),body:is([data-page=me],[data-page=alerts],[data-page=saved],[data-page=rooms]) :is(#bar,aside,#stage,#find),body[data-page=start] :is(#bar,aside,#stage){display:none}
 body[data-page=community] #town{grid-area:town}
 body[data-page=community] #chat{grid-area:chat}
 body[data-chat=side] #chat{display:flex;flex-direction:column;border-left:1px solid var(--line)}

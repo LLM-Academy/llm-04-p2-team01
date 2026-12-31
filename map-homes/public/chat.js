@@ -230,7 +230,7 @@ function reply(r,{did,off},{all,miss}){
     out.push(tr('studio라고 해도 주방이 따로 있는 1.5룸일 때가 많아서 둘 다 찾았어요.'),row(['1','1.5'].map(f=>chip(tr`${nameIn(FORMS,f)}만 보기 (${c(f)}개)`,()=>{forms.clear();forms.add(f);kinds();refresh();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}))));
   }
   if(at==='map'&&!showing()&&!move&&!r.uni&&near<L.length)out.push(tr`지금 지도 안에는 ${near}개 있어요.`);
-  if(all&&L.length){const m=k=>Math.round(L.reduce((s,o)=>s+o[k],0)/L.length);out.push(tr`예시 매물 평균: 월세 ${won(m('rent'))}, 보증금 ${won(m('dep'))}, 관리비 ${won(m('fee'))}`)}
+  if(all&&L.length){const m=k=>Math.round(L.reduce((s,o)=>s+o[k],0)/L.length);out.push(tr`매물 평균: 월세 ${won(m('rent'))}, 보증금 ${won(m('dep'))}, 관리비 ${won(m('fee'))}`)}
   if(L.length)out.push(cards(L));
   else out.push(...fixes((t,go)=>{freeze();add(el('div','said tap',t));go();bot(n(tr`맞는 매물 ${rents().length}개`),cards(rents()))}));
   bot(...out);

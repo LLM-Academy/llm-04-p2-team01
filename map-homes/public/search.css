@@ -40,15 +40,12 @@ body[data-page=start] #seek button{right:12px;bottom:12px;width:46px;height:46px
 .line b{flex:none;font-weight:700}
 .line select,.line span{flex:1;min-width:0;border:0;background:none;color:var(--text);text-align:right;text-align-last:right}
 .line select{height:50px;cursor:pointer}
-#eg{margin-top:18px}
-#eg p{margin:0 0 6px;font-size:14px}
 #recent{margin-top:26px}
 #recent:empty{display:none}
-#eg>b,#recent>b{display:block;margin-bottom:4px;font-size:14px}
+#recent>b{display:block;margin-bottom:4px;font-size:14px}
 #recent .one{border-top:1px solid var(--line)}
-#eg button{border-top:1px solid var(--line)!important}
-#eg button,#recent .one button{display:block;width:100%;padding:12px 0;border:0;background:none;text-align:left;cursor:pointer}
-#eg button:hover,#recent .one button:hover{color:var(--link)}
+#recent .one button{display:block;width:100%;padding:12px 0;border:0;background:none;text-align:left;cursor:pointer}
+#recent .one button:hover{color:var(--link)}
 #recent .one{gap:0}
 #recent .one button:first-child{flex:1;min-width:0}
 #recent .one button :is(b,small){display:block;overflow:hidden;font-weight:400;text-overflow:ellipsis;white-space:nowrap}
@@ -127,10 +124,9 @@ body[data-pane=list] aside:has(#sheet:not([hidden])) #roll{margin-right:460px}
 #me .line+.line{border-top:1px solid var(--line)}
 #me :is(a,button).line:hover{background:var(--up)}
 .btn{min-height:42px;padding:8px 18px;border:1px solid #8b98a5;border-radius:21px;background:#fff;font-weight:700;cursor:pointer}
-#me .google{display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,420px);min-height:50px;margin:10px 0 12px;padding:8px 18px;border:0;border-radius:28px;background:var(--text);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-@media (max-width:339px){#me .google{padding-inline:10px;gap:6px;font-size:15px;white-space:nowrap}}
-#me .google svg{width:26px;height:26px;padding:4px;border-radius:50%;background:#fff}
-#me .google:hover{background:#272c30}
+#me .auth{margin-bottom:28px}
+#me :is(.auth,#account) .cta{max-width:420px;min-height:50px}
+#me .cta+.cta{margin-top:10px}
 .btn:hover{background:var(--up)}
 .name{display:flex;align-items:center;gap:8px;margin:8px 0}
 .name input{flex:1;min-width:0;height:42px;padding:0 14px;border:1px solid #8b98a5;border-radius:12px;background:#fff}
@@ -168,6 +164,13 @@ body:has(#picks.alone) #cond{display:none}
 .ans li b{font-size:15px}.ans li .dim{margin:0}
 .ans li small{flex-basis:100%;color:var(--dim);font-size:13px}
 /* 커뮤니티에 쓴 내 글로 찾기(my-posts.js) */
+.turns{max-width:760px;margin-bottom:14px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.turns>b{font-size:13px;color:var(--dim)}
+.turns>p{margin:4px 0 0}
+.turns summary{padding:4px 0;cursor:pointer}
+.turns.shut>p,.turns.shut summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.turns .fold{min-height:36px;margin:4px 0 -6px;padding:0;border:0;background:none;color:var(--link);font-size:14px;font-weight:700;cursor:pointer}
+.turns .ans{margin:4px 0 6px;padding:12px 14px}
 #bypost{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:12px;font-size:15px}
 #bypost:empty{display:none}
 #bypost label{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}

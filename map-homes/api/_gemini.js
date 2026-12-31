@@ -1,15 +1,15 @@
-// Gemini를 부르는 공통 코드. 번역(translate.js)과 검색(find.js)이 같이 씀. 파일 이름이 _로 시작해 주소가 생기지 않음
+// Gemini를 부르는 공통 코드. 번역(translate.js)과 검색(find.js) 등이 같이 씀. photo: 같이 보낼 사진이나 PDF {mimeType, data} 또는 그 목록(contract.js). 파일 이름이 _로 시작해 주소가 생기지 않음
 // 키는 Vercel 환경 변수 GEMINI_API_KEY에만 있음
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 class Stop extends Error { constructor(status, why) { super(why); this.status = status; } }
-async function gemini(system, data, schema, ms, again = true) {
+async function gemini(system, data, schema, ms, again = true, photo) {
   const start = Date.now(), res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST', signal: AbortSignal.timeout(ms),
     headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY.trim() },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: 'user', parts: [{ text: JSON.stringify(data) }] }],
+      contents: [{ role: 'user', parts: [...[].concat(photo || []).map((inlineData) => ({ inlineData })), { text: JSON.stringify(data) }] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: schema },
     }),
   });
@@ -17,7 +17,7 @@ async function gemini(system, data, schema, ms, again = true) {
     // 구글 쪽이 잠깐 붐빌 때는 한 번만 다시
     if (res.status === 503 && again && ms - (Date.now() - start) > 4000) {
       await new Promise((ok) => setTimeout(ok, 700));
-      return gemini(system, data, schema, ms - (Date.now() - start), false);
+      return gemini(system, data, schema, ms - (Date.now() - start), false, photo);
     }
     console.error('Gemini', res.status, (await res.text()).slice(0, 500)); // 사용자가 적은 글은 기록하지 않음
     throw new Stop(res.status === 429 ? 429 : 502, res.status === 429 ? 'limit' : 'gemini');

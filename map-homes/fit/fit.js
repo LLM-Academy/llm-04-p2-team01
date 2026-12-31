@@ -6,14 +6,16 @@ if (top === self) {
   try { sessionStorage.town = location.search + location.hash; } catch {}
   let back = 'community';
   try { back = sessionStorage.townBack ?? back; sessionStorage.removeItem('townBack'); } catch {}
-  location.replace(new URL(`../#${back}`, location.href));
+  // 공인중개사 화면(agent.html)에서 로그인했으면 받은 값을 그대로 넘겨 거기서 로그인을 마침
+  if (back === 'agent') { const at = location.search + location.hash; sessionStorage.removeItem('town'); location.replace(new URL(`../agent.html${at}`, location.href)); }
+  else location.replace(new URL(`../#${back}`, location.href));
 } else {
   // 구글 로그인은 안쪽 틀에서 열리지 않아 전체 창에서 엶
   // back: 로그인한 뒤 돌아갈 사이트 화면
   const google = async (back) => {
     sessionStorage.townBack = back;
     sessionStorage.setItem('gj-community.back', location.hash);
-    const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('./', location.href).href, skipBrowserRedirect: true } });
+    const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL('./', location.href).href, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } } });
     if (error) { failed(error); return false; }
     parent.keep?.();
     top.location.href = data.url;
@@ -22,14 +24,41 @@ if (top === self) {
   document.addEventListener('click', (e) => {
     if (!e.target.closest?.('#google') || !db) return;
     e.stopImmediatePropagation();
+    parent.joinAs(''); // 가입이 아니라 로그인(사이트의 welcome.js)
     google(parent.location.hash.slice(1) || 'community');
   }, true);
+  // 공인중개사나 집주인으로 가입한 계정인지 이 브라우저에 적어 둠(index.html의 isBroker). 알 수 없으면 그대로 둠
+  let agentOf = '';
+  const seeAgent = async (user) => {
+    if (!user || user.is_anonymous || agentOf === user.id) return;
+    const { data, error } = await db.from('agents').select('id').eq('id', user.id);
+    if (error) return;
+    agentOf = user.id;
+    try { if (data.length) localStorage['gj-agent'] = user.id; else localStorage.removeItem('gj-agent'); } catch {}
+  };
+  // 동의한 때를 남김. 예전에 가입해서 동의한 적이 없으면 한 번 묻고, 거절하면 로그아웃
+  let asked = false, seen = Promise.resolve(true);
+  const seeAgree = async (user) => {
+    if (!user || user.is_anonymous || asked) return seen;
+    asked = true;
+    if (await parent.keepAgree(db, user)) return true;
+    asked = false;
+    await window.logout().catch(() => {});
+    parent.accountChanged?.();
+    return false;
+  };
+  // 동의를 확인하거나 받는 일이 끝났는지. 거절했으면 false
+  window.settled = () => seen;
   // 사이트의 '프로필' 화면이 로그인 상태를 보고 바꾸는 길
   window.account = async () => {
-    if (!db || status === 'error') return { error: true };
+    if (!db) return { error: true };
     const { data } = await db.auth.getSession(), user = data.session?.user;
+    await seeAgent(user);
+    seen = seeAgree(user).catch(() => { asked = false; return true; });
+    if (status === 'error') return { error: true };
     return { on: !!user, guest: !!user?.is_anonymous, mail: user?.email || '', name: state.name, hidden: state.posts.filter((p) => p.hidden).length, note: t('publicNote') };
   };
+  // 동의와 역할은 부르기 전에 사이트가 받음(welcome.js)
   window.login = async (back = 'me') => db ? google(back) : false;
   // 로그인만 할 때는 글 목록까지 기다리지 않게, data.js를 읽었는지만 알려 줌
   window.authReady = () => { try { return !!db; } catch { return false; } };
@@ -42,11 +71,35 @@ if (top === self) {
     await refresh();
     return 'ok';
   };
+  // 매물을 올린 사람에게 문의를 보냄(supabase/owner.sql). 닉네임이 없던 사람은 이때 생김 → {to: 받은 사람} 또는 {bad: 까닭}
+  window.askListing = async (home, body) => {
+    const { data, error } = await db.rpc('ask_listing', { home, body });
+    if (error) return { bad: error.message };
+    await refresh().catch(() => {});
+    $('nickname').close(); // 닉네임을 정하라고 열어 둔 창이 대화를 가리지 않게
+    return { to: data };
+  };
+  window.goTalk = (id) => { location.hash = `talk/${id}`; };
   window.unhide = () => server.showHidden(me).then(() => refresh());
   window.logout = async () => {
     const { error } = await db.auth.signOut({ scope: 'local' });
     if (error) throw error;
     render();
+  };
+  // 회원탈퇴: 중개사 정보(매물도 함께) → 저장소 파일 → 계정 차례로 지움. 커뮤니티 글과 댓글, 글에 붙인 사진은 이름 없이 남김(supabase/leave.sql)
+  // 중간에 멈추면 오류를 던지고, 다시 누르면 남은 것부터 이어서 지움
+  window.leave = async () => {
+    const { data } = await db.auth.getSession(), id = data.session?.user.id;
+    if (!id) throw Error('login');
+    const must = (r) => { if (r.error) throw r.error; return r.data; };
+    must(await db.from('agents').delete().eq('id', id));
+    for (let i = 0; i < 100; i++) {
+      const files = must(await db.rpc('leave_files').limit(100));
+      if (!files.length) break;
+      for (const name of new Set(files.map((f) => f.bucket))) must(await db.storage.from(name).remove(files.filter((f) => f.bucket === name).map((f) => f.file)));
+    }
+    must(await db.rpc('leave_account'));
+    await db.auth.signOut({ scope: 'local' }).catch(() => {});
   };
   // 사이트 메뉴에 맞춰 커뮤니티 안의 화면을 바꿈. page: community, alerts(알림), saved(프로필에서 연 글 목록과 내 프로필 card)
   // 알림과 글 목록은 늘 목록부터. 커뮤니티로 돌아왔을 때 보던 글은 그대로 두고, 알림이나 글 목록에서 왔거나 메뉴를 다시 누르면(again) 첫 화면으로
@@ -121,6 +174,7 @@ if (top === self) {
   // 프로필 꾸미기에서 고를 대학교와, 이 브라우저의 내 정보(처음 꾸밀 때 미리 채움)
   window.siteInfo = () => {
     let uni, nation;
+    if (parent.broker) return { unis: [] }; // 공인중개사는 대학교를 정하지 않음
     try { uni = JSON.parse(localStorage['gj-me']).uni; } catch {}
     try { nation = /^[A-Z]{2}$/.test(localStorage.nation) ? localStorage.nation : undefined; } catch {}
     return { unis: parent.UNIVERSITIES || [], uni, nation };
@@ -155,6 +209,9 @@ if (top === self) {
     return result;
   };
   window.chats = { list: own(() => server.chats()), add: own((id, turn) => server.addTurn(id, turn)), pin: own((id, on) => server.pinChat(id, on)), remove: own((id) => server.removeChat(id)) };
+  // 최근 검색(사이트의 seeks.js). 본인 것만 읽고 쓸 수 있는 표(supabase/search.sql)
+  const seeks = () => db.from('search_sessions');
+  window.seeks = { list: own(() => ask(seeks().select('q,data').order('saved_at', { ascending: false }))), put: own((q, data) => ask(seeks().upsert({ q, data }, { onConflict: 'user_id,q' }))), remove: own((q) => ask(seeks().delete().eq('q', q))) };
   // 찾은 글로 가기: 원래 채팅 칸의 글 버튼을 누른 것과 같게
   window.openTown = (id) => {
     const b = document.createElement('button');
@@ -207,13 +264,66 @@ if (top === self) {
         if (now) localStorage.setItem('gj-mine', now); else for (const k of ['gj-mine', 'gj-mine-read']) localStorage.removeItem(k);
       } catch {}
     };
+    // 알림 > 전체에 사이트의 매물 소식(alert.js의 homeNotices)을 시간순으로 끼워 넣음. 멘션, 메시지 탭은 그대로 둠
+    const HOUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg>';
+    const homeRow = (n, words) => {
+      const row = document.createElement('div'), add = (to, tag, text, cls = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; to.append(e); return e; };
+      row.className = `notice home-notice${n.fresh ? ' fresh' : ''}`;
+      row.innerHTML = `<span class="home-face">${HOUSE}</span><div></div>`;
+      const box = row.lastChild, go = document.createElement('a');
+      add(box, 'b', n.title); box.append(' '); add(box, 'small', ago(n.at));
+      if (n.demo) { box.append(' '); add(box, 'span', words.demo, 'home-demo'); }
+      if (n.fresh) add(box, 'span', t('unread'), 'unseen');
+      go.className = 'go'; go.href = '#notifications'; go.dataset.homeNotice = n.key;
+      n.lines.forEach((s) => add(go, 'span', s)); if (n.ok) add(go, 'span', n.ok, 'home-ok');
+      box.append(go);
+      return row;
+    };
+    const homeNews = () => {
+      if (view !== 'notifications') return;
+      const L = parent.homeNotices?.() || [], words = parent.homeWords?.() || {}, fresh = L.filter((n) => n.fresh).length, box = $('posts');
+      if (fresh) { // 안 읽은 수와 '모두 읽음'에도 더함
+        const c = document.querySelector('[data-count="all"]');
+        c.hidden = false; c.innerHTML = `${countText(findNotices().filter((n) => n.fresh).length + fresh)}<span class="unseen">${t('unread')}</span>`;
+        $('readAll').hidden = noticeTab !== 'all' && $('readAll').hidden;
+      }
+      if (noticeTab !== 'all') return;
+      const rows = [...box.querySelectorAll('.notice')], at = findNotices().map((n) => n.at);
+      if (L.length && status === 'ready' && me) box.querySelector('.empty')?.remove(); // '새 알림이 없습니다'
+      let i = 0;
+      const rest = box.firstChild;
+      for (const n of L) {
+        while (i < rows.length && at[i] >= n.at) i++;
+        box.insertBefore(homeRow(n, words), rows[i] || (rows.length ? null : rest?.isConnected ? rest : null));
+      }
+      if (words.note) { const p = document.createElement('p'); p.className = 'note'; p.setAttribute('role', 'status'); p.textContent = words.note; box.prepend(p); }
+    };
+    document.addEventListener('click', (e) => {
+      const go = e.target.closest?.('[data-home-notice]');
+      if (go) { e.preventDefault(); e.stopImmediatePropagation(); parent.openNotice(go.dataset.homeNotice); return; }
+      if (!e.target.closest?.('#readAll')) return;
+      const others = findNotices().some((n) => n.fresh);
+      parent.readHomes?.();
+      if (!others) e.stopImmediatePropagation(); // 커뮤니티 알림은 읽을 것이 없음
+    }, true);
     // 다시 그릴 때마다 사이트의 메뉴와 '프로필'에 로그인 상태가 바뀌었을 수 있음을 알림
     const draw = render;
+    // 탈퇴한 사람의 글과 댓글(supabase/leave.sql). 서버는 예시 글처럼 쓴 사람을 비우고 이 이름을 적어 둠. 프로필, 팔로우, 메시지로 가는 길이 없음
+    const LEFT = '탈퇴한 사용자', GONE = { ko: LEFT, vi: 'Người dùng đã rời đi', en: 'Deleted user' };
     render = () => {
+      for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) {
+        if (x.sample && x.name === LEFT) Object.assign(x, { gone: true, sample: false });
+        if (x.gone) x.name = GONE[state.lang] || GONE.en;
+      }
       // 예시 글과 댓글에 준비해 둔 번역을 붙임(samples.js). Supabase에 번역이 있으면 그것을 씀
       for (const x of [...state.posts, ...state.queued].flatMap((p) => [p, ...p.comments])) if (x.sample && Object.hasOwn(SAMPLES, x.text)) x.translated = { ...SAMPLES[x.text], ...x.translated };
       draw();
+      // 알림에서 쓴 사람이 없는 댓글의 이름은 누를 수 없게 함(app.js는 댓글 번호로 프로필 주소를 만듦)
+      for (const a of document.querySelectorAll('.notice a.who')) if (!/^#user\/(me|[0-9a-f-]{36})$/.test(a.getAttribute('href'))) a.replaceWith(...a.childNodes);
+      homeNews();
       keepMine();
+      // 매물 관리의 '받은 문의 보기'로 왔으면 메시지 탭을 엶
+      try { if (view === 'notifications' && sessionStorage.getItem('gj-inbox')) { sessionStorage.removeItem('gj-inbox'); setTimeout(() => document.querySelector('[data-notice="messages"]').click()); } } catch {}
       document.body.dataset.view = view;
       document.body.toggleAttribute('data-card', openUser === 'me');
       parent.showUnread?.(unreadCount());

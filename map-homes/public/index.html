@@ -130,7 +130,13 @@ html:lang(vi) .plan text{font-size:10px}
 #sheet .lived button{margin-top:8px;padding:6px 14px;border:1px solid #cfd9de;border-radius:18px;background:#fff;font-weight:700;cursor:pointer}
 #sheet .goods{display:flex;flex-wrap:wrap;gap:5px}
 .goods span{padding:3px 9px;border-radius:12px;background:var(--up);color:var(--text);font-size:13px}
-.fake{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff3d1;color:#6b4a00;font-size:12px;font-weight:700}
+.pics{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+.pics img{flex:none;width:92%;aspect-ratio:4/3;border-radius:12px;object-fit:cover;background:var(--up);scroll-snap-align:start}
+.pics img:only-child{width:100%}
+#sheet .office{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+#sheet .office h3{margin:0}
+#sheet .office .cta{margin-top:10px;padding:10px}
+.fake{display:inline-block;font-style:normal;padding:1px 8px;border-radius:10px;background:#fff3d1;color:#6b4a00;font-size:12px;font-weight:700}
 #sheet .fakes{margin-top:12px;padding:8px 10px;border-radius:10px;background:#fff3d1;color:#4d3600;font-size:12px}
 /* 매물 탭(휴대폰은 지도 탭도): 상세를 목록 자리에 보여 줌 */
 aside #sheet{inset:0;z-index:2;width:auto;max-width:none;max-height:none;padding:0 18px 18px;border:0;border-radius:0;box-shadow:none}
@@ -319,7 +325,14 @@ aside{border:0}
 </style>
 <link rel="stylesheet" href="chat.css">
 <link rel="stylesheet" href="search.css">
+<link rel="stylesheet" href="alert.css">
+<link rel="stylesheet" href="fav.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="welcome.css">
+<link rel="stylesheet" href="privacy.css">
+<link rel="stylesheet" href="inquiry.css">
+<link rel="stylesheet" href="contract.css">
 <link rel="stylesheet" href="warm.css">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
@@ -332,12 +345,13 @@ aside{border:0}
 <div id="logo" role="img" aria-label="OurZip 아워집"></div>
 <div class="lead"><h2>광주 생활, 뭐든 물어보세요</h2></div>
 <form id="seek"><textarea id="want" rows="1" autocomplete="off" maxlength="300" enterkeyhint="search" aria-label="찾는 방"></textarea><div id="ghost" aria-hidden="true"></div><button aria-label="찾기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><svg class="ln put" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 18 7 7M7 15V7h8"/></svg></button></form>
-<div id="mine"></div><div class="lead" id="bypost"></div><div class="lead" id="eg"></div><div class="lead" id="recent"></div>
+<div id="mine"></div><div class="lead" id="bypost"></div><div class="lead" id="recent"></div>
 </section>
 <section class="page" id="me" aria-label="내 계정" hidden></section>
+<section class="page" id="watch" aria-label="매물" hidden></section>
 <dialog id="bar" aria-labelledby="bh"><h2 id="bh">조건</h2>
 <div class="find" id="time" hidden><b id="tl">통학 시간</b><div role="group" aria-labelledby="tl"></div></div>
-<div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div><small>원룸은 주방이 방 안에, 1.5룸은 주방이 따로 있어요. 여러 개 고를 수 있어요.</small></div>
+<div class="find" id="form" hidden><b id="ml">방 구조</b><div role="group" aria-labelledby="ml"></div></div>
 <div class="two"><div class="find slide" id="fee" hidden><label for="fr">월세</label><input id="fr" type="range" min="30" max="100" step="5" value="100"><output for="fr"></output></div>
 <div class="find slide" id="dep" hidden><label for="dr">보증금</label><input id="dr" type="range" min="100" max="3000" step="100" value="3000"><output for="dr"></output></div></div>
 <div id="more"></div><button class="cta" id="done"></button>
@@ -348,7 +362,7 @@ aside{border:0}
 <aside>
 <button type="button" id="grip" aria-label="매물 창 크기 바꾸기"></button>
 <div id="roll"><div id="picks"></div><ul id="cheap"></ul><div id="near"></div></div>
-<details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p data-ko>매물: 시험용으로 만든 가짜 데이터(실제 집이 아님) · 유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국·헬스장·스터디카페(독서실 포함): <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 외국인 친화병원: <a href="https://www.studyingwangju.kr/58/pageview.do">스터디인광주</a>(2026.12.28 확인), 전체 안내는 <a href="https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68">광주시</a> · 구청·행정복지센터: <a href="https://www.data.go.kr/data/3082663/fileData.do">광주시 주민센터 현황</a>(2025.7.29), 위치는 OpenStreetMap · 외국인 지원기관: <a href="https://www.data.go.kr/data/15005646/fileData.do">광산구</a>, <a href="https://www.data.go.kr/data/15062057/fileData.do">광주시</a>, <a href="https://www.immigration.go.kr/immigration/1708/subview.do">법무부</a> · 공원: <a href="https://www.data.go.kr/data/15012890/standard.do">전국도시공원정보표준데이터</a>(2025.2~2026.8, 아직 만들지 않은 공원이 섞여 있을 수 있음) · 도서관: <a href="https://www.data.go.kr/data/15013109/standard.do">전국도서관표준데이터</a>의 공공도서관(2026.7~11) · 은행, 큰 공원의 가장자리: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 나라별 외국인 수: 구는 <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>(2026.9), 광산구의 동은 <a href="https://www.data.go.kr/data/15050551/fileData.do">광산구</a>(2026.7.22) · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 보안등·가로등·CCTV: <a href="https://www.data.go.kr">공공데이터포털</a>(기준일은 자료마다 다름, 2023~2026), 많다고 더 안전하다는 뜻은 아님 · 자동 번역: Google Gemini(다른 언어로 챗봇에 적은 말과 커뮤니티 글을 번역하려고 구글에 보냄) · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 동네 실거래 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
+<details class="src"><summary>자료 출처 · © OpenStreetMap 기여자 외</summary><p data-ko>매물: 시험용으로 만든 가짜 데이터(실제 집이 아님) · 유학생 수: <a href="https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=350&amp;boardSeq=107655&amp;lev=0&amp;searchType=null&amp;statusYN=W&amp;page=1&amp;s=moe&amp;m=0309">교육부 2026</a> · 대학 위치: 카카오 장소 검색(2026.12.24) · 식당·식료품점: 카카오맵 실시간 검색 · 마트·편의점·빨래방·약국·헬스장·스터디카페(독서실 포함): <a href="https://www.data.go.kr/data/15083033/fileData.do">소상공인시장진흥공단</a>(2026.9) · 외국인 친화병원: <a href="https://www.studyingwangju.kr/58/pageview.do">스터디인광주</a>(2026.12.28 확인), 전체 안내는 <a href="https://www.gwangju.go.kr/mogef/contentsView.do?pageId=mogef68">광주시</a> · 구청·행정복지센터: <a href="https://www.data.go.kr/data/3082663/fileData.do">광주시 주민센터 현황</a>(2025.7.29), 위치는 OpenStreetMap · 외국인 지원기관: <a href="https://www.data.go.kr/data/15005646/fileData.do">광산구</a>, <a href="https://www.data.go.kr/data/15062057/fileData.do">광주시</a>, <a href="https://www.immigration.go.kr/immigration/1708/subview.do">법무부</a> · 공원: <a href="https://www.data.go.kr/data/15012890/standard.do">전국도시공원정보표준데이터</a>(2025.2~2026.8, 아직 만들지 않은 공원이 섞여 있을 수 있음) · 도서관: <a href="https://www.data.go.kr/data/15013109/standard.do">전국도서관표준데이터</a>의 공공도서관(2026.7~11) · 은행, 큰 공원의 가장자리: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 나라별 외국인 수: 구는 <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>(2026.9), 광산구의 동은 <a href="https://www.data.go.kr/data/15050551/fileData.do">광산구</a>(2026.7.22) · 외국인 비율(등록외국인 ÷ 주민등록 인구와 등록외국인의 합): <a href="https://www.immigration.go.kr/bbs/immigration/227/611546/artclView.do">법무부</a>, <a href="https://jumin.mois.go.kr/statMonth.do">행정안전부</a>(2026.9), 팀 계산 · 보안등·가로등·CCTV: <a href="https://www.data.go.kr">공공데이터포털</a>(기준일은 자료마다 다름, 2023~2026), 많다고 더 안전하다는 뜻은 아님 · 자동 번역: Google Gemini(다른 언어로 챗봇에 적은 말과 커뮤니티 글, 예시 집주인에게 직접 쓴 글, 예시 계약서 사진을 번역하고 답하려고 구글에 보냄) · 통학 시간: 동 행정복지센터에서 대학까지, 카카오맵 경로(2026.12.24~25) · 동네 실거래 월세: <a href="https://www.data.go.kr/data/15126472/openapi.do">국토교통부 전월세 실거래가</a>(2025.12~2026.12.24), 40㎡ 이하 월세 계약의 중앙값, 5건 이상인 법정동만 · 동 경계: 통계청 SGIS, <a href="https://github.com/vuski/admdongkor">admdongkor</a>(CC BY 4.0, 2026.10.1 기준, 일부 가공)</p></details>
 </aside>
 <div id="stage"><div id="map"></div><button type="button" id="tuck" aria-controls="roll"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button><div id="shops" role="group" aria-label="주변 가게 보기" hidden></div><button id="filter" aria-haspopup="dialog"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>조건</span><span id="cond"></span></button><div id="msg" role="status"></div><section id="sheet" aria-label="고른 매물" hidden></section></div>
 <script src="lang/list.js" onerror="void 0"></script>
@@ -361,7 +375,11 @@ const browser=()=>{const n=navigator.language||'ko';return n.startsWith('ko')?'k
 // 화면 번역(LANGS)이 있는 말만 씀. 번역이 아직 없는 나라는 고를 수 없고, 전에 골라 둔 것도 지움. lang/언어.js를 넣으면 저절로 열림
 const usable=l=>!l||l==='ko'||!window.LANGS||LANGS.some(x=>x[0]===l);
 try{if(!usable(SPEAK[localStorage.nation]))localStorage.removeItem('nation')}catch{}
-let lang='ko';try{const L=localStorage['gj-lang'];lang=L==='ko'||(window.LANGS||[]).some(x=>x[0]===L)?L:localStorage.nation?langOf(localStorage.nation):browser();
+// 로그인한 사람(닉네임만 정한 사람은 빼고). 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
+const whoIs=()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return u&&!u.is_anonymous?u:null}catch{return null}},signedIn=()=>!!whoIs();
+// 공인중개사나 집주인 계정이면 한국어로만 보여 주고 대학교, 성별, 나라를 묻지 않음. 다른 기능은 같음. gj-agent는 agent.js와 fit.js가 적음
+const isBroker=()=>{try{const u=whoIs();return !!u?.id&&localStorage['gj-agent']===u.id}catch{return false}},broker=window.broker=isBroker();
+let lang='ko';try{const L=localStorage['gj-lang'];lang=broker?'ko':L==='ko'||(window.LANGS||[]).some(x=>x[0]===L)?L:localStorage.nation?langOf(localStorage.nation):browser();
   // 처음 온 사람은 로그인 화면(welcome.js)부터. 그 전에 홈이 비치지 않게 함
   if(!localStorage['gj-start']&&!location.hash){
     // 다른 스크립트가 잘못돼도 빈 화면으로 남지 않게 풂
@@ -383,6 +401,8 @@ if(lang!=='ko')document.write(`<script src="lang/${lang}.js"><\/script>`);
 <script src="data/hospital.js" onerror="void 0"></script>
 <script src="data/office.js" onerror="void 0"></script>
 <script src="data/homes.js" onerror="void 0"></script>
+<script src="api/listed" onerror="void 0"></script>
+<script src="listed.js" onerror="void 0"></script>
 <script src="data/review.js" onerror="void 0"></script>
 <script src="data/night.js" onerror="void 0"></script>
 <script src="room.js"></script>
@@ -394,6 +414,8 @@ const tr=(s,...v)=>{const k=typeof s==='string'?s:s.reduce((a,x,i)=>a+(i?`{${i-1
 if(!window.TEXT)lang='ko';
 document.documentElement.lang=lang;
 document.title=tr('광주 유학생 동네 추천');
+// 홈 화면에 추가할 때의 이름도 화면 언어로
+if(lang==='en'||lang==='vi')$('link[rel=manifest]').href=`manifest.${lang}.webmanifest`;
 if(lang!=='ko'){
   const W=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   while(W.nextNode()){const n=W.currentNode,k=n.data.trim();if(k&&!n.parentElement.closest('script,[data-ko]'))n.data=n.data.replace(k,()=>tr(k))}
@@ -475,7 +497,7 @@ function cluster(L,at,used,T,W,H){
 const namesOf=c=>c.F.slice(0,3).map(f=>f.properties.name).join(', ')+(c.F[3]?' …':''),cntText=c=>tr`${namesOf(c)} 매물 ${c.n}개`;
 const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
 // 커뮤니티 후기에서 온 매물(visit). 지금 조건에 맞지 않아도 보여 줌
-let visit=null;
+let visit=null,visitFrom='community'; // visitFrom: 보고 돌아갈 화면(community, alerts, homes)
 // 지금 검색 결과. diff: 조건에 맞지 않는데 대안이나 바꾼 매물로 보여 준 것과 그 다른 점(조건에 맞지 않아도 열 수 있음)
 let picks={};
 // 지도에 무엇을 보여 줄지. result: 검색 결과를 보고 있었는지(첫 화면으로 가면 아님), solo: 추천 매물이 아닌데 열어 둔 매물 번호
@@ -484,20 +506,21 @@ let picks={};
 let result=false,solo=null,alone=null;
 const showing=()=>result&&!!window.sought,few=()=>!!alone||showing(),tops=()=>solo&&open===solo?[opened()].filter(Boolean):alone?HOMES.filter(o=>o.n===alone&&!barred(o)):(picks.L||[]).slice(0,FEW),isBare=()=>onMap()&&!few()&&!open&&!view.where?.();
 const opened=()=>open&&(open===visit?HOMES.filter(o=>!barred(o)):[...rents(),...picks.diff?.keys()||[]]).find(o=>o.n===open);
-function openHome(id){
+function openHome(id,from='community'){
   const o=(window.HOMES||[]).find(o=>o.id===id);if(!o||barred(o))return;
   asked=true;if(location.hash!=='#list'){history.pushState(null,'','#list');route()}
-  visit=o.n;show(o);
+  visit=o.n;visitFrom=from;show(o);
 }
 function sheet(){
   const o=opened(),S=$('#sheet');S.hidden=!o;if(!o){open=null;return}
   const box=onMap()&&!small.matches?$('#stage'):$('aside');if(S.parentNode!==box)box.append(S);
-  S.innerHTML=sheetHTML(o);S.scrollTop=0;
+  S.innerHTML=sheetHTML(o);S.scrollTop=0;window.favBox?.(S,o);
   S.lastChild.onclick=()=>show(null);
+  S.querySelector('.askhost').onclick=()=>askHost(o);
   const R=S.querySelector('[data-post]');if(R)R.onclick=()=>openPost(R.dataset.post);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
-    if(open===visit)b(tr('← 커뮤니티로'),()=>{show(null);location.hash='community'});else b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
+    if(open===visit)b(tr({alerts:'← 알림으로',homes:'← 찜한 매물로'}[visitFrom]||'← 커뮤니티로'),()=>{show(null);location.hash=visitFrom});else b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
   }
 }
 function show(o){
@@ -528,8 +551,8 @@ function cheap(){
   document.body.toggleAttribute('data-bare',bare);
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.diff?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
-    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
-    b.onclick=()=>show(o);li.append(b);if(T.best&&!on)window.checkCard?.(li,o,T);return li}));
+    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${window.hasReal&&!o.real?`<i class="fake">${tr('예시 매물')}</i> `:''}${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
+    b.onclick=()=>show(o);li.append(b);if(T.best&&!on)window.checkCard?.(li,o,T);window.favMark?.(li,o);return li}));
   if(!L.length&&!all.length&&on)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기
   if(!onMap()&&L.length){
@@ -694,12 +717,17 @@ function chains(L){
   const names=[...new Set(L.map(p=>p.category_name.match(BRAND)?.[1]).filter(Boolean))];
   return p=>!own(FOOD,p)&&(BRAND.test(p.category_name)||names.some(n=>p.place_name.startsWith(n))||/ \S*점$/.test(p.place_name)&&!/(본점|직영점|음식점|전문점)$/.test(p.place_name)||/짬뽕/.test(p.place_name));
 }
-let nation=null;try{nation=NATIONS.find(n=>n.id===localStorage.nation)||null}catch{}
+let nation=null;try{if(!broker)nation=NATIONS.find(n=>n.id===localStorage.nation)||null}catch{}
 const shops=()=>{const own=(nation||NATIONS.at(-1)).shops;own.forEach(k=>{k.first=true});return[...own,...COMMON]};
+// 나라를 정함. 화면 언어도 그 나라에 맞춤(keep: 언어를 직접 골라 두었으면 그대로)
+function setNation(n,keep){
+  nation=n;let ok,own='';try{localStorage.nation=n.id;if(keep)own=localStorage['gj-lang']||'';else localStorage.removeItem('gj-lang');ok=1}catch{}
+  if(ok&&(own||langOf(n.id))!==lang)return reopen();start();later('nation');cheap();window.myBox?.();
+}
 function start(){
   const S=$('#start');
   S.querySelector('div').replaceChildren(...NATIONS.map(n=>{const b=document.createElement('button');b.disabled=!usable(n.lang);b.setAttribute('aria-pressed',n===nation);b.innerHTML=`${flag(n.id)}<span><b${n.lang?` lang="${n.lang}"`:''}>${n.own}</b><small>${b.disabled?tr('준비 중'):(window.LANGS||[]).find(l=>l[0]===langOf(n.id))?.[1]||'한국어'}</small></span>`;
-    b.onclick=()=>{nation=n;let ok;try{localStorage.nation=n.id;localStorage.removeItem('gj-lang');ok=1}catch{}S.close();if(ok&&langOf(n.id)!==lang)return reopen();start();later('nation');cheap();window.myBox?.()};return b}));
+    b.onclick=()=>{S.close();setNation(n)};return b}));
   S.onclick=e=>{if(e.target===S){const q=S.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)S.close()}};
 }
 start();cheap();
@@ -714,8 +742,6 @@ const PAGES=[
 $('#dock').innerHTML=PAGES.map(([id,name,d])=>{const i=`<svg class="ln" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;return `<a href="#${id}"><span class="main">${i}</span><span>${name}</span></a>`}).join('');
 // 커뮤니티나 알림에서 메뉴를 다시 누르면 그 첫 화면으로
 [2,3].forEach(i=>$('#dock').children[i].onclick=()=>{if(document.body.dataset.page===PAGES[i][0])$('#town').contentWindow.showTown?.(PAGES[i][0],'',true)});
-// 로그인했는지 봄. 커뮤니티를 열기 전에도 알 수 있게 Supabase가 브라우저에 적어 둔 것을 봄
-const signedIn=()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k)),u=k&&JSON.parse(localStorage[k]).user;return !!u&&!u.is_anonymous}catch{return false}};
 // 메뉴의 '알림'에 안 읽은 알림 수를 적음. 커뮤니티 화면(fit.js)이 알려 줌
 window.showUnread=n=>{
   const a=$('#dock').children[3];let c=a.querySelector('.unread');
@@ -726,6 +752,8 @@ window.showUnread=n=>{
 addEventListener('load',()=>setTimeout(()=>{try{if(!$('#town')&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))town(true)}catch{}},1500));
 // 저장한 글, 좋아요한 글, 내가 쓴 글, 팔로우 목록, 내 프로필(card): 프로필에서 여는 커뮤니티 화면
 const MYLISTS=['saved','liked','mine','follows','card'];
+// 찜한 매물, 매물 알림 설정: 프로필에서 여는 이 사이트의 화면(alert.js의 watchPage)
+const MYROOMS=['homes','homealert'];
 const seeTown=()=>{const h=location.hash.slice(1),s=MYLISTS.includes(h);$('#town')?.contentWindow.showTown?.(s?'saved':h,s?h:'')};
 // 커뮤니티 화면은 처음 열 때 한 번만 불러옴. 언어는 이 사이트와 같게. sessionStorage.town은 fit.js가 적어 둔 주소(글 링크, 로그인에서 돌아온 값)
 // hidden: 다른 화면에서 챗봇이 글을 찾을 때 숨긴 채로 미리 불러옴
@@ -736,12 +764,12 @@ function town(hidden=false){
   const h=location.hash.slice(1);if(!at&&!hidden)at=h==='alerts'?'#notifications':h==='card'?'#user/me':MYLISTS.includes(h)?'#bookmarks':'';
   const f=document.createElement('iframe');f.id='town';f.onload=seeTown;f.title=tr('커뮤니티');f.src='community/app.html'+at;f.hidden=hidden;$('#dock').after(f);
 }
-// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine·follows·card=프로필에서 여는 목록
+// 주소의 # 뒤로 화면을 정함: 없음=검색 첫 화면, list=검색 결과, map=지도, community=커뮤니티, alerts=알림, me=프로필, saved·liked·mine·follows·card·homes·homealert=프로필에서 여는 목록
 // list, map은 주소로 처음 열면 검색 첫 화면부터. 새로 고치면 검색을 비움(결과에서는 첫 화면으로, 다른 화면은 그 화면 그대로)
 let asked=false,stale=false,first=true; // stale: 시작 화면에서 고른 것을 아직 지도에 반영하지 않음
 // 지금 화면에 맞는 메뉴와 제목을 표시
 function dock(){
-  const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
+  const P=document.body.dataset.page,now=P==='map'&&onMap()?'map':P==='map'||P==='start'?'':P==='saved'||P==='rooms'?'me':P,p=PAGES.find(p=>p[0]===now),done=P==='map'&&!now;
   $('#title').textContent=p[1];if($('#town'))$('#town').title=p[1];
   [...$('#dock').children].forEach((a,i)=>PAGES[i]===p?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   // 다른 화면에서 검색을 누르면 보던 결과로, 결과에서 누르면 새 검색으로
@@ -752,12 +780,12 @@ function route(){
   let h=location.hash.slice(1);const L=h==='map'||h==='list';
   if(L&&first&&!asked){h='';history.replaceState(null,'',location.pathname+location.search)}else if(L)asked=true;
   first=false;
-  const page=['community','alerts','me'].includes(h)?h:MYLISTS.includes(h)?'saved':h==='map'||h==='list'?'map':'start';
+  const page=['community','alerts','me'].includes(h)?h:MYLISTS.includes(h)?'saved':MYROOMS.includes(h)?'rooms':h==='map'||h==='list'?'map':'start';
   // 첫 화면에서 지도로 가면 지난 검색을 비우고 연 지도(대학교 도보권). 뒤로 가기로 결과에 돌아오면 그 검색을 다시 엶
   if(page==='start'){result=false;solo=alone=null}else if(h==='list'){window.bringSeek?.();result=true}else if(h==='map'&&!result)window.dropSeek?.();
   document.body.dataset.page=page;
   $('#me').hidden=page!=='me';if(page==='me')window.mePage?.();
-  const T=['community','alerts','saved'].includes(page);if(T&&!$('#town'))town();if($('#town'))$('#town').hidden=!T;if(T)seeTown();
+  const T=['community','alerts','saved'].includes(page);if(T&&!$('#town'))town();if($('#town'))$('#town').hidden=!T;if(T)seeTown();window.watchPage?.();
   // 덮여 있는 지도와 목록은 키보드로도 못 가게 함
   ['#bar','aside','#stage'].forEach(q=>$(q).inert=page!=='map');
   $('#bar').open&&$('#bar').close();
@@ -769,13 +797,16 @@ function route(){
 function choose(u){picked=u;stale=true;cheap()}
 // 나라를 바꿔 화면 언어가 달라지면 새 언어로 다시 엶. 고른 대학과 조건은 그대로 둠
 function reopen(){keep(location.hash,asked,true);location.reload()}
+// 중개사 계정으로 들어오거나 나갔으면 그에 맞는 화면으로 다시 엶. 검색은 비움
+let turning=false;
+function sameRole(){if(isBroker()===broker)return true;if(!turning){turning=true;try{sessionStorage.removeItem('keep')}catch{}location.reload()}return false}
 // 고른 것을 적어 둠. 언어를 바꾸거나 구글 로그인을 다녀와도 보던 화면(at)과 조건으로 돌아옴
 // again: 언어를 바꾸느라 우리가 다시 여는 것. 사람이 새로 고친 것과 구별함
 function keep(at=location.hash,seen=asked,again=false){
   try{sessionStorage.keep=JSON.stringify({again,result,seek:window.seekState?.(),at,u:picked?.name,limit:limit<Infinity?limit:0,forms:[...forms],fr:$('#fr').value,dr:$('#dr').value,asked:seen,extra:[...extra],order,most:[most.fee,most.dep]})}catch{}
 }
 // 뒤로 가기로 화면이 그대로 살아 돌아오면 적어 둔 것은 필요 없음
-addEventListener('pageshow',e=>{if(e.persisted)try{sessionStorage.removeItem('keep')}catch{}});
+addEventListener('pageshow',e=>{if(e.persisted){try{sessionStorage.removeItem('keep')}catch{}sameRole()}});
 let kept=null; // search.js가 이어 씀
 try{
   let k=JSON.parse(sessionStorage.keep||'null');sessionStorage.removeItem('keep');
@@ -1197,11 +1228,19 @@ function loadMap(){
 }
 route(); // 지도 화면에서 언어를 바꿔 다시 열면 바로 loadMap을 부르므로 맨 끝에서 시작
 </script>
+<script src="privacy.js"></script>
 <script src="story.js"></script>
 <script src="ask.js"></script>
 <script src="chat.js"></script>
 <script src="my-posts.js"></script>
+<script src="seeks.js"></script>
 <script src="search.js"></script>
+<script src="inquiry.js"></script>
+<script src="contract.js"></script>
+<script src="attach.js"></script>
+<script src="match.js"></script>
+<script src="fav.js"></script>
+<script src="alert.js"></script>
 <script src="welcome.js" onerror="document.documentElement.className=''"></script>
 </body>
 </html>
