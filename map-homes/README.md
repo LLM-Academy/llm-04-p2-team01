@@ -200,7 +200,7 @@ Gemini는 적은 말을 **조건으로 바꾸는 일만** 합니다. 동네와 �
 | `api/push.js` | 알림을 켜고 끔. 끄면 저장한 것을 지움 |
 | `api/saves.js` | 매물마다 찜한 사람 수 |
 | `api/notify.js` | 새 매물은 조건이 맞는 휴대폰에, 가격이 바뀌거나 내려간 방은 찜한 휴대폰에 보냄. 날마다 한국 시간 오전 9시쯤 한 번(`vercel.json`의 `crons`) |
-| `api/message.js` | 새 메시지를 받는 사람의 휴대폰에 바로 보냄. Supabase의 웹훅이 부름 |
+| `api/message.js` | 새 메시지를 받는 사람의 휴대폰에 바로 보냄. Supabase가 메시지를 저장할 때 부름(`supabase/message-push-send.sql`) |
 | `api/_push.js`, `api/_homes.js` | 암호화해서 보내기, 화면과 같은 기준(`public/room.js`, `public/match.js`)으로 거르기 |
 
 켜는 순서(배포 담당자):
@@ -239,11 +239,14 @@ curl -H "Authorization: Bearer CRON_SECRET 값" "https://gwangju-homes.vercel.ap
 
 1. Supabase SQL Editor에서 `supabase/message-push.sql`을 실행합니다.
 2. 배포합니다. 새 환경 변수는 필요 없습니다.
-3. Supabase의 Database > Webhooks(Integrations > Database Webhooks)에서 하나 만듭니다.
-   - Table: `public.direct_messages`, Events: **Insert만**
-   - Type: HTTP Request, Method: `POST`, URL: `https://gwangju-homes.vercel.app/api/message`, Timeout: `5000`
-   - HTTP Headers: `Content-Type`은 `application/json` 그대로 두고, `Authorization`에 `Bearer CRON_SECRET 값`을 더합니다. 값은 Vercel에 넣은 것과 같게 하고 저장소에는 적지 않습니다.
-4. 계정 두 개로 확인합니다. 한쪽에서 메시지 알림을 켜고 다른 쪽에서 메시지를 보냅니다. 오지 않으면 Vercel의 `api/message` 기록을 봅니다(401: `CRON_SECRET`이 다름, 502: 1번을 하지 않음).
+3. `supabase/message-push-send.sql`을 SQL Editor에 붙여 넣고, `여기에_비밀값`을 Vercel의 `CRON_SECRET` 값으로 바꿔 실행합니다. 값을 넣은 파일은 저장소에 올리지 않습니다.
+   - Database > Webhooks에는 **따로 만들지 않습니다**. 둘 다 있으면 요청이 두 번 나갑니다.
+   - Vercel에 넣은 `CRON_SECRET`은 다시 볼 수 없습니다. 모르면 새 값으로 바꿔 다시 배포한 뒤 이 SQL에도 같은 값을 넣습니다. 한쪽만 바꾸면 메시지 알림이 멈춥니다.
+4. 계정 두 개로 확인합니다. 한쪽에서 메시지 알림을 켜고 다른 쪽에서 메시지를 보냅니다. 오지 않으면 SQL Editor에서 아래를 실행해 사이트의 대답을 봅니다(200에 `"ok":1`: 보냄, 401: `CRON_SECRET`이 다름, 502: 1번을 하지 않음).
+
+```sql
+select status_code, content, error_msg from net._http_response order by created desc limit 3;
+```
 
 개인정보처리방침(`public/privacy.html`)에 메시지 알림을 켰을 때 계정을 저장한다고 적었습니다. 시행일과 판(`public/privacy.js`의 `POLICY`)은 바꾸지 않았으니 배포할 때 정합니다. 판을 바꾸면 모든 사람에게 다시 동의를 묻습니다.
 
