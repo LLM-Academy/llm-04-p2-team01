@@ -23,7 +23,7 @@ if (page.split(css).length !== 2) { console.error('community/index.html 모양�
 const font = fs.readFileSync(__dirname + '/public/index.html', 'utf8').match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)[0];
 // 화면은 app.html, 주소 /community/는 사이트 안 화면으로 넘겨 주기만 함(로그인에서 돌아온 값을 여기서 써 버리지 않게)
 fs.writeFileSync(to + '/index.html', '<!doctype html><meta charset="utf-8"><title>커뮤니티</title><script src="fit.js"></script>\n');
-fs.writeFileSync(to + '/app.html', page.replace(css, `<script src="fit.js"></script>\n  <script src="samples.js"></script>\n  ${font}\n  ${css}\n  <link rel="stylesheet" href="fit.css">`));
+fs.writeFileSync(to + '/app.html', page.replace(css, `<script src="fit.js"></script>\n  <script src="samples.js"></script>\n  ${font}\n  ${css}\n  <link rel="stylesheet" href="fit.css">\n  <link rel="stylesheet" href="/design.css">`));
 console.log('community 넣음');
 
 // 공개 저장소에 없는 자료 3개를 배포할 때만 DATA_URL(Vercel 환경 변수)에서 가져옵니다.
