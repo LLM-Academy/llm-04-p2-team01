@@ -1,16 +1,16 @@
 /* 커뮤니티를 따뜻한 느낌으로. fit.css 다음에 읽음. 이 파일과 warm.js를 빼면 원래 모양으로 돌아감 */
 :root {
-  --bg: #f4f5f6;
+  --bg: #f4f7fd;
   --line: #e6e8ea;
   --muted: #5c6168;
-  --blue: #d13a1c; /* 포인트 색 하나만 씀(토마토색) */
-  --link: #d13a1c;
+  --blue: #2b62d9; /* 포인트 색 하나만 씀(커뮤니티는 파랑) */
+  --link: #2b62d9;
   --hover: #e9ebed;
-  --peach: #ffe9e4;
+  --peach: #e2ecff;
 }
 body { font-family: 'Be Vietnam Pro', 'Pretendard Variable', 'Noto Sans KR', sans-serif; }
 body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
-.tabs, .view-title { background: rgb(244 245 246 / .94); }
+.tabs, .view-title { background: rgb(244 247 253 / .94); }
 
 /* 인사말 */
 .hello { padding: 22px 20px 16px; }
@@ -21,7 +21,7 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 .composer { margin: 0 12px 16px; padding: 16px 16px 12px; border: 0; border-radius: 20px; background: #fff; }
 .composer textarea { font-size: 17px; }
 .composer .send:enabled { background: var(--blue); }
-.composer .send:enabled:hover { background: #a92c12; }
+.composer .send:enabled:hover { background: #1f4bab; }
 .composer .send:disabled { background: #e6e8ea; color: #5c6168; }
 #posts > .post { margin: 0 12px 24px; padding: 16px; border: 0; border-radius: 20px; background: #fff; }
 #posts > .post::after { content: ""; position: absolute; right: 28px; bottom: -14px; width: 19px; height: 15px; background: inherit; clip-path: polygon(0 0, 100% 0, 100% 100%); pointer-events: none; }
@@ -32,7 +32,7 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 .comments { margin: 0 12px; border-radius: 20px; background: #fff; overflow: clip; }
 .comments li:last-child { border-bottom: 0; }
 .new-posts { width: calc(100% - 24px); height: 44px; margin: 0 12px 16px; border: 0; border-radius: 999px; background: var(--peach); font-weight: 700; }
-.new-posts:hover { background: #ffd3c9; }
+.new-posts:hover { background: #c8dbff; }
 
 /* 파란색과 차가운 회색이던 곳 */
 .tag { background: #f1f2f4; color: #5c6168; }
@@ -41,11 +41,11 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 .tool:hover, .poll-end button:hover, .choice:hover:not(:disabled), .actions button:hover { background: var(--peach); }
 .poll .choice:enabled { border-color: #cfd3d7; }
 .poll .choice:enabled:hover { background: var(--peach); }
-.result { background: linear-gradient(#e1e4e7, #e1e4e7) 0 0 / var(--share) 100% no-repeat #f4f5f6; }
-.result.top { background-image: linear-gradient(#ffd3c9, #ffd3c9); }
+.result { background: linear-gradient(#e1e4e7, #e1e4e7) 0 0 / var(--share) 100% no-repeat #f4f7fd; }
+.result.top { background-image: linear-gradient(#c8dbff, #c8dbff); }
 .btn-line:hover, .chip:hover span { background: var(--hover); }
 .notice.fresh { background: var(--peach); }
-.notice.fresh:hover { background: #ffd3c9; }
+.notice.fresh:hover { background: #c8dbff; }
 .count { background: var(--link); }
 .card-top .avatar { border-color: var(--bg); }
 .bubble { background: #fff; }
@@ -54,13 +54,13 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 .mine .bubble .link { color: #fff; }
 .toast { border-radius: 999px; background: #17181a; }
 .post.found { animation-name: found-warm; }
-@keyframes found-warm { from, 40% { background: #ffd3c9; } }
+@keyframes found-warm { from, 40% { background: #c8dbff; } }
 
 @media (min-width: 761px) {
   .composer, #posts > .post, .comments { margin-inline: 20px; }
   .new-posts { width: calc(100% - 40px); margin-inline: 20px; }
   .hello { padding-inline: 28px; }
 }
-/* 위쪽 탭과 인사말은 홈과 같은 연회색 */
-.tabs, .hello { background: #eceef0; }
-.tabs { border-color: transparent; }
+/* 위쪽 탭은 흰색, 인사말은 옅은 파랑 */
+.tabs, .view-title { background: #fff; }
+.hello { background: #e2ecff; }

@@ -1,11 +1,11 @@
-/* 개인정보 동의 창(privacy.css)을 연회색, 토마토색으로. 지도 사이트와 매물 올리기 화면이 같이 씀 */
+/* 개인정보 동의 창(privacy.css)을 지금 보는 탭 색으로(매물 올리기 화면은 초록). 지도 사이트와 매물 올리기 화면이 같이 씀 */
 #agree{background:#fff}
 #agree::backdrop{background:#17181a99}
 .agree-list dd{color:#5c6168}
-.agree-more{color:#d13a1c}
+.agree-more{color:var(--main,#12785a)}
 #agree h3{border-color:#e6e8ea}
-#agree label input{accent-color:#d13a1c}
+#agree label input{accent-color:var(--main,#12785a)}
 #agree .row button{border-color:#cfd3d7}
-#agree .row .yes{border-color:transparent;background:#d13a1c}
-#agree .row .yes:hover{background:#a92c12}
+#agree .row .yes{border-color:transparent;background:var(--main,#12785a)}
+#agree .row .yes:hover{background:var(--deep,#0c5a43)}
 #agree .row .yes:disabled{background:#d5d8db}
