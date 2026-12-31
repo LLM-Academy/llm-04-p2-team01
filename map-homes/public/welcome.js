@@ -94,7 +94,7 @@ function uni(){
   next.disabled=!now.uni;foot.append(button('later',tr('나중에'),after),next);
   f.onsubmit=e=>{
     e.preventDefault();if(!now.uni)return;setMine('uni',now.uni);setMine('gender',now.gender||undefined);
-    const n=NATIONS.find(n=>n.id===now.nation);after();if(n&&n!==nation)setNation(n,true); // 언어가 달라지면 화면을 다시 엶
+    const n=NATIONS.find(n=>n.id===now.nation);after();if(n&&n!==nation)setNation(n);
   };
   const h=el('h2','',tr('내 정보를 입력해 주세요'));h.id='wh';
   f.append(h,el('p','dim',tr('학교까지 걸리는 시간으로 방을 찾아 드립니다. 이 브라우저에만 저장되고, 나중에 바꿀 수 있습니다.')),L,foot);
