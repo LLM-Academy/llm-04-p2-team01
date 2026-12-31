@@ -6,7 +6,8 @@ body[data-page=start] #logo{display:block;margin-bottom:clamp(24px,6vh,56px)}
 #welcome.login .in::before{margin-bottom:28px}
 /* 커뮤니티 위쪽 챗봇 단추는 로봇 대신 로고 */
 body[data-page=community] #who i{border-radius:0;background:url(mark.svg) 50%/auto 40px no-repeat}
-body[data-page=community] #who i svg{display:none}
+#who i svg{display:none}
+body:not([data-page=community]) #who i{background:#fff url(mark.svg) 50%/auto 25px no-repeat}
 /* 홈은 제목과 검색 칸까지만. 최근 검색은 숨김 */
 #find .lead h2{margin-bottom:16px}
 body[data-page=start] #find #recent{display:none}
