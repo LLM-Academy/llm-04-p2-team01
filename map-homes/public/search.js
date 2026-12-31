@@ -456,6 +456,7 @@ function mePage(){
     sec(tr('커뮤니티'),'',list('card','내 프로필 보기·꾸미기'),list('saved','저장한 글'),list('liked','좋아요한 글'),list('mine','내가 쓴 글'),list('follows','팔로잉·팔로워')),
     sec(tr('내 정보'),tr('한 번만 정하면 검색할 때마다 저절로 들어가요.'),uniOne('uni'),genderOne('gender')),
     sec(tr('설정'),tr('나라를 바꾸면 화면 언어도 그 나라에 맞게 바뀌어요.'),natOne()),
+    sec(tr('공인중개사'),'',(a=>{a.href='agent.html';return a})(list('me','매물 올리기·관리'))),
     el('p','fine',tr('내 정보는 이 브라우저에만 저장돼요. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보내요. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾아요.')));
   if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면이에요. 계약하기 전에는 한국어 원문을 확인하세요.')));
   M.replaceChildren(box);M.scrollTop=at;if(f)document.getElementById(f)?.focus();

@@ -6,7 +6,9 @@ if (top === self) {
   try { sessionStorage.town = location.search + location.hash; } catch {}
   let back = 'community';
   try { back = sessionStorage.townBack ?? back; sessionStorage.removeItem('townBack'); } catch {}
-  location.replace(new URL(`../#${back}`, location.href));
+  // 공인중개사 화면(agent.html)에서 로그인했으면 받은 값을 그대로 넘겨 거기서 로그인을 마침
+  if (back === 'agent') { const at = location.search + location.hash; sessionStorage.removeItem('town'); location.replace(new URL(`../agent.html${at}`, location.href)); }
+  else location.replace(new URL(`../#${back}`, location.href));
 } else {
   // 구글 로그인은 안쪽 틀에서 열리지 않아 전체 창에서 엶
   // back: 로그인한 뒤 돌아갈 사이트 화면

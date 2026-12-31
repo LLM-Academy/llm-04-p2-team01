@@ -1,0 +1,68 @@
+/* 공인중개사 매물 관리(agent.html). 색과 버튼 모양은 지도 사이트와 같음 */
+:root{--text:#0f1419;--dim:#536471;--line:#e3e8eb;--link:#0b66a8;--up:#eff3f4;--bad:#b3151f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--text);font:500 16px/1.55 'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff}
+header a{color:var(--link);text-decoration:none;white-space:nowrap}
+h1{margin:0;font-size:17px;font-weight:800}
+main{width:min(100%,640px);margin:0 auto;padding:24px 20px 60px}
+h2{margin:0 0 6px;font-size:21px;font-weight:800;line-height:1.35}
+h3{margin:0 0 12px;font-size:17px;font-weight:800}
+p{margin:6px 0}
+.dim{color:var(--dim);font-size:14px}
+.msg{min-height:1.5em;color:var(--bad);font-weight:700}
+.msg.ok{color:#0b7a4b}
+.cta{display:block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:28px;background:var(--text);color:#fff;font-weight:700;cursor:pointer}
+.cta:hover{background:#272c30}
+.cta:disabled{background:#cfd9de;cursor:default}
+.btn{padding:7px 15px;border:1px solid #cfd9de;border-radius:20px;background:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--up)}
+.btn.del{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+:is(button,input,select,textarea,a):focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.card{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:16px}
+.card.item{display:grid;grid-template-columns:96px 1fr;gap:4px 14px}
+.card.item img{width:96px;height:96px;border-radius:10px;object-fit:cover;background:var(--up)}
+.card.item .row{grid-column:1/-1;margin-top:8px}
+.card b{font-size:17px}
+.tag{display:inline-block;margin-right:6px;padding:1px 9px;border-radius:10px;background:#dff5ea;color:#075c37;font-size:13px;font-weight:700}
+.tag.off{background:var(--up);color:var(--dim)}
+.tag.wait{background:#fff3d1;color:#6b4a00}
+form section{padding:22px 0;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.wide{grid-column:1/-1}
+.f>span,legend{display:block;margin-bottom:4px;padding:0;font-size:14px;font-weight:700}
+.f small{display:block;margin-top:3px;color:var(--dim);font-size:13px}
+.f :is(input,select,textarea){width:100%;min-height:46px;padding:9px 12px;border:1px solid #aab6be;border-radius:10px;background:#fff}
+.f textarea{min-height:70px;resize:vertical}
+.f [aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.unit{position:relative;display:block}
+.unit input{padding-right:52px}
+.unit i{position:absolute;right:13px;top:11px;color:var(--dim);font-style:normal;pointer-events:none}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.picks label{position:relative;cursor:pointer}
+.picks input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.picks span{display:block;padding:7px 14px;border:1px solid #cfd9de;border-radius:20px;font-size:15px}
+.picks input:checked+span{border-color:var(--text);background:var(--text);color:#fff;font-weight:700}
+.picks input:focus-visible+span{outline:3px solid #1d4ed8;outline-offset:2px}
+.tick{display:flex;gap:10px;align-items:flex-start;margin-top:10px;cursor:pointer}
+.tick input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--text)}
+.find{display:flex;gap:8px}
+.find input{flex:1;min-width:0}
+.find .btn{flex:none;border-radius:10px}
+#pinmap{height:240px;margin-top:10px;border-radius:12px;background:var(--up)}
+#pinmap[hidden]{display:none}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.pics figure{position:relative;margin:0}
+.pics img{display:block;width:100%;aspect-ratio:1;border-radius:10px;object-fit:cover}
+.pics figcaption{position:absolute;left:6px;top:6px;padding:0 8px;border-radius:9px;background:#0f1419d9;color:#fff;font-size:12px}
+.pics div{display:flex;gap:4px;margin-top:4px}
+.pics button{flex:1;padding:4px 2px;border:1px solid #cfd9de;border-radius:8px;background:#fff;font-size:13px;cursor:pointer}
+.file{display:inline-block;position:relative}
+.file .btn{display:inline-block}
+.file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.file:focus-within{outline:3px solid #1d4ed8;outline-offset:2px;border-radius:20px}
+@media (max-width:420px){main{padding-inline:16px}.grid{gap:14px 10px}}

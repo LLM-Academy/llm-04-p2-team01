@@ -129,7 +129,13 @@ html:lang(vi) .plan text{font-size:10px}
 #sheet .lived button{margin-top:8px;padding:6px 14px;border:1px solid #cfd9de;border-radius:18px;background:#fff;font-weight:700;cursor:pointer}
 #sheet .goods{display:flex;flex-wrap:wrap;gap:5px}
 .goods span{padding:3px 9px;border-radius:12px;background:var(--up);color:var(--text);font-size:13px}
-.fake{display:inline-block;padding:1px 8px;border-radius:10px;background:#fff3d1;color:#6b4a00;font-size:12px;font-weight:700}
+.pics{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+.pics img{flex:none;width:92%;aspect-ratio:4/3;border-radius:12px;object-fit:cover;background:var(--up);scroll-snap-align:start}
+.pics img:only-child{width:100%}
+#sheet .office{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+#sheet .office h3{margin:0}
+#sheet .office .cta{margin-top:10px;padding:10px}
+.fake{display:inline-block;font-style:normal;padding:1px 8px;border-radius:10px;background:#fff3d1;color:#6b4a00;font-size:12px;font-weight:700}
 #sheet .fakes{margin-top:12px;padding:8px 10px;border-radius:10px;background:#fff3d1;color:#4d3600;font-size:12px}
 /* 매물 탭(휴대폰은 지도 탭도): 상세를 목록 자리에 보여 줌 */
 aside #sheet{inset:0;z-index:2;width:auto;max-width:none;max-height:none;padding:0 18px 18px;border:0;border-radius:0;box-shadow:none}
@@ -364,6 +370,8 @@ if(lang!=='ko')document.write(`<script src="lang/${lang}.js"><\/script>`);
 <script src="data/nation.js" onerror="void 0"></script>
 <script src="data/hospital.js" onerror="void 0"></script>
 <script src="data/homes.js" onerror="void 0"></script>
+<script src="api/listed" onerror="void 0"></script>
+<script src="listed.js" onerror="void 0"></script>
 <script src="data/review.js" onerror="void 0"></script>
 <script src="data/night.js" onerror="void 0"></script>
 <script src="room.js"></script>
@@ -509,7 +517,7 @@ function cheap(){
   document.body.toggleAttribute('data-bare',bare);
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.diff?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
-    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
+    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${window.hasReal&&!o.real?`<i class="fake">${tr('예시 매물')}</i> `:''}${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['foreign','women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${playOf(o).length?`<small>${tr`걸어서 5분: ${playOf(o).join(', ')}`}</small>`:''}${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
     b.onclick=()=>show(o);li.append(b);if(T.best&&!on)window.checkCard?.(li,o,T);return li}));
   if(!L.length&&!all.length&&on)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기

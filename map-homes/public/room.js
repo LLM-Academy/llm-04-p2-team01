@@ -94,7 +94,8 @@ const wants=new Set();
 // 살아 본 사람의 후기(data/review.js의 VOICE)로만 알 수 있는 것: [좋게 말한 후기의 이름, 나쁘게 말한 후기의 이름]. 매물 자료에는 없음
 const VOICES={quiet:['조용하다는 후기','시끄럽다는 후기'],night:['밤길이 편하다는 후기','밤길이 어둡다는 후기'],job:['아르바이트 자리가 있다는 후기'],same:['같은 나라 이웃이 있다는 후기'],view:['전망이 좋다는 후기','전망이 아쉽다는 후기'],fun:['놀 곳이 많다는 후기','놀 곳이 적다는 후기']};
 // feels: 검색에서 바란 분위기. 매물을 거르지 않고, 그런 후기가 있는 집을 먼저 고름
-const feels=new Set(),voices=(o,k)=>(window.VOICE||[]).filter(v=>v.tags[k]&&(v.home===o.id||v.town===o.town));
+const feels=new Set(),voices=(o,k)=>o.real?[]:( // 후기가 아직 모두 예시라 실제 매물에는 붙이지 않음
+  window.VOICE||[]).filter(v=>v.tags[k]&&(v.home===o.id||v.town===o.town));
 // 1: 좋은 후기, -1: 나쁜 후기, 0: 후기가 없거나 반반. 그 집에 살았던 사람의 후기가 있으면 그것만 봄
 const heard=(o,k)=>{const L=voices(o,k),own=L.find(v=>v.home===o.id);return own?own.tags[k]:Math.sign(L.reduce((s,v)=>s+v.tags[k],0))};
 // 커뮤니티 글에서 찾은 근거 {posts:[{id, place, fit, why, sample}]}. story.js가 채움
@@ -212,27 +213,33 @@ const agentFee=o=>{if(o.by==='owner')return 0;let v=o.dep+o.rent*100;if(v<5000)v
 // studio라고 광고해도 실제로는 1.5룸이나 투룸일 때가 많아, 광고 이름이 아니라 방 개수와 주방이 따로 있는지로 나눔
 const kindOf=o=>o.kind==='officetel'||o.kind==='apt'?o.kind:'small',formOf=o=>o.rooms>1?String(o.rooms):o.has.includes('kitchen')?'1.5':'1';
 const nameIn=(L,k)=>L.find(q=>q[0]===k)[1];
-const FACE={S:'남향',SE:'남동향',SW:'남서향',E:'동향',W:'서향',NW:'북서향',N:'북향'},HEAT={gas:'개별난방 (가스)',central:'중앙난방',elec:'전기난방'};
+const FACE={S:'남향',SE:'남동향',SW:'남서향',E:'동향',W:'서향',NE:'북동향',NW:'북서향',N:'북향'},HEAT={gas:'개별난방 (가스)',central:'중앙난방',elec:'전기난방'};
 const typeOf=o=>nameIn(FORMS,formOf(o))+(o.kind==='apt'?` · ${nameIn(KINDS,'apt')}`:'');
 const titleOf=o=>`${o.town} ${typeOf(o)}`;
 const floorOf=o=>o.floor?tr`${o.floor}층 / 전체 ${o.top}층`:tr('반지하');
 const months=v=>tr`${v}개월`;
 // 매물 카드의 줄: [이름, 챗봇이 알아듣는 말, 값]. 챗봇도 이 줄로 대답함
 const BILL={water:'수도',elec:'전기',gas:'가스',net:'인터넷'};
+const safeText=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const KIND2={house:'단독·다가구주택',villa:'연립·다세대주택'}; // 실제 매물은 건축물대장의 종류에 맞춰 더 자세히 적음
 const ROWS=[
+  ['소재지',/소재지|주소|address|dia chi/,o=>o.real?safeText(o.real.addr)+(o.real.approx?` (${tr('지도 위치는 대략이에요')})`:''):''],
   ['보증금',/보증금|deposit|tien coc|\bcoc\b/,o=>won(o.dep)],
   ['월세',/월세|\brent\b|tien thue|gia thue/,o=>won(o.rent)],
   ['관리비',/관리비|maintenance|management|phi quan ly/,o=>(o.fee?won(o.fee):tr('없음'))],
   // 공과금은 관리비와 다른 돈. 월세와 관리비만 내면 되는 것과 쓴 만큼 따로 내는 것을 나눠 적음
+  ['관리비 내역',/관리비\s*내역/,o=>o.real?.feeNote?safeText(o.real.feeNote):''],
   ['공과금·인터넷',/공과금|전기|수도|가스|인터넷|와이파이|wi-?fi|internet|utilit|\bbills?\b|electric|dien nuoc|tien (?:dien|nuoc|ga)/,o=>{const n=L=>L.map(b=>tr(BILL[b])).join(', '),out=Object.keys(BILL).filter(b=>!o.bills.includes(b));return !out.length?tr('모두 포함 (따로 안 냄)'):[o.bills.length&&tr`포함: ${n(o.bills)}`,tr`따로 냄: ${n(out)}`].filter(Boolean).join(' / ')}],
   ['매달 내는 돈',/매달|한\s*달|per month|monthly|moi thang|hang thang/,o=>o.bills.length>3?tr`약 ${won(o.rent+o.fee)} (월세+관리비)`:tr`약 ${won(o.rent+o.fee)} (월세+관리비, 공과금은 따로)`],
   ['처음에 필요한 돈',/처음|초기|총|전부|얼마|수수료|복비|upfront|total|how much|agent fee|broker|tong|bao nhieu|moi gioi/,o=>{const a=Math.ceil(agentFee(o));return tr`약 ${won(o.dep+o.rent+o.fee+a)}`+` (${a?tr`보증금+첫 달+중개수수료 최대 ${won(a)}`:tr('보증금+첫 달, 중개수수료 없음')})`}],
   ['면적',/면적|평수|몇\s*평|넓|크기|size|area|how big|dien tich/,o=>`${o.area}㎡`+(lang==='ko'?` (${(o.area/3.3058).toFixed(1)}평)`:'')],
   ['방 구조',/방\s*(?:몇|개수|구조)|구조|주방|욕실|화장실|bathroom|kitchen|layout|how many rooms|phong tam|\bbep\b|may phong/,o=>[tr`방 ${o.rooms}개`,tr(o.has.includes('kitchen')?'주방이 따로 있음':o.rooms>1?'주방이 거실이나 방과 이어짐':'주방이 방 안에 있음'),tr`욕실 ${o.bath||1}개`].join(', ')],
-  ['건물',/오피스텔|빌라|아파트|건물|집\s*종류|building|officetel|toa nha|loai nha/,o=>nameIn(KINDS,kindOf(o))],
+  ['건물',/오피스텔|빌라|아파트|건물|집\s*종류|building|officetel|toa nha|loai nha/,o=>o.real&&KIND2[o.kind]?tr(KIND2[o.kind]):nameIn(KINDS,kindOf(o))],
   ['층',/몇\s*층|층수|\bfloor\b|tang may/,floorOf],
-  ['지은 해',/언제\s*지|연식|몇\s*년|how old|built|xay nam/,o=>tr`${o.year}년`],
-  ['방향',/방향|무슨\s*향|facing|direction|huong/,o=>tr(FACE[o.face])],
+  ['지은 해',/언제\s*지|연식|몇\s*년|how old|built|xay nam/,o=>o.real?'':tr`${o.year}년`],
+  ['사용승인일',/사용\s*승인/,o=>o.real?.built],
+  ['총 주차대수',/주차\s*대수/,o=>o.real?tr`${o.real.cars}대`:''],
+  ['방향',/방향|무슨\s*향|facing|direction|huong/,o=>tr(FACE[o.face])+(o.real?` (${tr(o.real.faceBy==='living'?'거실 기준':'안방 기준')})`:'')],
   ['난방',/난방|heating|suoi/,o=>tr(HEAT[o.heat])],
   ['입주',/입주|언제\s*들어|move[- ]?in|available|vao o/,o=>o.from<=today()?tr('바로 입주 가능'):tr`${o.from}부터`],
   ['최소 계약 기간',/계약\s*기간|최소|몇\s*개월|단기|contract|lease|how long|hop dong/,o=>months(o.stay)],
@@ -240,7 +247,7 @@ const ROWS=[
   ['대학까지',/대학|학교|통학|거리|멀|가까|campus|university|school|commute|how far|truong|bao xa/,o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`:picked?'':tr('대학교를 고르면 나와요')}],
   ['걸어서 5분 안 편의시설',/가게|편의\s*시설|주변|공원|헬스|도서관|스터디\s*카페|shops?|stores?|nearby|\bparks?\b|\bgyms?\b|librar|cua hang|xung quanh|cong vien|thu vien/,o=>window.SHOP?[['편의점'],['마트'],['빨래방'],['약국'],['은행'],...PLAY.map(k=>[k])].map(([k])=>[tr(k),nearby(o,k)]).filter(q=>q[1]).map(([k,n])=>tr`${k} ${n}곳`).join(', '):''],
   ['가까운 외국인 친화병원',/병원|의원|의사|진료|아프|아파|hospital|clinic|doctor|benh vien|bac si|phong kham/,o=>clinics(o).slice(0,1).map(h=>`${h.name} (${deptOf(h)}), ${tr`직선 ${far1(gap(o,h.y,h.x))}`}`).join('')],
-  ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return tr('아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (40㎡ 이하, 최근 1년 ${r[2]}건)`:''}]
+  ['이 동네 실거래 월세',/시세|실거래|평균|비싼|market|average|gia thi truong/,o=>{if(o.kind==='apt')return o.real?'':tr('아파트 실거래 자료가 없어요. 이 예시 월세는 동네 원룸 월세의 2~3배로 잡았어요.');const r=window.RENT?.[o.town]?.[o.kind]||window.RENT?.[o.town]?.all;return r?tr`${o.town} 가운데 값 ${won(r[0])} (40㎡ 이하, 최근 1년 ${r[2]}건)`:''}]
 ];
 // 방 구조 그림: 사진 대신 옵션에 맞춰 그림
 function plan(o){
@@ -256,7 +263,10 @@ const tags=(n,L,o)=>(L=L.filter(k=>yes(k,o))).length?`<h3>${tr(n)}</h3><p class=
 // 이 집에 살았던 사람의 후기(data/review.js, 매물처럼 예시). 누르면 커뮤니티의 그 글로 감
 const reviewHTML=o=>{const r=window.REVIEW?.[o.id];if(!r)return'';const e=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;'),[t,good,bad]=(r[lang]||r.ko).map(e);
   return `<section class="lived"><h3>${tr('이 집에 살았던 사람의 후기')} <span class="fake">${tr('예시')}</span></h3><p class="told">${t}</p><dl><dt>${tr('좋은 점')}</dt><dd>${good}</dd><dt>${tr('아쉬운 점')}</dt><dd>${bad}</dd></dl><p>${e(r.name)} · ${tr`${r.year}년 거주`}</p><button type="button" data-post="${r.post}">${tr('커뮤니티에서 후기 보기')} ›</button></section>`};
-const sheetHTML=o=>`<span class="fake">${tr('예시 매물')}</span><h2>${titleOf(o)}</h2><strong>${tr`월세 ${won(o.rent)}`}</strong>${plan(o)}${reviewHTML(o)}
+// 공인중개사가 올린 실제 매물: 사진, 중개사무소 정보, 거래 책임 안내
+const picsHTML=o=>`<div class="pics" tabindex="0" role="group" aria-label="${tr('방 사진')}">${o.real.photos.map((p,i)=>`<img src="${safeText(p)}" alt="${tr`방 사진 ${i+1}`}" ${i?'loading="lazy"':''}>`).join('')}</div>`;
+const officeHTML=({real:r})=>`<section class="office"><h3>${safeText(r.office)}</h3><p>${tr`대표 공인중개사 ${safeText(r.boss)}`}</p><p>${tr`등록번호 ${safeText(r.reg)}`}</p><p>${safeText(r.at)}</p><a class="cta" href="tel:${safeText(r.tel)}">${tr`전화하기 ${safeText(r.tel)}`}</a></section>`;
+const sheetHTML=o=>`${o.real?'':`<span class="fake">${tr('예시 매물')}</span>`}<h2>${titleOf(o)}</h2><strong>${tr`월세 ${won(o.rent)}`}</strong>${o.real?picsHTML(o)+(o.real.illegal?`<p class="fakes">${tr('건축물대장에 위반건축물로 적힌 건물이에요.')}</p>`:'')+officeHTML(o):plan(o)}${reviewHTML(o)}
 <dl>${ROWS.filter(r=>r[0]!=='월세').map(([n,,f])=>[n,f(o)]).filter(r=>r[1]).map(([n,v])=>`<dt>${tr(n)}</dt><dd>${v}</dd>`).join('')}</dl>
 ${tags('계약 조건',CHECK,o)}${tags('있는 것',GOODS,o)}
-<p class="fakes">${tr('시험용으로 만든 가짜 매물이라 문의하거나 계약할 수 없어요. 걷는 시간과 가게 거리는 직선거리로 어림한 값이에요.')}</p><button aria-label="${tr('닫기')}">×</button>`;
+<p class="fakes">${o.real?tr('이 사이트는 매물을 보여 주기만 하고 중개나 계약에 참여하지 않아요. 매물 내용과 거래의 책임은 위 공인중개사에게 있어요. 계약하기 전에 방을 직접 보고 등기부등본을 확인하세요. 걷는 시간과 가게 거리는 직선거리로 어림한 값이에요.'):tr('시험용으로 만든 가짜 매물이라 문의하거나 계약할 수 없어요. 걷는 시간과 가게 거리는 직선거리로 어림한 값이에요.')}</p><button aria-label="${tr('닫기')}">×</button>`;
