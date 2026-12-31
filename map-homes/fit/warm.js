@@ -1,18 +1,19 @@
-// 커뮤니티 첫 화면에 인사말을 더함. 모양은 warm.css. 글쓰기 칸 위에 놓여 다른 화면(글, 알림, 프로필)에서는 같이 숨음
+// 커뮤니티 첫 화면에 인사말을 더하고 글쓰기 칸 문구를 바꿈. 모양은 warm.css. 글쓰기 칸 위에 놓여 다른 화면(글, 알림, 프로필)에서는 같이 숨음
 'use strict';
 if (top !== self) document.addEventListener('DOMContentLoaded', () => {
   if (typeof TEXT === 'undefined' || !document.getElementById('composer')) return;
   const say = {
-    ko: ['오늘 광주 어때요?', '사소한 질문도 괜찮아요. 서로 알려 주는 곳이에요.'],
-    vi: ['Hôm nay ở Gwangju thế nào?', 'Câu hỏi nhỏ cũng không sao. Đây là nơi mọi người giúp nhau.'],
-    en: ['How is Gwangju today?', 'Small questions are welcome. We help each other here.'],
+    ko: ['오늘 광주 어때요?', '사소한 질문도 괜찮아요. 서로 알려 주는 곳이에요.', '광주 생활, 함께 나눠요'],
+    vi: ['Hôm nay ở Gwangju thế nào?', 'Câu hỏi nhỏ cũng không sao. Đây là nơi mọi người giúp nhau.', 'Cùng chia sẻ về Gwangju nhé'],
+    en: ['How is Gwangju today?', 'Small questions are welcome. We help each other here.', 'Share your Gwangju life with us'],
   };
-  for (const [lang, [hello, helloMore]] of Object.entries(say)) if (TEXT[lang]) Object.assign(TEXT[lang], { hello, helloMore });
+  for (const [lang, [hello, helloMore, draft]] of Object.entries(say)) if (TEXT[lang]) Object.assign(TEXT[lang], { hello, helloMore, draft });
   const box = document.createElement('div');
   box.className = 'hello';
   box.innerHTML = `
     <div><h2 data-t="hello"></h2><p data-t="helloMore"></p></div>`;
   document.getElementById('composer').before(box);
   // 언어를 바꾸면 app.js가 다시 채움. 처음 한 번은 여기서 채움
+  document.getElementById('draft').placeholder = t('draft');
   box.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
 });
