@@ -1,5 +1,5 @@
 // 집주인에게 물어보기. 매물 상세의 단추로 열고, 실제 집주인이 아니라 예시 집주인이 답함
-// 준비된 질문은 번역과 답이 정해져 있어 AI와 로그인 없이 됨. 직접 쓴 글만 AI(api/inquiry.js)가 한국어로 바꾸고 답함
+// 계약서 사진과 확인은 contract.js. 준비된 질문은 번역과 답이 정해져 있어 AI와 로그인 없이 됨. 직접 쓴 글만 AI(api/inquiry.js)가 한국어로 바꾸고 답함
 // 글은 {k: 한국어 문장, v: 바뀌는 값}으로 두고 한국어(ko)와 화면 언어(tr)로 각각 적음. 값: 숫자, {w: 낱말}, {m: 만원}
 const inqKo=({k,v=[]})=>k.replace(/\{(\d)\}/g,(_,i)=>v[i].m!==undefined?v[i].m+'만원':v[i].w??v[i]);
 const inqTr=({k,v=[]})=>v.reduce((s,x,i)=>s.replaceAll(`{${i}}`,()=>x.m!==undefined?won(x.m):x.w!==undefined?lang==='ko'?x.w:tr(x.w).toLowerCase():x),tr(k));
@@ -47,19 +47,19 @@ const inqFacts=o=>[`${o.town}, 방 ${o.rooms}개, ${o.area}㎡, ${o.floor?`${o.f
   `요금 포함: ${o.bills.map(b=>BILL[b]).join(', ')||'없음'}. 따로 냄: ${Object.keys(BILL).filter(b=>!o.bills.includes(b)).map(b=>BILL[b]).join(', ')||'없음'}`,
   `입주: ${o.from<=today()?'바로 가능':o.from+'부터'}, 최소 계약 ${o.stay}개월, 난방: ${HEAT[o.heat]}, ${FACE[o.face]}`,
   `있는 것: ${Object.keys(YES).filter(k=>o.has.includes(k)).map(k=>YES[k][0]).join(', ')||'없음'}`,
-  ...Object.values(ASKS).filter(a=>fitsHome(a,o)).map(a=>`${inqKo(a.q(o))} → ${inqKo(a.a(o))}`)];
+  ...Object.values(ASKS).filter(a=>!a.deal&&fitsHome(a,o)).map(a=>`${inqKo(a.q(o))} → ${inqKo(a.a(o))}`)];
 
 // 대화는 이 탭에만 둠. {매물 번호: [{by: me | host, id | ko, t, l, next}]}. 준비된 글은 k, v, AI가 만든 글은 ko와 번역 t(언어 l)
 const INQ='gj-inquiry';
 let talks={};try{talks=JSON.parse(sessionStorage[INQ]||'{}')||{}}catch{}
 const keepTalks=()=>{try{sessionStorage[INQ]=JSON.stringify(talks)}catch{};const b=$('#sheet .askhost');if(b&&inqHome)b.textContent=tr(hostText(inqHome))};
 const koOf=m=>m.k?inqKo(m):m.ko,myOf=m=>m.k?inqTr(m):m.l===lang&&m.t||m.ko;
-// 다음에 물어볼 질문: 마지막 답에 이어지는 것 먼저, 그다음 지금 단계에서 안 물은 것, 다음 단계들, 건너뛴 앞 단계 순서. 이미 물은 것은 뺌. [화면에 적을 글, 한국어, 준비된 질문의 이름]
+// 다음에 물어볼 질문: 마지막 답에 이어지는 것 먼저, 그다음 확인한 계약서에서 나온 것(contract.js), 그다음 지금 단계에서 안 물은 것, 다음 단계들, 건너뛴 앞 단계 순서. 이미 물은 것은 뺌. [화면에 적을 글, 한국어, 준비된 질문의 이름]
 function suggest(o){
-  const L=talks[o.id]||[],done=new Set(L.map(m=>m.id)),last=L.at(-1),said=new Set(L.map(koOf)),out=[];
+  const L=talks[o.id]||[],done=new Set(L.flatMap(m=>[m.id,ASKS[m.id]?.covers])),last=L.at(-1),said=new Set(L.map(koOf)),out=[];
   if(last?.next?.ko&&!said.has(last.next.ko)&&(lang==='ko'||last.next.l===lang))out.push([lang==='ko'?last.next.ko:last.next.t,last.next.ko]);
   const now=ASKS[L.findLast(m=>ASKS[m.id])?.id]?.step||1,turn=k=>(ASKS[k].step-now+4)%4;
-  const ids=[...(last?.by==='host'&&ASKS[last.of]?.next(o)||[]),...Object.keys(ASKS).filter(k=>ASKS[k].when?.(o)).sort((a,b)=>turn(a)-turn(b))];
+  const ids=[...(last?.by==='host'&&ASKS[last.of]?.next(o)||[]),...dealAsks(o),...Object.keys(ASKS).filter(k=>ASKS[k].when?.(o)).sort((a,b)=>turn(a)-turn(b))];
   [...new Set(ids)].filter(k=>!done.has(k)&&fitsHome(ASKS[k],o)).forEach(k=>{const q=ASKS[k].q(o);out.push([inqTr(q),inqKo(q),k])});
   return out;
 }
@@ -70,8 +70,8 @@ let inqHome=null,inqRun=0;
 function askHost(o){
   inqHome=o;
   const top=el('header'),name=el('div','who0'),h=el('h2','',tr('예시 집주인'));h.id='inqT';
-  const wipe=el('button','wipe',tr('대화 지우기')),shut=el('button','shut','×');wipe.type=shut.type='button';shut.setAttribute('aria-label',tr('닫기'));shut.onclick=()=>inq.close();
-  name.append(h,el('span','fake',tr('예시')));top.append(name,wipe,shut);
+  const shut=el('button','shut','×');shut.type='button';shut.setAttribute('aria-label',tr('닫기'));shut.onclick=()=>inq.close();
+  name.append(h,el('span','fake',tr('예시')));top.append(name,shut);
   const card=el('div','card0');card.append(el('b','',titleOf(o)),el('span','',tr`월세 ${won(o.rent)}`+' · '+tr('보증금')+' '+won(o.dep)+' · '+tr('관리비')+' '+(o.fee?won(o.fee):tr('없음'))));
   const log=el('div','log0'),list=el('div');list.setAttribute('role','log');
   log.append(el('p','note0',tr('실제 집주인이 아니라 예시 집주인이 답해요. 적은 글은 누구에게도 전달되지 않고, 답은 실제 계약 조건이 아니에요.')+' '+tr('직접 쓴 글은 번역하고 답하려고 Google Gemini에 보내요. 여권 번호 같은 개인정보는 적지 마세요.')),list);
@@ -96,17 +96,16 @@ function askHost(o){
     prev.hidden=lang==='ko'||!d;prev.replaceChildren();
     if(!prev.hidden){const k=el('span','',d.ko);k.lang='ko';prev.append(el('b','',tr('한국어로 이렇게 보내요')),k);if(d.check)prev.append(el('em','',tr('금액이 맞는지 확인해 주세요.')))}
     go.textContent=s&&!d?tr('한국어로 바꾸기'):tr('보내기');go.disabled=busy||!s;ta.readOnly=busy;
-    wipe.hidden=!talk().length;
     // 첫 질문은 회색 글씨로 보이므로 단추에는 그다음 세 개
     picks.replaceChildren(...(busy?[]:suggest(o).slice(hush?0:1,hush?3:4)).map(q=>{const b=el('button','',q[0]);b.type='button';b.onclick=()=>fill(q[0]);return b}));
   }
   const fill=s=>{ta.value=s;tell('');paint();ta.focus();ta.setSelectionRange(s.length,s.length)};
   function bubbles(wait){
-    list.replaceChildren(...talk().map(m=>{
+    list.replaceChildren(...talk().flatMap(m=>{
       const b=el('div','m0 '+m.by),t=myOf(m),k=koOf(m);b.append(el('small','sr0',tr(m.by==='me'?'나':'예시 집주인')));
       const p=el('p','',t);b.append(p);if(t===k)p.lang='ko';
       if(lang!=='ko'){if(t!==k){const x=el('p','orig',k);x.lang='ko';b.append(x)}else if(!/^[\x00-\x7f]*$/.test(k))b.append(el('small','',tr('번역하지 못해 한국어 원문만 보여 드려요.')))}
-      return b;
+      return ASKS[m.of]?.doc?[b,dealCard(o,m,()=>{paint();bubbles()})]:b; // 계약서를 보낸 말 아래에 사진과 확인 결과
     }));
     if(wait)list.append(el('p','wait0',tr('답장을 쓰는 중이에요…')));
     log.scrollTop=log.scrollHeight;
@@ -139,7 +138,7 @@ function askHost(o){
       if(!gone()){ta.value='';draft=null}
     }
     if(gone())return;
-    busy=hush=false;tell('');bubbles();paint();ta.focus();
+    busy=hush=false;tell('');paint();bubbles();ta.focus();
   }
   form.onsubmit=e=>{e.preventDefault();send()};
   // 추천 질문은 Tab 키나 Tab 표시를 눌렀을 때만 들어감. 회색 문장을 누르면 빈 칸에 커서만 놓임
@@ -152,9 +151,8 @@ function askHost(o){
     else if(e.key==='Escape'&&!gh.hidden){e.preventDefault();e.stopPropagation();hush=true;paint()}
     else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
   };
-  wipe.onclick=()=>{inqRun++;busy=false;delete talks[o.id];keepTalks();draft=null;ta.value='';tell('');bubbles();paint();ta.focus()};
   if(!inq.open)inq.showModal();
-  bubbles();paint();ta.focus();
+  paint();bubbles();ta.focus(); // 추천 단추를 먼저 그려야 대화가 맨 아래까지 내려감
 }
 // 닫으면 매물 상세의 단추로 돌아감. 대화가 있으면 단추 이름이 바뀜(keepTalks)
 inq.addEventListener('close',()=>{if(inq.open)return;inqRun++;const o=inqHome;inqHome=null;const b=$('#sheet .askhost');if(o&&b&&opened()===o)b.focus()});
