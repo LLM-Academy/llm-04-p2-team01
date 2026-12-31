@@ -10,6 +10,8 @@ if (top === self) {
   if (back === 'agent') { const at = location.search + location.hash; sessionStorage.removeItem('town'); location.replace(new URL(`../agent.html${at}`, location.href)); }
   else location.replace(new URL(`../#${back}`, location.href));
 } else {
+  // 언어는 이 탭의 사이트를 따름. app.js가 다른 탭에서 쓴 언어로 바꾸지 않게 먼저 막음
+  addEventListener('storage', (e) => { if (e.key === 'gj-community.v2') e.stopImmediatePropagation(); });
   // 구글 로그인은 안쪽 틀에서 열리지 않아 전체 창에서 엶
   // back: 로그인한 뒤 돌아갈 사이트 화면
   const google = async (back) => {
