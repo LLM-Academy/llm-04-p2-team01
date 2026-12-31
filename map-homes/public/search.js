@@ -501,10 +501,12 @@ async function account(){
 }
 window.accountChanged=()=>{if(!sameRole())return;guestBox();seekOwnerChanged();homeOwnerChanged();window.ownerChanged?.();if(!$('#me').hidden)!$('#account')===signedIn()?mePage():account()};
 addEventListener('storage',e=>{if((!e.key||e.key.startsWith('sb-')||e.key==='gj-agent')&&sameRole())guestBox();if(!e.key||e.key==='gj-mine')window.postBox?.()});
+// 프로필 맨 아래의 개인정보처리방침과 자료 출처
+const lawRow=()=>{const d=el('div','laws');d.append(...[['개인정보처리방침','privacy'],['자료 출처','sources']].map(([n,p])=>{const a=el('a','fine',tr(n));a.href=`${p}.html?lang=${lang}`;a.target='_blank';return a}));return d};
 function mePage(){
   if(!signedIn()){ // 로그인하지 않았으면 가입, 로그인과 내 정보 세 가지만
     const M=$('#me'),box=el('div','wrap'),two=el('div','auth'),L=el('div','lines'),msg=el('p','fine'),f=document.activeElement?.id;msg.setAttribute('role','status');
-    two.append(...authRow(msg),msg);L.append(uniOne('uni'),genderOne('gender'),langOne('lang',setLang));box.append(L,two);M.replaceChildren(box);if(f)document.getElementById(f)?.focus();return;
+    two.append(...authRow(msg),msg);L.append(uniOne('uni'),genderOne('gender'),langOne('lang',setLang));box.append(L,two,lawRow());M.replaceChildren(box);if(f)document.getElementById(f)?.focus();return;
   }
   const M=$('#me'),old=$('#account'),box=el('div','wrap'),sec=(t,d,...k)=>{const s=el('section');s.append(el('h2','',t));if(d)s.append(el('p','dim',d));const l=el('div','lines');l.append(...k);s.append(l);return s};
   const acc=el('section');acc.append(el('h2','',tr('내 계정')));const A=old||el('div');A.id='account';acc.append(A);const N=$('#privacy')||el('p','fine');N.id='privacy';
@@ -521,7 +523,7 @@ function mePage(){
     N,el('p','fine',broker?'검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보냅니다. 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾습니다.':tr('내 정보는 이 브라우저에만 저장됩니다. 검색할 때 적은 말과 커뮤니티에 쓴 내 글은 번역, 조건 읽기, 질문에 답하기를 위해 Google Gemini로 보냅니다. 로그인했으면 자료에 없는 바람은 커뮤니티의 AI에도 보내서 글을 찾습니다.')),
     el('p','fine',tr('최근 검색은 로그인했으면 내 계정에 저장돼서 나만 볼 수 있고, 로그인하지 않았으면 이 브라우저에만 저장됩니다.')));
   if(lang!=='ko')box.append(el('p','fine',tr('AI가 번역한 화면입니다. 계약하기 전에는 한국어 원문을 확인하세요.')));
-  const law=el('a','fine',tr('개인정보처리방침'));law.href=`privacy.html?lang=${lang}`;law.target='_blank';box.append(law);
+  box.append(lawRow());
   M.replaceChildren(box);M.scrollTop=at;if(f)document.getElementById(f)?.focus();
   account();
 }

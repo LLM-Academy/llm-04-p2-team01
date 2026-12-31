@@ -13,8 +13,7 @@
 <script>
 // 공인중개사 체험 링크(/try/). 이 탭에만 체험 표시를 하고 사이트를 엶. 하는 일은 ../try.js
 try{
-  const old={};for(const k of ['gj-seeks','gj-start'])old[k]=localStorage.getItem(k); // 체험을 끝내면 되돌림
-  if(!sessionStorage.getItem('gj-try'))sessionStorage.setItem('gj-try-old',JSON.stringify(old));
+  Object.keys(sessionStorage).filter(k=>k.startsWith('try:')).forEach(k=>sessionStorage.removeItem(k)); // 전에 하던 체험을 지우고 새로 시작
   ['gj-try-db','gj-try-seen','keep','gj-as','gj-join','gj-typed'].forEach(k=>sessionStorage.removeItem(k));
   sessionStorage.setItem('gj-try','agent');location.replace('../');
 }catch(e){document.getElementById('say').textContent='이 브라우저는 저장이 막혀 있어 체험 화면을 열지 못했습니다. 크롬이나 사파리로 다시 열어 주세요.'}

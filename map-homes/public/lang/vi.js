@@ -78,7 +78,7 @@ window.TEXT={
  "월세": "Tiền thuê",
  "보증금": "Tiền đặt cọc",
  "지도": "Bản đồ",
- "자료 출처 · © OpenStreetMap 기여자 외": "Nguồn dữ liệu · © Người đóng góp OpenStreetMap và các nguồn khác",
+ "자료 출처": "Nguồn dữ liệu",
  "검색": "Tìm kiếm",
  "메뉴": "Menu",
  "주변 가게 보기": "Xem cửa hàng xung quanh",
