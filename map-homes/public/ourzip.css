@@ -74,3 +74,17 @@ body:has(#trybar) #title{top:44px!important}
 /* 중국어: 글자마다 글꼴이 섞이지 않게 중국어 글꼴을 먼저 쓰고, 띄어쓰기가 없으므로 어디서든 줄을 바꿈 */
 html[lang=zh-Hans] body,html[lang=zh-Hans] body :is(.mark,.cnt,.plan,.here,.card,.shop .name){font-family:'Be Vietnam Pro','Noto Sans SC Variable','PingFang SC','Microsoft YaHei','Noto Sans SC','Noto Sans CJK SC','Pretendard Variable',sans-serif}
 html[lang=zh-Hans] body,html[lang=zh-Hans] body *{word-break:normal}
+
+/* 탭 폭 통일: 어느 탭이든 내용은 좌우 여백 16, 최대 640에서 가운데. 지도는 화면을 꽉 채우고 그 위에 뜬 것만 여백을 맞춤 */
+:is(#me,#watch) .wrap{box-sizing:border-box;width:min(100%,672px);padding-inline:16px}
+body[data-page=community] #who i{background-position:0 50%}
+body[data-chat=bar] #chat{padding-inline:16px}
+body[data-chat=bar] #log{left:16px;right:16px}
+@media (max-width:760px){
+#filter{left:16px;max-width:calc(100% - 32px)}
+#shops,#shops.tiles{right:16px}
+#sheet{left:16px;width:calc(100% - 32px)}
+body[data-pane=map] aside #sheet{left:0;width:auto}
+body[data-chat=float] #chat{right:16px;width:calc(100vw - 32px)}
+body[data-chat=float] #chat:has(#log[hidden]){width:auto}
+}
