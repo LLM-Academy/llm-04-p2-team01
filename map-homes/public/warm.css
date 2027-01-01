@@ -187,8 +187,7 @@ body[data-page=start] #seek button:hover{background:var(--deep)}
 body[data-page=start] #ghost{top:20px;left:25px;right:73px;height:calc(100% - 40px);line-height:24px}
 @supports not (field-sizing:content){body[data-page=start] #want{height:88px}}
 /* 로그인: 오른쪽 위 단추. 입력창 아래에는 왜 로그인하는지 한 줄만 */
-body[data-page=start] #mine.guest{margin-top:14px;padding:0;border-radius:0;background:none;color:#4d5661;font-size:14px;line-height:20px}
-body[data-page=start] #mine.guest p{padding-left:25px}
+body[data-page=start] #mine.guest{margin:0;padding:0;background:none}
 body[data-page=start] #mine.guest button{position:absolute;top:10px;right:16px;min-height:40px;padding:0 20px;border-radius:20px;background:#2b62d9;color:#fff;font-size:15px;font-weight:700;line-height:20px;text-decoration:none}
 body[data-page=start] #mine.guest button:hover{background:var(--deep)}
 @media (max-width:760px){
@@ -205,6 +204,7 @@ body[data-page=start] #ghost{top:18px;left:21px;right:65px;height:calc(100% - 36
 #askLogin.login1 .cta:not(.line2):hover{background:var(--up)}
 #askLogin.login1 .line2:hover{background:#1f4bab}
 #askLogin.login1 [role=status]{order:3}
-@media (max-width:760px){body[data-page=start] #mine.guest p{padding-left:21px}}
 /* 안내 문구는 좁은 화면에서도 늘 한 줄. 넘치면 …으로 줄임(적은 글은 그대로 줄이 늘어남) */
 body[data-page=start] #want::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 큰 제목은 좁은 화면에서도 한 줄(화면 폭에 맞춰 글자를 조금 줄임) */
+@media (max-width:760px){body[data-page=start] #find .lead h2{font-size:min(28px,7.4vw);white-space:nowrap}}

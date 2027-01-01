@@ -426,7 +426,7 @@ function myBox(){guestBox();window.postBox?.();hintBox();if(!$('#me').hidden)meP
 function guestBox(){
   const M=$('#mine'),on=signedIn();if(on===!M.children.length)return;
   M.className=on?'':'guest';if(on)return M.replaceChildren();
-  const b=el('button','',tr('로그인'));b.type='button';b.onclick=()=>{askLogin(want.value,'',tr('로그인'));const A=$('#askLogin');A.classList.add('login1');A.addEventListener('close',()=>A.classList.remove('login1'),{once:true})};M.replaceChildren(el('p','',tr('로그인하면 AI가 찾아 드려요')),b);
+  const b=el('button','',tr('로그인'));b.type='button';b.onclick=()=>{askLogin(want.value,'',tr('로그인'));const A=$('#askLogin');A.classList.add('login1');A.addEventListener('close',()=>A.classList.remove('login1'),{once:true})};M.replaceChildren(b);
 }
 // 예문: 조건 두 개짜리 짧은 보기. 검색창 안에만 흐리게 보이고(tip), 그대로 적으면 바로 매물 3개가 나옴
 // [숫자 조건, 처음 값, 더할 조건, 문장]. 고른 대학과 성별에 맞는 매물이 3개가 안 되면 숫자를 조금씩 늘려 적음
