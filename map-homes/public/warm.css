@@ -206,3 +206,5 @@ body[data-page=start] #ghost{top:18px;left:21px;right:65px;height:calc(100% - 36
 #askLogin.login1 .line2:hover{background:#1f4bab}
 #askLogin.login1 [role=status]{order:3}
 @media (max-width:760px){body[data-page=start] #mine.guest p{padding-left:21px}}
+/* 안내 문구는 좁은 화면에서도 늘 한 줄. 넘치면 …으로 줄임(적은 글은 그대로 줄이 늘어남) */
+body[data-page=start] #want::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

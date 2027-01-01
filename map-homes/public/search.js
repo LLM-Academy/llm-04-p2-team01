@@ -524,7 +524,7 @@ function mePage(){
   account();
 }
 // ---- 시작 ----
-const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('내 정보에서 대학교를 먼저 입력해 주세요. 누르면 이동해요.'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
+const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('먼저 대학교를 골라 주세요'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
 window.seekState=()=>({owner:seekOwner,session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans,turns,post:window.postsNow?.()});
 addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent();pullSeeks()}else if(document.body.dataset.page==='map')want.value=''});
 MINE.gender(my.gender);
