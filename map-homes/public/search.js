@@ -421,7 +421,12 @@ const genderOne=id=>pickOne(id,tr('성별'),[['',tr('고르기')],...GENDER.map(
 // 화면 언어. 번역(lang/언어.js)이 없는 말은 흐리게 보이고 고를 수 없음. 번역을 넣고 list.js에 더하면 열림
 const TONGUES=[['en','English'],['zh-Hans','中文'],['ko','한국어'],['vi','Tiếng Việt']];
 const langOne=(id,go)=>{const w=pickOne(id,'언어 · Language',TONGUES.map(([l,n])=>[l,usable(l)?n:`${n} (${tr('준비 중')})`]),lang,go);[...w.querySelectorAll('option')].forEach(o=>{o.lang=o.value;o.disabled=!usable(o.value)});return w};
-function myBox(){guestBox();window.postBox?.();hintBox();if(!$('#me').hidden)mePage()}
+// 휴대폰 홈 입력창 왼쪽 아래: 고른 대학교(없으면 +). 누르면 내 계정으로
+function uniChip(){
+  if(broker)return;let a=$('#uniChip');if(!a){a=el('a');a.id='uniChip';a.href='#me';$('#seek').append(a)}
+  a.textContent=my.uni?nick({name:my.uni}):'+ '+tr('대학교');
+}
+function myBox(){guestBox();uniChip();window.postBox?.();hintBox();if(!$('#me').hidden)mePage()}
 // 로그인하지 않았으면(닉네임만 정한 사람 포함) AI 검색은 로그인해야 한다고 알림
 function guestBox(){
   const M=$('#mine'),on=signedIn();if(on===!M.children.length)return;
