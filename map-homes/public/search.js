@@ -90,7 +90,7 @@ async function understand(text,quick){ // quick: AI를 부르지 않고 낱말�
 let query='',missed=[],byAI=true,told='',turn=0,session='',note='',turns=[]; // told: 결과를 번역해 줄 언어, session: 지금 이어서 적어 두는 최근 검색(q), note: 더한 조건에 대해 알릴 말, turns: 이 검색에서 이어서 적은 말 [{q, ans}](ans가 있으면 질문)
 const want=$('#want');
 // 대학교는 내 정보에서만 정함. 아직 없으면 결과 대신 내 정보로 보냄(검색창에도 그렇게 적혀 있음, hintBox)
-const noUni=()=>!my.uni&&!broker,toMe=()=>{location.hash='me'};
+const noUni=()=>!my.uni&&!broker,toMe=()=>{if(onStart())held=want.value;location.hash='me'};let held=''; // held: 대학교를 정하러 간 사이 홈에서 적던 글을 맡아 둠
 // AI 검색과 질문은 로그인한 사람만. 가게와 병원 위치, 검색창이 권하는 말(TIPS)은 우리 자료와 낱말 읽기로 답하므로 누구나
 const needLogin=text=>!signedIn()&&!whereIs(text)&&!TIPS.some(([id,t])=>tr(t)===text&&(id!=='safe'||onResults())); // 치안은 결과 화면에서만 낱말로 읽음(refine)
 // room: 매물을 찾는 말이 분명함(질문인지 다시 보지 않음)
@@ -175,7 +175,7 @@ function forgetSeek(){
 }
 function bringSeek(){const s=!window.sought&&dropped&&past().find(s=>s.q===dropped);dropped='';if(s?.homes)openSeek(s)}
 function unpack(k){window.putPosts?.(k.post);missed=k.missed;byAI=k.byAI;wants.clear();k.wants.forEach(w=>YES[w]&&wants.add(w));feels.clear();(k.feels||[]).forEach(f=>VOICES[f]&&feels.add(f));adds.clear();(k.adds||[]).forEach(([id])=>(ADD[id]||YES[id]||VAL[id])&&adds.add(id));tale=k.tale||null}
-want.onclick=()=>noUni()&&toMe();
+want.onclick=()=>want.readOnly&&toMe();
 $('#seek').onsubmit=e=>{e.preventDefault();if(e.submitter&&$('#seek').classList.contains('fill'))return take(tip());want.blur();onResults()?refine(want.value):seek(want.value)};
 want.onkeydown=e=>{if(tabKey(e))return;if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#seek').requestSubmit()}};
 // ---- 추천 문구 채우기: 빈 칸이면 안내에 적힌 예문을, 적는 중이면 이어질 말을 흐리게 보여 줌 ----
@@ -423,7 +423,7 @@ const TONGUES=[['en','English'],['zh-Hans','中文'],['ko','한국어'],['vi','T
 const langOne=(id,go)=>{const w=pickOne(id,'언어 · Language',TONGUES.map(([l,n])=>[l,usable(l)?n:`${n} (${tr('준비 중')})`]),lang,go);[...w.querySelectorAll('option')].forEach(o=>{o.lang=o.value;o.disabled=!usable(o.value)});return w};
 // 휴대폰 홈 입력창 왼쪽 아래: 고른 대학교(없으면 +). 누르면 내 계정으로
 function uniChip(){
-  if(broker)return;let a=$('#uniChip');if(!a){a=el('a');a.id='uniChip';a.href='#me';$('#seek').append(a)}
+  if(broker)return;let a=$('#uniChip');if(!a){a=el('a');a.id='uniChip';a.href='#me';a.onclick=()=>{held=want.value};$('#seek').append(a)}
   a.textContent=my.uni?nick({name:my.uni}):'+ '+tr('대학교');
 }
 function myBox(){guestBox();uniChip();window.postBox?.();hintBox();if(!$('#me').hidden)mePage()}
@@ -529,9 +529,9 @@ function mePage(){
   account();
 }
 // ---- 시작 ----
-const hintBox=()=>{const x=tip();want.readOnly=noUni();want.placeholder=noUni()?tr('먼저 대학교를 골라 주세요'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
+const hintBox=()=>{const x=tip();want.readOnly=noUni()&&!onStart();want.placeholder=noUni()?onStart()?tr`예: ${tr`월세 ${won(40)} 이하, 침대 있는 방`}`:tr('먼저 대학교를 골라 주세요'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
 window.seekState=()=>({owner:seekOwner,session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans,turns,post:window.postsNow?.()});
-addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value='';myBox();recent();pullSeeks()}else if(document.body.dataset.page==='map')want.value=''});
+addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value=held;held='';myBox();recent();pullSeeks()}else if(document.body.dataset.page==='map')want.value=''});
 MINE.gender(my.gender);
 if(kept?.seek&&(!kept.seek.owner||kept.seek.owner===seekOwner)){const k=kept.seek;query=k.query;unpack(k);told=answerIn(k.told);window.sought=k.sought;ans=k.ans||null;session=k.session||'';turns=k.turns||[];want.value=''}
 else baseline();
