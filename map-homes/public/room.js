@@ -258,7 +258,7 @@ function plan(o){
     +(h('bed')?r(206,8,68,46,'#cfe0ff',tr('침대')):'')+(h('desk')?r(206,96,68,28,'#e4d3b8',tr('책상')):'')+(h('closet')?r(84,8,58,24,'#e9e1d2',tr('옷장')):'')
     +(h('loft')?`<rect x="84" y="42" width="${two?86:112}" height="42" rx="3" fill="none" stroke="#1d4ed8" stroke-dasharray="5 4"/><text x="${two?127:140}" y="67" text-anchor="middle">${tr('복층')}</text>`:'')+'<path d="M84 129h30" stroke="#fbf7ef" stroke-width="5"/></svg>';
 }
-const CHECK=Object.keys(YES).filter(k=>YES[k][1]==='유학생'),GOODS=Object.keys(YES).filter(k=>['가구·가전','건물'].includes(YES[k][1])&&!['full','sunny','heat','nobase'].includes(k));
+const CHECK=Object.keys(YES).filter(k=>YES[k][1]==='유학생'&&k!=='foreign'),GOODS=Object.keys(YES).filter(k=>['가구·가전','건물'].includes(YES[k][1])&&!['full','sunny','heat','nobase'].includes(k));
 // 해당하는 것만 적음. 해당하지 않는 것을 흐리게 적어 두면 되는 것으로 헷갈림
 const tags=(n,L,o)=>(L=L.filter(k=>yes(k,o))).length?`<h3>${tr(n)}</h3><p class="goods">${L.map(k=>`<span>${tr(YES[k][0])}</span>`).join('')}</p>`:'';
 // 이 집에 살았던 사람의 후기(data/review.js, 매물처럼 예시). 누르면 커뮤니티의 그 글로 감
