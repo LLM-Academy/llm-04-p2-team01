@@ -5,7 +5,7 @@
 #dock a[aria-current]:focus-visible{outline-color:#fff}
 @media (max-width:760px){#dock a{height:56px;margin:0}}
 @media (min-width:761px){
-/* 1안: 왼쪽에 아이콘만. 이름은 마우스를 올리거나 키보드로 옮기면 옆에 뜸 */
+/* 1안: 왼쪽에 아이콘만. 이름은 화면 낭독기에만 남김(누르면 위에 탭 이름이 나옴) */
 :root{--nav:72px}
 body{grid-template-columns:var(--nav) 370px minmax(0,1fr)}
 body[data-pane=list]{grid-template-columns:var(--nav) minmax(0,1fr)}
@@ -15,8 +15,7 @@ body[data-page] #title{left:var(--nav)}
 [data-menu=side] #dock a{position:relative;place-content:center;height:68px;padding:0}
 [data-menu=side] #dock .main{margin:0}
 [data-menu=side] #dock .main .ln{width:27px;height:27px}
-[data-menu=side] #dock a>span:last-child{position:absolute;left:calc(100% + 8px);top:50%;translate:0 -50%;padding:6px 10px;border-radius:8px;background:var(--text);color:#fff;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap;clip-path:inset(50%);pointer-events:none}
-[data-menu=side] #dock a:is(:hover,:focus-visible)>span:last-child{clip-path:none}
+[data-menu=side] #dock a>span:last-child{position:absolute;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 /* 2안: 맨 위 한 줄. 왼쪽은 로고, 오른쪽은 탭. 탭 이름 줄은 같은 말이라 뺌 */
 [data-menu=top]{--nav:0px}
 [data-menu=top] body[data-page]{--bar:60px;padding-top:var(--bar)}
