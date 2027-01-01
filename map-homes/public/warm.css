@@ -208,18 +208,12 @@ body[data-page=start] #ghost{top:18px;left:21px;right:65px;height:calc(100% - 36
 body[data-page=start] #want::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 큰 제목은 좁은 화면에서도 한 줄(화면 폭에 맞춰 글자를 조금 줄임) */
 @media (max-width:760px){body[data-page=start] #find .lead h2{font-size:min(28px,7.4vw);white-space:nowrap}}
-/* 휴대폰 홈: 제목은 가운데, 입력창은 아래(탭 바로 위)에 큰 칸으로. 컴퓨터는 그대로 */
-#uniChip{display:none}
+/* 휴대폰 홈: 제목은 가운데, 입력창은 아래(탭 바로 위)에. 컴퓨터는 그대로 */
 @media (max-width:760px){
 body[data-page=start] #find{justify-content:flex-start;padding-bottom:14px}
 body[data-page=start] #logo+.lead{margin-block:auto;text-align:center}
 body[data-page=start] #find .lead h2{margin:0}
 body[data-page=start] #find>:is(#seek,#mine){order:1}
 body[data-page=start] #bypost{margin:0 0 12px}
-body[data-page=start] #want{min-height:116px;max-height:212px;padding:18px 20px 66px;border-radius:26px;font-size:17px}
-@supports not (field-sizing:content){body[data-page=start] #want{height:116px}}
-body[data-page=start] #ghost{top:19px;right:21px;height:calc(100% - 84px);font-size:17px}
-body[data-page=start] #seek button{right:10px;bottom:10px;width:44px;height:44px}
-body[data-page=start] #uniChip{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;max-width:calc(100% - 80px);height:40px;padding:0 16px;border-radius:20px;background:#eaf1ff;color:#1f4bab;font-size:15px;font-weight:600;text-decoration:none}
 }
 @media (max-width:760px){html[lang=vi] body[data-page=start] #find .lead h2{font-size:min(26px,6.8vw)}} /* 베트남어 제목은 길어서 조금 작게 */
