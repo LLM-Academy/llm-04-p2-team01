@@ -547,6 +547,7 @@ window.TEXT={
  "조건 골라서 찾기": "Tự chọn điều kiện",
  "둘러보는 중이에요. AI로 찾기는 로그인하면 쓸 수 있어요.": "Bạn đang xem mà chưa đăng nhập. Hãy đăng nhập để tìm bằng AI.",
  "로그인하기": "Đăng nhập ngay",
+ "로그인하면 AI가 찾아 드려요": "Đăng nhập để AI tìm phòng giúp bạn",
  "로그인 창을 열지 못했어요. 잠시 뒤 다시 해 주세요.": "Không mở được trang đăng nhập. Vui lòng thử lại sau.",
  "홈": "Trang chủ",
  "알림": "Thông báo",

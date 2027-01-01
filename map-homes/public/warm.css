@@ -176,3 +176,33 @@ body[data-page=start] #logo::before{background-image:url(logo-color.svg)}
 /* 스크롤 막대 자리로 비워 둔 양옆도 커뮤니티, 알림의 바탕색과 같게 */
 body[data-page=community] #town{background:#f4f7fd}
 body[data-page=alerts] #town{background:#f5f6f7}
+
+/* 홈 입력창: 한 줄짜리 둥근 칸. 길게 적으면 네 줄까지 늘어남. 테두리 대신 옅은 그림자 */
+body[data-page=start] #want{field-sizing:content;height:auto;min-height:64px;max-height:136px;padding:19px 72px 19px 24px;border:1px solid #d3def0;border-radius:32px;background:#fff;box-shadow:0 8px 28px #2b62d91f;font-size:17px;line-height:24px;transition:border-color .15s,box-shadow .15s}
+body[data-page=start] #want:hover{border-color:#a9c0ea}
+body[data-page=start] #want:focus{border-color:#2b62d9;box-shadow:0 0 0 1px #2b62d9,0 8px 28px #2b62d92e}
+body[data-page=start] #want::placeholder{color:#6b737c}
+body[data-page=start] #seek button{right:8px;bottom:8px;width:48px;height:48px}
+body[data-page=start] #seek button:hover{background:var(--deep)}
+body[data-page=start] #ghost{top:20px;left:25px;right:73px;height:calc(100% - 40px);line-height:24px}
+@supports not (field-sizing:content){body[data-page=start] #want{height:88px}}
+/* 로그인: 오른쪽 위 단추. 입력창 아래에는 왜 로그인하는지 한 줄만 */
+body[data-page=start] #mine.guest{margin-top:14px;padding:0;border-radius:0;background:none;color:#4d5661;font-size:14px;line-height:20px}
+body[data-page=start] #mine.guest p{padding-left:25px}
+body[data-page=start] #mine.guest button{position:absolute;top:10px;right:16px;min-height:40px;padding:0 20px;border-radius:20px;background:#2b62d9;color:#fff;font-size:15px;font-weight:700;line-height:20px;text-decoration:none}
+body[data-page=start] #mine.guest button:hover{background:var(--deep)}
+@media (max-width:760px){
+body[data-page=start] #want{min-height:60px;padding:17px 64px 17px 20px;border-radius:30px;font-size:16px}
+body[data-page=start] #seek button{right:7px;bottom:7px;width:46px;height:46px}
+body[data-page=start] #ghost{top:18px;left:21px;right:65px;height:calc(100% - 36px);font-size:16px}
+}
+/* 로그인 단추로 연 창: 로그인이 먼저, 회원 가입은 그 아래 */
+#askLogin.login1[open]{display:flex;flex-direction:column}
+#askLogin.login1 h2{margin:0 0 20px}
+#askLogin.login1 .cta{flex:none;margin:0}
+#askLogin.login1 .line2{order:1;border-color:#2b62d9;background:#2b62d9;color:#fff}
+#askLogin.login1 .cta:not(.line2){order:2;margin-top:10px;border:1px solid #cfd3d7;background:#fff;color:var(--text)}
+#askLogin.login1 .cta:not(.line2):hover{background:var(--up)}
+#askLogin.login1 .line2:hover{background:#1f4bab}
+#askLogin.login1 [role=status]{order:3}
+@media (max-width:760px){body[data-page=start] #mine.guest p{padding-left:21px}}
