@@ -2,10 +2,10 @@
 #agree{background:#fff}
 #agree::backdrop{background:#17181a99}
 .agree-list dd{color:#5c6168}
-.agree-more{color:var(--main,#7d1a2e)}
+.agree-more{color:var(--main,#1d3fc4)}
 #agree h3{border-color:#e6e8ea}
-#agree label input{accent-color:var(--main,#7d1a2e)}
+#agree label input{accent-color:var(--main,#1d3fc4)}
 #agree .row button{border-color:#cfd3d7}
-#agree .row .yes{border-color:transparent;background:var(--main,#7d1a2e)}
-#agree .row .yes:hover{background:var(--deep,#5f1322)}
+#agree .row .yes{border-color:transparent;background:var(--main,#1d3fc4)}
+#agree .row .yes:hover{background:var(--deep,#16309a)}
 #agree .row .yes:disabled{background:#d5d8db}

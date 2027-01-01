@@ -1,11 +1,11 @@
 /* 매물 올리기(agent.html)와 개인정보처리방침(privacy.html)을 지도 사이트와 같은 색과 글꼴로. 이 파일을 빼면 원래 모양 */
-:root{--dim:#5c6168;--line:#e6e8ea;--link:#7d1a2e;--up:#f1f2f4}
+:root{--dim:#5c6168;--line:#e6e8ea;--link:#1d3fc4;--up:#f1f2f4}
 body{background:#f4f5f6;font-family:'Be Vietnam Pro','Pretendard Variable',sans-serif}
 header{border-color:var(--line);background:#f4f5f6}
 a{color:var(--link)}
 /* 단추 */
 .cta{background:var(--link)}
-.cta:hover{background:#5f1322}
+.cta:hover{background:#16309a}
 .cta:disabled{background:#d5d8db}
 .cta.line,.btn,.pics button{border-color:#cfd3d7}
 .cta.line{background:#fff}
@@ -13,7 +13,7 @@ a{color:var(--link)}
 /* 매물 카드와 입력 칸 */
 .card{background:#fff}
 .f :is(input,select,textarea){border-color:#cfd3d7}
-.f :is(input,select,textarea):focus{border-color:#7d1a2e}
+.f :is(input,select,textarea):focus{border-color:#1d3fc4}
 .f [aria-invalid=true]{border-color:var(--bad)}
 .picks span{border-color:#cfd3d7;background:#fff}
 .picks input:checked+span{border-color:var(--link);background:var(--link)}
