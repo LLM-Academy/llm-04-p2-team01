@@ -1,14 +1,16 @@
 /* 커뮤니티를 따뜻한 느낌으로. fit.css 다음에 읽음. 이 파일과 warm.js를 빼면 원래 모양으로 돌아감 */
 :root {
-  --bg: #f4f7fd;
+  --brand: #2b62d9; /* 포인트 색 하나만 씀. 사이트(public/warm.css)와 같은 값 */
+  --glow: #1f71ff;
+  --bg: color-mix(in srgb, var(--glow) 5%, #fff);
   --line: #e6e8ea;
   --muted: #5c6168;
-  --blue: #2b62d9; /* 포인트 색 하나만 씀(커뮤니티는 파랑) */
-  --link: #2b62d9;
+  --blue: var(--brand);
+  --link: var(--brand);
   --hover: #e9ebed;
-  --peach: #e2ecff;
-  --fresh: #c8dbff;
-  --deep: #1f4bab;
+  --peach: color-mix(in srgb, var(--brand) 13%, #fff);
+  --fresh: color-mix(in srgb, var(--brand) 25%, #fff);
+  --deep: color-mix(in srgb, var(--brand) 78%, #000);
 }
 body { font-family: 'Be Vietnam Pro', 'Pretendard Variable', 'Noto Sans KR', sans-serif; }
 body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
@@ -59,8 +61,7 @@ body, .talk-who, .talk form, .talk-stop { background: var(--bg); }
 }
 /* 위쪽 탭은 흰색 */
 .tabs, .view-title { background: #fff; }
-/* 알림 탭은 청록. data-tab은 warm.js가 적음 */
-[data-tab="alerts"] { --bg: #f5f6f7; --blue: #0a7886; --link: #0a7886; --peach: #dff3f5; --fresh: #c3e6ea; --deep: #075965; }
+[data-tab="alerts"] { --bg: #f5f6f7; }
 
 /* 알림 탭의 로그인 안내(warm.js) */
 .gate { margin: 16px 12px; padding: 44px 20px 20px; border-radius: 20px; background: #fff; text-align: center; }
@@ -100,15 +101,11 @@ html:not([data-narrow]) { scrollbar-gutter: stable both-edges; }
 html:not([data-narrow]) .feed { clip-path: inset(-100vmax 16px); }
 /* 글의 ··· 메뉴는 그림자가 잘리지 않게 조금 안쪽에 */
 html:not([data-narrow]) .feed .pop { right: 32px; }
-/* 추천 해시태그: 주제마다 정해진 색. 고르면 그 색으로 채움 */
+/* 추천 해시태그: 모두 같은 포인트 색. 고르면 채움 */
 .topics { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-.topics button { --c: 43 98 217; flex: none; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: rgb(var(--c) / .1); color: rgb(var(--c)); font-size: 14px; font-weight: 700; line-height: 20px; white-space: nowrap; }
-.topics button:hover { background: rgb(var(--c) / .18); }
-.topics button[aria-pressed="true"] { background: rgb(var(--c)); color: #fff; }
-.topics [data-topic="market"] { --c: 18 120 90; }
-.topics [data-topic="visa"] { --c: 123 63 168; }
-.topics [data-topic="job"] { --c: 200 55 36; }
-.topics [data-topic="life"] { --c: 10 120 134; }
+.topics button { flex: none; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: #fff; color: var(--brand); font-size: 14px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.topics button:hover { background: var(--peach); }
+.topics button[aria-pressed="true"] { background: var(--brand); color: #fff; }
 .off-topic { display: none !important; }
 /* 스크롤 막대 자리로 비워 둔 양옆도 바탕색과 같게 */
 html { background: var(--bg); scrollbar-color: #b9bfc5 var(--bg); }
