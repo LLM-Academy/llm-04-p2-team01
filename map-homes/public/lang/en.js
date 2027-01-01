@@ -8,6 +8,7 @@ window.TEXT={
  "매물 알림 설정": "Room notification settings",
  "알림 설정": "Notification settings",
  "← 찜한 매물로": "← Back to saved rooms",
+ "← 홈으로": "← Back to home",
  "켜져 있어요. 사이트를 닫아 둬도 새 방과 찜한 매물 소식을 알려 드려요.": "On. We'll tell you about new rooms and your saved rooms even when the site is closed.",
  "켜면 사이트를 닫아 둬도 새 방과 찜한 매물 소식을 알려 드려요.": "Turn this on to hear about new rooms and your saved rooms even when the site is closed.",
  "휴대폰 알림을 켜면 지켜보는 조건, 찜한 매물, 언어, 성별과 이 기기의 알림 주소를 서버에 저장하고, 끄면 지워요.": "If you turn on phone notifications, we store your conditions, saved rooms, language, gender and this device's notification address on our server, and delete them when you turn notifications off.",

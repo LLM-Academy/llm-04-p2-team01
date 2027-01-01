@@ -214,3 +214,22 @@ body[data-page=start] #find>:is(#seek,#mine){order:1}
 body[data-page=start] #bypost{margin:0 0 12px}
 }
 @media (max-width:760px){html[lang=vi] body[data-page=start] #find .lead h2{font-size:min(26px,6.8vw)}} /* 베트남어 제목은 길어서 조금 작게 */
+/* 홈에 먼저 보이는 방 세 개. 상자 없이 줄만. 휴대폰은 입력창 위, 컴퓨터는 아래 */
+#few{display:none;width:100%;max-width:640px;margin:28px auto 0}
+body[data-page=start] #few:not([hidden]){display:block}
+#few h3{margin:0 0 4px;color:#5c6168;font-size:13px;font-weight:500}
+#few :is(ul,li){border:0}
+#few ul{margin:0;padding:0;list-style:none}
+#few li+li{border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+#few button{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+#few b{font-weight:700;white-space:nowrap}
+#few span{overflow:hidden;color:#4a5057;white-space:nowrap;text-overflow:ellipsis}
+#few small{display:block;color:var(--brand);font-size:15px;font-weight:600;text-align:right}
+#few small::first-letter{text-transform:uppercase}
+#few button:hover b{text-decoration:underline;text-underline-offset:3px}
+@media (max-width:760px){
+#few{margin:0 0 20px}
+}
+/* 예시 표시: 노란색 대신 회색 */
+.fake,#sheet .fakes{background:#f1f2f4;color:#4a5057}
+@media (max-width:350px){#few :is(button,small){font-size:13px}#few button{gap:8px}}

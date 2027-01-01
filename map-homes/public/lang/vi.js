@@ -8,6 +8,7 @@ window.TEXT={
  "매물 알림 설정": "Cài đặt thông báo phòng",
  "알림 설정": "Cài đặt thông báo",
  "← 찜한 매물로": "← Về phòng đã lưu",
+ "← 홈으로": "← Về trang chủ",
  "켜져 있어요. 사이트를 닫아 둬도 새 방과 찜한 매물 소식을 알려 드려요.": "Đang bật. Chúng tôi sẽ báo về phòng mới và phòng bạn đã lưu, kể cả khi bạn đã đóng trang.",
  "켜면 사이트를 닫아 둬도 새 방과 찜한 매물 소식을 알려 드려요.": "Bật lên để nhận tin về phòng mới và phòng đã lưu, kể cả khi bạn đã đóng trang.",
  "휴대폰 알림을 켜면 지켜보는 조건, 찜한 매물, 언어, 성별과 이 기기의 알림 주소를 서버에 저장하고, 끄면 지워요.": "Khi bật thông báo điện thoại, chúng tôi lưu điều kiện, phòng đã lưu, ngôn ngữ, giới tính và địa chỉ thông báo của thiết bị này trên máy chủ, và xóa khi bạn tắt.",

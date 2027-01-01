@@ -443,6 +443,15 @@ function examples(){
     return{text:say(v),r:{ai:true,set:new Map([[id,x]]),del:new Set,hits:[],[k]:v,wants:[],unknown:[],skip:[]}};
   })}finally{picked=was}
 }
+// 홈에 먼저 보여 줄 방 세 개. 대학교를 골랐으면 걸어서 갈 수 있는 방 가운데서 고름. 예시 매물이면 예시라고 적음
+function fewRooms(){
+  const B=$('#few'),A=(window.HOMES||[]).filter(o=>!barred(o)&&(window.sex==='f'||!yes('women',o))),W=A.filter(o=>tripTo(o)?.[3]),L=A.length<3?[]:trio(W.length<3?A:W).L.slice(0,3),all=L.every(o=>!o.real);
+  B.hidden=!L.length;B.querySelector('h3').textContent=all&&lang==='en'?'Example listings':tr(all?'예시 매물':'추천 매물');
+  B.querySelector('ul').replaceChildren(...L.map(o=>{
+    const li=el('li'),b=el('button'),t=tripTo(o);b.type='button';
+    b.append(el('b','',lang==='vi'?`Thuê ${won(o.rent)}`:tr`월세 ${won(o.rent)}`),el('span','',`${!all&&!o.real?tr('예시')+' · ':''}${o.town.split(' ').pop()} · ${Math.round(o.area)}㎡`),el('small','',t?`${tr(t[1])} ${tr`${t[0]}분`}`:''));
+    b.onclick=()=>openHome(o.id,'');li.append(b);return li}));
+}
 function recent(){
   const L=past(),R=$('#recent');R.replaceChildren();if(!L.length)return;
   R.append(el('b','',tr('최근 검색')),...L.slice(0,5).map(s=>{
@@ -526,9 +535,9 @@ function mePage(){
 // ---- 시작 ----
 const hintBox=()=>{const x=tip();want.readOnly=noUni()&&!onStart();want.placeholder=noUni()?onStart()?tr`예: ${tr`월세 ${won(40)} 이하, 침대 있는 방`}`:tr('먼저 대학교를 골라 주세요'):onStart()?tr`예: ${x}`:onlyAns()?tr('방 조건이나 질문을 적어 주세요'):fits(tr`조건 더하기 (예: ${x})`)||tr`예: ${x}`;ghost()};
 window.seekState=()=>({owner:seekOwner,session,query,missed,byAI,told,wants:[...wants],feels:[...feels],sought:!!window.sought,adds:added(),tale,ans,turns,post:window.postsNow?.()});
-addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value=held;held='';myBox();recent();pullSeeks()}else if(document.body.dataset.page==='map')want.value=''});
+addEventListener('hashchange',()=>{hintBox();accountSaid='';if(document.body.dataset.page==='start'){want.value=held;held='';myBox();recent();fewRooms();pullSeeks()}else if(document.body.dataset.page==='map')want.value=''});
 MINE.gender(my.gender);
 if(kept?.seek&&(!kept.seek.owner||kept.seek.owner===seekOwner)){const k=kept.seek;query=k.query;unpack(k);told=answerIn(k.told);window.sought=k.sought;ans=k.ans||null;session=k.session||'';turns=k.turns||[];want.value=''}
 else baseline();
-myBox();recent();hintBox();refresh();dock();
+myBox();recent();fewRooms();hintBox();refresh();dock();
 if(document.body.dataset.page==='me')mePage();

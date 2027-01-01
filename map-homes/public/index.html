@@ -336,7 +336,7 @@ aside{border:0}
 <div id="logo" role="img" aria-label="OurZip 아워집"></div>
 <div class="lead"><h2>광주 생활, 뭐든 물어보세요</h2></div>
 <form id="seek"><textarea id="want" rows="1" autocomplete="off" maxlength="300" enterkeyhint="search" aria-label="찾는 방"></textarea><div id="ghost" aria-hidden="true"></div><button aria-label="찾기"><svg class="ln" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><svg class="ln put" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 18 7 7M7 15V7h8"/></svg></button></form>
-<div id="mine"></div><div class="lead" id="bypost"></div><div class="lead" id="recent"></div>
+<section id="few" aria-labelledby="fewh" hidden><h3 id="fewh"></h3><ul></ul></section><div id="mine"></div><div class="lead" id="bypost"></div><div class="lead" id="recent"></div>
 </section>
 <section class="page" id="me" aria-label="내 계정" hidden></section>
 <section class="page" id="watch" aria-label="매물" hidden></section>
@@ -488,7 +488,7 @@ function cluster(L,at,used,T,W,H){
 const namesOf=c=>c.F.slice(0,3).map(f=>f.properties.name).join(', ')+(c.F[3]?' …':''),cntText=c=>tr`${namesOf(c)} 매물 ${c.n}개`;
 const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]&&t[1]!=='도보'?' · '+tr('도보권'):''):''};
 // 커뮤니티 후기에서 온 매물(visit). 지금 조건에 맞지 않아도 보여 줌
-let visit=null,visitFrom='community'; // visitFrom: 보고 돌아갈 화면(community, alerts, homes)
+let visit=null,visitFrom='community'; // visitFrom: 보고 돌아갈 화면(community, alerts, homes, 빈칸은 홈)
 // 지금 검색 결과. diff: 조건에 맞지 않는데 대안이나 바꾼 매물로 보여 준 것과 그 다른 점(조건에 맞지 않아도 열 수 있음)
 let picks={};
 // 지도에 무엇을 보여 줄지. result: 검색 결과를 보고 있었는지(첫 화면으로 가면 아님), solo: 추천 매물이 아닌데 열어 둔 매물 번호
@@ -511,7 +511,7 @@ function sheet(){
   const R=S.querySelector('[data-post]');if(R)R.onclick=()=>openPost(R.dataset.post);
   if(box!==$('#stage')){
     const d=document.createElement('div'),b=(t,go)=>{const e=document.createElement('button');e.textContent=t;e.onclick=go;d.append(e)};d.className='top';
-    if(open===visit)b(tr({alerts:'← 알림으로',homes:'← 찜한 매물로'}[visitFrom]||'← 커뮤니티로'),()=>{show(null);location.hash=visitFrom});else b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
+    if(open===visit)b(tr({alerts:'← 알림으로',homes:'← 찜한 매물로','':'← 홈으로'}[visitFrom]||'← 커뮤니티로'),()=>{show(null);location.hash=visitFrom});else b(tr('← 목록으로'),()=>show(null));if(!onMap()){b(tr('지도에서 위치 보기'),()=>pane('map'));d.lastChild.className='go'}S.prepend(d);
   }
 }
 function show(o){
