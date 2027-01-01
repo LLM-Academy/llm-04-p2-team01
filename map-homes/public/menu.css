@@ -26,6 +26,6 @@ body[data-page] #title{left:var(--nav)}
 [data-menu=top] #dock .main{width:24px;height:24px;margin:0}
 [data-menu=top] body[data-page] #title{position:absolute;height:auto;padding:0;clip-path:inset(50%)}
 [data-menu=top] body[data-page=start] #find>#logo{display:none}
-[data-menu=top] body[data-page=start] #dock::before{background-image:var(--logo,url(logo-color.svg))}
+[data-menu=top] body[data-page=start] #dock::before{background-image:url(logo-color.svg)}
 }
 @media (min-width:761px) and (max-width:980px){[data-menu=top] #dock a{padding:0 13px}[data-menu=top] #dock .main:not(:has(.unread:not([hidden]))){display:none}}

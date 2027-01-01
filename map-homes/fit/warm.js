@@ -3,10 +3,6 @@
 if (top !== self) { // 사이트가 휴대폰 폭인지(이 화면의 폭이 아니라 바깥 창의 폭)
   const phone = parent.matchMedia('(max-width: 760px)'), mark = () => document.documentElement.toggleAttribute('data-narrow', phone.matches);
   phone.addEventListener('change', mark); mark();
-  for (const k of ['--brand', '--glow']) { // 색 비교용(menu.js의 ?color=)
-    const v = parent.document.documentElement.style.getPropertyValue(k);
-    if (v) document.documentElement.style.setProperty(k, v);
-  }
 }
 if (top !== self) document.addEventListener('DOMContentLoaded', () => {
   if (typeof TEXT === 'undefined' || !document.getElementById('composer')) return;

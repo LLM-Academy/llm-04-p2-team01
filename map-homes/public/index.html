@@ -486,7 +486,7 @@ function cluster(L,at,used,T,W,H){
   return out;
 }
 const namesOf=c=>c.F.slice(0,3).map(f=>f.properties.name).join(', ')+(c.F[3]?' …':''),cntText=c=>tr`${namesOf(c)} 매물 ${c.n}개`;
-const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]?' · '+tr('도보권'):''):''};
+const tripOf=o=>{const t=tripTo(o);return t?tr`${nick(picked)}까지 ${tr(t[1])} 약 ${t[0]}분`+(t[3]&&t[1]!=='도보'?' · '+tr('도보권'):''):''};
 // 커뮤니티 후기에서 온 매물(visit). 지금 조건에 맞지 않아도 보여 줌
 let visit=null,visitFrom='community'; // visitFrom: 보고 돌아갈 화면(community, alerts, homes)
 // 지금 검색 결과. diff: 조건에 맞지 않는데 대안이나 바꾼 매물로 보여 준 것과 그 다른 점(조건에 맞지 않아도 열 수 있음)
@@ -542,7 +542,9 @@ function cheap(){
   document.body.toggleAttribute('data-bare',bare);
   $('#cheap').replaceChildren(...L.map(o=>{const li=document.createElement('li'),b=document.createElement('button'),t=tripOf(o),A=T.aim?.get(o),off=T.diff?.get(o);
     b.setAttribute('aria-pressed',o.n===open);
-    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${A[2](o)}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${window.hasReal&&!o.real?`<i class="fake">${tr('예시 매물')}</i> `:''}${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t?`<small>${t}</small>`:''}<small>${['women','full'].filter(k=>yes(k,o)).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ')}</small>${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
+    // 추천한 까닭(why)에 이미 나온 걷는 시간, 풀옵션, 같은 금액은 아래에 다시 적지 않음
+    const why=A?A[2](o):'',d=tripTo(o),walk=d?.[3]&&d[0],more=['women','full'].filter(k=>yes(k,o)&&!why.includes(tr(YES[k][0]))).map(k=>tr(YES[k][0])).concat(o.stay<12?tr`${o.stay}개월 계약 가능`:[]).join(' · ');
+    b.innerHTML=`${A?`<span class="aim"><i>${tr(A[0])}</i> ${o.fee||why!==tr`월세+관리비 ${won(o.rent)}`?why:''}</span>`:''}${off?.length?`<span class="off">${tr`다른 점: ${off.join(', ')}`}</span>`:''}<b>${tr`월세 ${won(o.rent)}`}</b><span>${tr`보증금 ${won(o.dep)}`} · ${o.fee?tr`관리비 ${won(o.fee)}`:tr('관리비 없음')}</span><small>${window.hasReal&&!o.real?`<i class="fake">${tr('예시 매물')}</i> `:''}${titleOf(o)} · ${o.area}㎡ · ${o.floor?tr`${o.floor}층`:tr('반지하')}</small>${t&&!(walk&&why===tr`학교까지 걸어서 약 ${walk}분`)?`<small>${t}</small>`:''}${more?`<small>${more}</small>`:''}${whyHTML(o)}${window.postWhy?.(o)||''}${window.REVIEW?.[o.id]?`<small class="lived">${tr('살아 본 사람의 후기 있음')}</small>`:''}<span class="more">${tr('자세히 보기')} ›</span>`;
     b.onclick=()=>show(o);li.append(b);if(T.best&&!on)window.checkCard?.(li,o,T);window.favMark?.(li,o);return li}));
   if(!L.length&&!all.length&&on)$('#cheap').innerHTML=`<li class="none">${tr('조건에 맞는 매물이 없습니다. 조건을 바꿔 보세요.')}</li>`;
   // 목록 맨 위: 어느 범위의 매물인지, 범위 밖에 더 있으면 전체 보기

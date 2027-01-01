@@ -1,7 +1,7 @@
 /* 커뮤니티를 따뜻한 느낌으로. fit.css 다음에 읽음. 이 파일과 warm.js를 빼면 원래 모양으로 돌아감 */
 :root {
-  --brand: #2b62d9; /* 포인트 색 하나만 씀. 사이트(public/warm.css)와 같은 값 */
-  --glow: #1f71ff;
+  --brand: #0f5a43; /* 포인트 색 하나만 씀. 사이트(public/warm.css)와 같은 값 */
+  --glow: #16a06f;
   --bg: color-mix(in srgb, var(--glow) 5%, #fff);
   --line: #e6e8ea;
   --muted: #5c6168;

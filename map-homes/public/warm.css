@@ -1,7 +1,7 @@
 /* 커뮤니티(fit/warm.css)와 같은 흰 바탕, 흰 카드, 포인트 색 하나를 홈, 지도, 프로필, 처음 시작에. 이 파일을 빼면 원래 모양 */
 :root{--bg:#fff;--up:#f1f2f4;--line:#e6e8ea;--dim:#5c6168}
 /* 포인트 색은 사이트 전체에 하나(--brand). fit/warm.css의 --brand와 같은 값 */
-:root{--brand:#2b62d9;--glow:#1f71ff} /* --glow: 옅은 배경을 만들 때 쓰는 밝은 짝. 진한 색을 그대로 옅게 하면 회색처럼 탁해짐 */
+:root{--brand:#0f5a43;--glow:#16a06f} /* --glow: 옅은 배경을 만들 때 쓰는 밝은 짝. 진한 색을 그대로 옅게 하면 회색처럼 탁해짐 */
 body{--main:var(--brand);--deep:color-mix(in srgb,var(--brand) 78%,#000);--soft:color-mix(in srgb,var(--brand) 13%,#fff);--link:var(--main);--blue:var(--main);--tint:var(--soft)}
 /* 메뉴: 고른 탭은 아이콘과 글자를 함께 덮는 색 칸 하나. 색은 모두 같음 */
 #dock .unread{background:var(--link)}
@@ -59,7 +59,7 @@ body[data-page=start] #find #recent{display:none}
 body[data-chat] #who i{background:#fff url(mark.svg) 50%/auto 25px no-repeat}
 /* 찜한 매물, 지켜보는 조건이 비었을 때의 단추 */
 #watch :is(.wrap,.wrap>section)>button{min-height:42px;padding:8px 18px;border:1px solid #cfd3d7;border-radius:21px;background:#fff;font-weight:700;cursor:pointer}
-/* 홈: 칸 테두리와 안내 상자도 파랑 */
+/* 홈: 칸 테두리와 안내 상자도 포인트 색 */
 body[data-page=start] #find{--up:var(--soft)}
 body[data-page=start] #want{border:1.5px solid var(--main);background:#fff}
 #dock .unread{background:#d63f2b}
@@ -163,13 +163,13 @@ body[data-page=community] #chat:not(:has(#log[hidden])){bottom:calc(57px + env(s
 body[data-page=community] #chat{animation:none!important}
 }
 
-/* 홈 색: 위는 흰색, 아래로 갈수록 옅은 파랑. 강조색은 --brand 하나만 */
+/* 홈 색: 위는 흰색, 아래로 갈수록 옅은 초록. 강조색은 --brand 하나만 */
 body[data-page=start] #find{background:linear-gradient(180deg,#fff 20%,color-mix(in srgb,var(--glow) 8%,#fff) 60%,color-mix(in srgb,var(--glow) 20%,#fff) 100%)}
 body[data-page=start] #seek button{background:var(--brand)}
 body[data-page=start] #want{border-color:var(--brand)}
 body[data-page=start] #mine.guest{background:#fff}
 /* 로고의 O(집 그림)만 강조색. 색을 바꾸면 logo-color.svg 안의 색도 같이 바꿈 */
-body[data-page=start] #logo::before{background-image:var(--logo,url(logo-color.svg))}
+body[data-page=start] #logo::before{background-image:url(logo-color.svg)}
 /* 스크롤 막대 자리로 비워 둔 양옆도 커뮤니티, 알림의 바탕색과 같게 */
 body[data-page=community] #town{background:color-mix(in srgb,var(--glow) 5%,#fff)}
 body[data-page=alerts] #town{background:#f5f6f7}
