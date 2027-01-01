@@ -1,0 +1,76 @@
+/* 지도 시안(calm-map.js). html[data-calm]일 때만 적용 */
+.calm-row{position:absolute;z-index:7;left:16px;right:16px;top:12px;display:flex;gap:8px;pointer-events:none}
+.calm-row>*{pointer-events:auto}
+[data-calm] .calm-row :is(.calm-uni,#filter,.calm-near){position:static;display:flex;align-items:center;gap:6px;flex:none;box-sizing:border-box;max-width:none;height:42px;margin:0;padding:0 16px 0 12px;border:0;border-radius:21px;background:#fff;color:var(--text);font-size:14px;font-weight:700;line-height:20px;white-space:nowrap;box-shadow:0 1px 6px #0f14192e;cursor:pointer}
+[data-calm] .calm-row .calm-uni:not(#filter){appearance:none;padding:0 36px 0 16px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6168' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") right 12px center/18px no-repeat;text-overflow:ellipsis}
+[data-calm] .calm-row :is(#filter,.calm-near):hover{background:var(--up)}
+[data-calm] .calm-row .calm-near.on:not(#filter){background:var(--main);color:#fff}
+[data-calm] .calm-row .ln{width:20px;height:20px}
+[data-calm] #cond{display:none}
+.calm-n{min-width:20px;padding:0 5px;border-radius:10px;background:var(--main);color:#fff;font-size:12px;font-style:normal;line-height:20px;text-align:center}
+.calm-tray{position:absolute;z-index:8;left:16px;top:62px;display:grid;grid-template-columns:repeat(4,88px);gap:6px 0;padding:10px;border-radius:16px;background:#fff;box-shadow:0 4px 18px #0f141933}
+.calm-tray button{display:grid;justify-items:center;align-content:start;gap:4px;padding:6px 2px;border:0;border-radius:10px;background:none;font-size:12px;font-weight:500;line-height:15px;cursor:pointer}
+.calm-tray button:hover{background:var(--up)}
+.calm-tray .ico{box-sizing:border-box;width:38px;height:38px;padding:10px;border-radius:50%;background:var(--up)}
+.calm-tray [aria-pressed=true]{font-weight:700}
+.calm-tray [aria-pressed=true] .ico{background:var(--main);color:#fff}
+.calm-zoom{position:absolute;z-index:5;right:16px;top:12px;display:grid;border-radius:12px;background:#fff;box-shadow:0 1px 6px #0f14192e;overflow:hidden}
+.calm-zoom button{display:grid;place-content:center;width:40px;height:40px;padding:0;border:0;background:none;cursor:pointer}
+.calm-zoom button+button{border-top:1px solid var(--line)}
+.calm-zoom button:hover{background:var(--up)}
+.calm-zoom button:disabled{color:#b9bfc5;cursor:default}
+.calm-zoom .ln{width:20px;height:20px}
+/* 지도 */
+[data-calm] #stage{background:#eef1f2}
+[data-calm] #map{touch-action:none;cursor:grab;user-select:none}
+[data-calm] #map:active{cursor:grabbing}
+[data-calm] .dong,[data-calm] .dong:hover{fill:#fff;stroke:#dde2e5;stroke-width:1}
+[data-calm] .dong.on{fill:var(--soft)}
+[data-calm] .dong.off{fill:#f4f6f7;stroke:#e6eaec}
+[data-calm] .city .dong{stroke-width:1.2;cursor:pointer}
+[data-calm] .city [data-gu="광산구"]{fill:#e3efe9;stroke:#e3efe9}
+[data-calm] .city [data-gu="북구"]{fill:#d3e6dd;stroke:#d3e6dd}
+[data-calm] .city [data-gu="서구"]{fill:#f3f8f5;stroke:#f3f8f5}
+[data-calm] .city [data-gu="남구"]{fill:#dcebe3;stroke:#dcebe3}
+[data-calm] .city [data-gu="동구"]{fill:#c8dfd4;stroke:#c8dfd4}
+[data-calm] .won .s{font-size:11px}
+[data-calm] .won .big{font-size:22px}
+[data-calm] .won:hover circle{fill:var(--deep)}
+[data-calm] #map g:focus-visible{outline:0}
+[data-calm] #map g:focus-visible :is(circle,rect){stroke:var(--text);stroke-width:3}
+.calm-dot,.calm-school,.calm-shop{cursor:pointer}
+.calm-dot circle{fill:#8b949c;stroke:#fff;stroke-width:1.5}
+.calm-dot .hit{fill:transparent;stroke:none}
+.calm-dot:hover circle:not(.hit){fill:#17181a}
+.calm-school rect{fill:#fff;stroke:#cfd5d9}
+.calm-school text{fill:var(--text);font-size:12px;font-weight:700;text-anchor:middle}
+.calm-school.on rect{fill:#17181a;stroke:#fff;stroke-width:2}
+.calm-school.on text{fill:#fff}
+.calm-shop circle{fill:var(--main);stroke:#fff;stroke-width:2}
+[data-calm] #msg,[data-calm] #shops:not([hidden])~#msg{inset:auto 0 28px;margin-inline:auto;max-width:calc(100% - 32px);padding:10px 16px;border-radius:999px;text-align:center}
+/* 조건 창: 넓은 화면에서도 단추를 눌러야 나옴 */
+[data-calm] #bar:not([open]){display:none}
+@media (min-width:761px){
+[data-calm] #bar[open]{position:fixed;inset:calc(var(--bar,48px) + 62px) auto auto calc(var(--nav,84px) + 16px);flex-direction:column;flex-wrap:nowrap;gap:18px;width:400px;max-height:calc(100dvh - var(--bar,48px) - 90px);padding:20px;border:0;border-radius:16px;box-shadow:0 6px 28px #0f141940;overflow:auto}
+[data-calm] #bar::backdrop{background:none}
+[data-calm] #bar h2{display:block;margin:0;font-size:18px;font-weight:800}
+[data-calm] #done{display:block}
+[data-calm] .find{flex-wrap:wrap;gap:8px;width:100%}
+[data-calm] .find b{width:100%}
+[data-calm] .find div{flex-wrap:wrap}
+[data-calm] .slide :is(label){flex:1}
+[data-calm] .slide output{text-align:right}
+[data-calm] .slide input{order:1;width:100%}
+/* 목록이 나오면 지도가 그만큼 좁아짐 */
+[data-calm] body:not([data-bare]) .calm-row{left:36px}
+[data-calm] body:not([data-bare]) .calm-tray{left:36px}
+}
+@media (max-width:760px){
+.calm-row{gap:6px}
+[data-calm] .calm-row :is(#filter,.calm-near){padding:0 14px;gap:6px}
+[data-calm] .calm-row .calm-uni:not(#filter){flex:0 1 auto;min-width:0;padding:0 30px 0 14px;background-position:right 8px center}
+.calm-tray{right:16px;grid-template-columns:repeat(4,1fr)}
+.calm-zoom{display:none}
+[data-calm] .calm-row .ln{display:none}
+[data-calm] #msg,[data-calm] body[data-bare] #msg{bottom:78px}
+}

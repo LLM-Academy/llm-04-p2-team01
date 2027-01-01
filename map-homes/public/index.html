@@ -323,7 +323,9 @@ aside{border:0}
 <link rel="stylesheet" href="warm.css">
 <link rel="stylesheet" href="warm-agree.css">
 <link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="calm-map.css">
 <script src="menu.js"></script>
+<script src="calm-map.js"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body data-pane="list">
@@ -805,6 +807,7 @@ try{
 window.onhashchange=route;
 // 카카오 지도를 쓸 수 없을 때: 동 경계만으로 그린 지도
 function basic(msg){
+  if(window.calmMap)return calmMap(msg); // 지도 시안(calm-map.js)
   $('#msg').textContent=msg;
   const box=$('#map'),NS='http://www.w3.org/2000/svg',say=()=>{$('#msg').textContent=msg};
   const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p?.append(e);return e};
