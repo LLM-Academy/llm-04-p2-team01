@@ -573,7 +573,7 @@ window.TEXT={
  "펼치기": "Xem tất cả",
  "펼치기 ({0}개 더)": "Xem thêm {0}",
  "새 검색": "Tìm mới",
- "광주 생활, 뭐든 물어보세요": "Hỏi chúng tôi về Gwangju",
+ "어떤 방을 찾으세요?": "Bạn đang tìm phòng nào?",
  "지난 세션": "Phiên cũ",
  "새 세션": "Phiên mới",
  "찾는 방": "Phòng muốn tìm",

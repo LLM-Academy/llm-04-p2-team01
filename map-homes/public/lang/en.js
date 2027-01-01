@@ -573,7 +573,7 @@ window.TEXT={
  "펼치기": "Show all",
  "펼치기 ({0}개 더)": "Show {0} more",
  "새 검색": "New search",
- "광주 생활, 뭐든 물어보세요": "Ask us about Gwangju",
+ "어떤 방을 찾으세요?": "Looking for a room?",
  "지난 세션": "Sessions",
  "새 세션": "New session",
  "찾는 방": "Room you want",
